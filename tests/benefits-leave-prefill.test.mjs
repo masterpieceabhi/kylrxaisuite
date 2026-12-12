@@ -100,7 +100,7 @@ test('the pages and routes are wired to what the system knows', () => {
 });
 
 test('the page copies of the tier and day-option logic match the services', async () => {
-    const grab = (src, start, end) => { const i = src.indexOf(start); assert.ok(i >= 0, start); return src.slice(i, src.indexOf(end, i) + end.length); };
+    const grab = (raw, start, end) => { const src = raw.replace(/\r\n/g, '\n'); const i = src.indexOf(start); assert.ok(i >= 0, start); return src.slice(i, src.indexOf(end, i) + end.length); };
     const tierSrc = grab(read('my-benefits.html'), 'function tierFor(deps) {', "'employee_only';\n}");
     const tierFor = new Function(`${tierSrc}; return tierFor;`)();
     for (const deps of [[], [spouse], [partner], [kid], [spouse, kid]]) assert.equal(tierFor(deps), B.tierForDependents(deps));
