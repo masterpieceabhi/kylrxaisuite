@@ -11,7 +11,7 @@ async function withServer(fn) {
     app.use(require('../routes/android-assetlinks.js'));
     const server = app.listen(0);
     const base = `http://127.0.0.1:${server.address().port}`;
-    try { await fn(base); } finally { server.close(); }
+    try { await fn(base); } finally { server.closeAllConnections(); await new Promise((r) => server.close(r)); }
 }
 
 test('answers 404 when no fingerprint is configured (no placeholder in production)', async () => {
