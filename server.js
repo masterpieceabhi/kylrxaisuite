@@ -254,6 +254,8 @@ app.get('/reset-browser-data', (req, res) => {
 </body></html>`);
 });
 // Never hand out server code, settings, rules, scripts, stored data or logs as static files (middleware/static-guard.js)
+// Android app's Digital Asset Links (served only when ANDROID_APP_SHA256 is set)
+app.use(require('./routes/android-assetlinks'));
 app.use(require('./middleware/static-guard'));
 app.use(express.static(__dirname));
 
