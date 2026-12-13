@@ -127,6 +127,11 @@ form[hidden]{display:none}
     <h2 data-t="requests"></h2>
     <div id="reqList"></div>
   </section>
+
+  <section class="card" id="delCard">
+    <h2 data-t="delTitle"></h2>
+    <div id="delBody"></div>
+  </section>
   <a class="back" href="punch.html" data-t="back"></a>
 </main>
 <script type="module">
@@ -144,7 +149,11 @@ const T = {
     first: 'First name', middle: 'Middle name (optional)', last: 'Last name', street: 'Street address', unit: 'Apartment or unit (optional)', city: 'City', state: 'State (2 letters)', zip: 'ZIP code', reason: 'Why is this changing?', send: 'Send to HR',
     bankHint: 'Never send bank details by text or email. Enter them only here.', bankName: 'Bank name', routing: 'Routing number (9 digits)', account: 'Account number', account2: 'Account number again', acctType: 'Account type', checking: 'Checking', savings: 'Savings', authorize: 'I allow my employer to deposit my pay into this account.', mismatch: 'The two account numbers are not the same.',
     sent: 'Sent to HR. You will see the answer below.', applied: 'Saved. This change did not need a review.', extra: 'More about you', requests: 'My change requests', noReq: 'No requests yet.', cancelReq: 'Cancel request', cancelled: 'Request cancelled.',
-    f_legalName: 'Legal name', f_homeAddress: 'Home address', f_bankDetails: 'Bank account', s_pending: 'Waiting for HR', s_approved: 'Approved', s_rejected: 'Not approved', s_cancelled: 'Cancelled', hrNote: 'HR said:', fail: 'Could not load your details. Try again.', yes: 'Yes', no: 'No', choose: 'Choose'
+    f_legalName: 'Legal name', f_homeAddress: 'Home address', f_bankDetails: 'Bank account', s_pending: 'Waiting for HR',
+    delTitle: 'Delete my account', delBlurb: 'This signs you out now and removes your personal details after 30 days. You can cancel until then. Pay and time records your employer must keep by law stay with the company.',
+    delAsk: 'To confirm, type DELETE MY ACCOUNT:', delGo: 'Delete my account', delCancel: 'Cancel deletion',
+    delScheduled: 'Your account is set to be deleted on {date}. Until then you can cancel.', delDone: 'Your personal details have been removed.',
+    delAsked: 'Your account will be deleted in 30 days. You are being signed out.', delFail: 'That did not work. Try again.', s_approved: 'Approved', s_rejected: 'Not approved', s_cancelled: 'Cancelled', hrNote: 'HR said:', fail: 'Could not load your details. Try again.', yes: 'Yes', no: 'No', choose: 'Choose'
   },
   es: {
     appTitle: 'App de autenticación (opcional)', appHint: 'Use una app como Google Authenticator o Microsoft Authenticator para los códigos de entrada. No se envía nada: la app muestra el código. Recomendado para dueños, Recursos Humanos y nómina.', appStatus: 'Estado', appOn: 'Activada', appOff: 'Sin configurar', appSetUp: 'Configurar', appRemove: 'Quitar', appScan: 'Escanee este código con su app de autenticación y escriba el código de 6 dígitos que muestra.', appKey: 'O escriba esta clave:', appOpen: '¿En este teléfono? Abrir en su app de autenticación', appCode: 'Código de la app', appTurnOn: 'Activar', appDone: 'La app de autenticación está activada. Use "Use my authenticator app" al entrar.', appAskCode: 'Escriba el código que muestra su app ahora para quitarla:', appGone: 'Se quitó la app de autenticación.',
@@ -156,7 +165,11 @@ const T = {
     first: 'Nombre', middle: 'Segundo nombre (opcional)', last: 'Apellido', street: 'Calle y número', unit: 'Apartamento o unidad (opcional)', city: 'Ciudad', state: 'Estado (2 letras)', zip: 'Código postal', reason: '¿Por qué cambia esto?', send: 'Enviar a Recursos Humanos',
     bankHint: 'Nunca envíe datos de banco por mensaje de texto o correo. Escríbalos solo aquí.', bankName: 'Nombre del banco', routing: 'Número de ruta (9 dígitos)', account: 'Número de cuenta', account2: 'Número de cuenta otra vez', acctType: 'Tipo de cuenta', checking: 'Cheques', savings: 'Ahorros', authorize: 'Autorizo a mi empleador a depositar mi pago en esta cuenta.', mismatch: 'Los dos números de cuenta no son iguales.',
     sent: 'Enviado a Recursos Humanos. Verá la respuesta abajo.', applied: 'Guardado. Este cambio no necesitó revisión.', extra: 'Más sobre usted', requests: 'Mis solicitudes de cambio', noReq: 'Todavía no hay solicitudes.', cancelReq: 'Cancelar solicitud', cancelled: 'Solicitud cancelada.',
-    f_legalName: 'Nombre legal', f_homeAddress: 'Dirección de casa', f_bankDetails: 'Cuenta de banco', s_pending: 'Esperando a Recursos Humanos', s_approved: 'Aprobado', s_rejected: 'No aprobado', s_cancelled: 'Cancelado', hrNote: 'Recursos Humanos dijo:', fail: 'No se pudieron cargar sus datos. Intente de nuevo.', yes: 'Sí', no: 'No', choose: 'Elegir'
+    f_legalName: 'Nombre legal', f_homeAddress: 'Dirección de casa', f_bankDetails: 'Cuenta de banco', s_pending: 'Esperando a Recursos Humanos', s_approved: 'Aprobado', s_rejected: 'No aprobado', s_cancelled: 'Cancelado', hrNote: 'Recursos Humanos dijo:', fail: 'No se pudieron cargar sus datos. Intente de nuevo.', yes: 'Sí', no: 'No', choose: 'Elegir',
+    delTitle: 'Eliminar mi cuenta', delBlurb: 'Esto le cierra la sesión ahora y borra sus datos personales después de 30 días. Puede cancelar hasta entonces. Los registros de pago y de horas que la empresa debe guardar por ley se quedan en la empresa.',
+    delAsk: 'Para confirmar, escriba DELETE MY ACCOUNT:', delGo: 'Eliminar mi cuenta', delCancel: 'Cancelar eliminación',
+    delScheduled: 'Su cuenta se eliminará el {date}. Hasta entonces puede cancelar.', delDone: 'Sus datos personales fueron borrados.',
+    delAsked: 'Su cuenta se eliminará en 30 días. Se le está cerrando la sesión.', delFail: 'No funcionó. Intente de nuevo.',
   }
 };
 let lang = (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en';
@@ -256,7 +269,47 @@ function wireSmart() {
   bf.accountNumber.addEventListener('input', acct); bf.accountNumber2.addEventListener('input', acct);
   $('phoneSuggest').addEventListener('click', () => { $('basicForm').elements.phone.value = formatPhone(phoneFromSignin()); $('phoneSuggestRow').hidden = true; $('basicForm').elements.phone.focus(); });
 }
-async function load() { data = await req('GET', '/me/profile'); paint(); paintTodo(); loadApp(); }
+async function load() { data = await req('GET', '/me/profile'); paint(); paintTodo(); loadApp(); loadDeletion(); }
+
+// Delete my account (routes/account-deletion.js; the owner is refused by the server and closes the company instead)
+const DEL_PHRASE = 'DELETE MY ACCOUNT';
+async function meDeletion(method, body) {
+  const token = await auth.currentUser.getIdToken();
+  const res = await fetch('/api/me/account-deletion', { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof json.error === 'string' ? json.error : tr('delFail'));
+  return json.deletion;
+}
+function paintDeletion(d, notice) {
+  const box = $('delBody');
+  let html = notice ? `<p class="${notice.ok ? 'ok' : 'err'}">${esc(notice.text)}</p>` : '';
+  if (d && d.state === 'done') html += `<p>${esc(tr('delDone'))}</p>`;
+  else if (d && d.state === 'scheduled') html += `<p>${esc(tr('delScheduled').replace('{date}', stamp(`${d.deleteOn}T12:00:00`)))}</p><button class="go" type="button" id="delCancel">${esc(tr('delCancel'))}</button>`;
+  else html += `<p class="hint">${esc(tr('delBlurb'))}</p><p><label>${esc(tr('delAsk'))} <input id="delPhrase" autocomplete="off" autocapitalize="characters"></label></p><button class="go" type="button" id="delGo" disabled>${esc(tr('delGo'))}</button>`;
+  box.innerHTML = html;
+  const phrase = $('delPhrase'), go = $('delGo'), cancel = $('delCancel');
+  if (phrase && go) {
+    phrase.addEventListener('input', () => { go.disabled = phrase.value.trim() !== DEL_PHRASE; });
+    go.addEventListener('click', async () => {
+      go.disabled = true;
+      try {
+        await meDeletion('POST', { confirm: DEL_PHRASE });
+        // the sign-in has stopped: end this session the same way the menu's sign-out does
+        try { await auth.signOut(); } catch (_) { /* go to the sign-in page either way */ }
+        location.replace('login.html');
+      } catch (err) { paintDeletion(null, { ok: false, text: err.message }); }
+    });
+  }
+  if (cancel) cancel.addEventListener('click', async () => {
+    cancel.disabled = true;
+    try { paintDeletion(await meDeletion('DELETE'), { ok: true, text: tr('saved') }); }
+    catch (err) { paintDeletion(d, { ok: false, text: err.message }); }
+  });
+}
+async function loadDeletion() {
+  try { const r = await meDeletion('GET'); paintDeletion(r); }
+  catch (err) { $('delBody').innerHTML = `<p class="err">${esc(err.message)}</p>`; }
+}
 async function loadApp() {
   try {
     const s = await req('GET', '/me/authenticator');
