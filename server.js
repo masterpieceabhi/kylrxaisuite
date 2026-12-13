@@ -290,6 +290,8 @@ app.use("/api/org", require("./routes/org"));
 // Public, and attached before the /api/us groups below: each of those asks for a sign-in on every /api/us address,
 // and Gusto sends the browser back here without one. The handler trusts only its own one-time state.
 app.get("/api/us/gusto/oauth/callback", require("./routes/us-gusto").oauthCallback);
+// An employee deletes their own account (the owner closes the company instead)
+app.use("/api/me/account-deletion", require("./routes/account-deletion"));
 app.use("/api/us", require("./routes/us-hr"));
 app.use("/api/us", require("./routes/us-forms"));
 app.use("/api/us", require("./routes/us-people"));
