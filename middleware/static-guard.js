@@ -12,7 +12,7 @@
 const path = require('path');
 
 /** Folders no page loads anything from (checked by scripts/static-audit.js) */
-const DENIED_FOLDERS = new Set(['config', 'controllers', 'data', 'docs', 'functions', 'logs', 'middleware', 'migrations', 'modules', 'node_modules', 'reports', 'root_configs', 'routes', 'scripts', 'tests', 'types']);
+const DENIED_FOLDERS = new Set(['config', 'controllers', 'data', 'docs', 'functions', 'logs', 'middleware', 'migrations', 'modules', 'mobile', 'node_modules', 'reports', 'root_configs', 'routes', 'scripts', 'tests', 'types']);
 
 /** Folders that hold mostly server code, where only these browser files may be served */
 const ALLOWED = {
@@ -27,7 +27,7 @@ const DENIED_ROOT_FILES = new Set(['dockerfile', 'server.js', 'package.json', 'p
 const DENIED_ROOT_PATTERNS = [/^check_.*\.js$/, /^test[._-].*$/, /^trigger.*\.js$/, /^seed_.*\.js$/];
 
 /** File types a browser never needs from this app, wherever they are */
-const DENIED_EXTENSIONS = new Set(['.log', '.rules', '.py', '.md', '.doc', '.docx', '.bak', '.env', '.pem', '.key', '.p12', '.sh', '.bat', '.ps1', '.sql', '.jsonl', '.mjs', '.ts', '.map', '.lock', '.yml', '.yaml']);
+const DENIED_EXTENSIONS = new Set(['.log', '.rules', '.py', '.md', '.doc', '.docx', '.bak', '.env', '.pem', '.key', '.p12', '.sh', '.bat', '.ps1', '.sql', '.jsonl', '.mjs', '.ts', '.map', '.lock', '.yml', '.yaml', '.keystore', '.jks']);
 
 /** Should this URL path be refused? */
 function isBlocked(urlPath) {
