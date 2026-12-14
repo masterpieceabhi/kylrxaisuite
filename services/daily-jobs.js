@@ -165,6 +165,7 @@ function realDeps() {
         retention: ({ dryRun }) => require('./retention-jobs').runAllOrgs({ dryRun, actor: 'daily-job' }),
         reminders: () => require('./email-reminders').runAll(),
         closures: () => require('./company-data').runDue(),
+        people: () => require('./person-deletion').live().runDue(),
         async backup({ outRoot, now }) {
             const B = require('../scripts/backup');
             const c = B.connect();
