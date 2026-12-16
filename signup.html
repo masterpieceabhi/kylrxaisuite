@@ -460,7 +460,7 @@
             <div class="form-group" style="margin-top: 1rem;">
               <label class="terms-checkbox">
                 <input type="checkbox" id="terms" required>
-                <span>I agree to the <a href="javascript:void(0)" id="showTerms">Terms of Service</a> and <a href="javascript:void(0)" id="showPrivacy">Privacy Policy</a></span>
+                <span>I agree to the <a href="terms.html" target="_blank" rel="noopener" id="showTerms">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener" id="showPrivacy">Privacy Policy</a></span>
               </label>
             </div>
 
@@ -878,8 +878,6 @@
     function closeModal(id) {
       document.getElementById(id).style.display = 'none';
     }
-    document.getElementById('showTerms').onclick = () => openModal('termsModal');
-    document.getElementById('showPrivacy').onclick = () => openModal('privacyModal');
   </script>
 
   <script type="module" src="signup.js?v=2"></script>
