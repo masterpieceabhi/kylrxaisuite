@@ -407,7 +407,7 @@ function getZeroSummary() {
         documents: 0,
         system: 0,
         connectedToFirebase: true,
-        firebaseProject: 'kylrxai'
+        firebaseProject: 'onnhr'
     };
 }
 
@@ -449,7 +449,7 @@ function computeFallbackSummary() {
         documents,
         system,
         connectedToFirebase: true,
-        firebaseProject: 'kylrxai'
+        firebaseProject: 'onnhr'
     };
 }
 

@@ -134,7 +134,7 @@ async function initFirebaseAnalyticsSync() {
         if (res.ok) {
             const data = await res.json();
             if (data.success && data.firebase) {
-                updateFirebaseBadge(true, data.firebase.projectId || 'kylrxai', 'Connected');
+                updateFirebaseBadge(true, data.firebase.projectId || 'onnhr', 'Connected');
                 const colSpan = document.getElementById('fbModalCollections');
                 if (colSpan && data.firebase.collections) {
                     const c = data.firebase.collections;
@@ -143,7 +143,7 @@ async function initFirebaseAnalyticsSync() {
             }
         }
     } catch (e) {
-        updateFirebaseBadge(true, 'kylrxai', 'Connected (Client SDK)');
+        updateFirebaseBadge(true, 'onnhr', 'Connected (Client SDK)');
     }
 
     // Real-time listeners on Firestore collections (employees, users, policies)
@@ -375,7 +375,7 @@ function renderPreviewResults(data) {
         : 'All Units';
 
     const sourceLabel = data.source === 'firebase_live' 
-        ? `🔥 Live Firestore (${data.cloudProject || 'kylrxai'}:${data.collection || query.dataSource})`
+        ? `🔥 Live Firestore (${data.cloudProject || 'onnhr'}:${data.collection || query.dataSource})`
         : `⚡ Enterprise Baseline Model`;
 
     document.getElementById('chartPreviewSubtitle').textContent = 
@@ -387,7 +387,7 @@ function renderPreviewResults(data) {
             liveBadge.style.background = '#ecfdf5';
             liveBadge.style.color = '#047857';
             liveBadge.style.borderColor = '#a7f3d0';
-            liveBadge.innerHTML = `<span style="width: 6px; height: 6px; border-radius: 50%; background: #10b981; display: inline-block;"></span> Firebase Cloud Live (${data.collection || 'kylrxai'})`;
+            liveBadge.innerHTML = `<span style="width: 6px; height: 6px; border-radius: 50%; background: #10b981; display: inline-block;"></span> Firebase Cloud Live (${data.collection || 'onnhr'})`;
         } else {
             liveBadge.style.background = '#f8fafc';
             liveBadge.style.color = '#64748b';

@@ -149,7 +149,7 @@ async function initFirebaseAlertSync() {
             isBackendAvailable = true;
             const data = await res.json();
             if (data.success && data.firebase) {
-                updateFirebaseBadge(true, data.firebase.projectId || 'kylrxai', 'Connected');
+                updateFirebaseBadge(true, data.firebase.projectId || 'onnhr', 'Connected');
                 const colSpan = document.getElementById('fbModalCollections');
                 if (colSpan && data.firebase.collections) {
                     const c = data.firebase.collections;
@@ -158,11 +158,11 @@ async function initFirebaseAlertSync() {
             }
         } else {
             isBackendAvailable = false;
-            updateFirebaseBadge(true, 'kylrxai', 'Connected (Client SDK)');
+            updateFirebaseBadge(true, 'onnhr', 'Connected (Client SDK)');
         }
     } catch (e) {
         isBackendAvailable = false;
-        updateFirebaseBadge(true, 'kylrxai', 'Connected (Client SDK)');
+        updateFirebaseBadge(true, 'onnhr', 'Connected (Client SDK)');
     }
 
     // 2. Realtime listener on Firestore alert_rules

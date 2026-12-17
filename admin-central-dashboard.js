@@ -119,7 +119,7 @@ async function refreshDashboardData() {
             renderAllWidgets(json.data, json.allowedWidgets);
             
             if (json.firebase) {
-                updateFirebaseBadge(json.firebase.connected, json.firebase.projectId || 'kylrxai', 'Connected');
+                updateFirebaseBadge(json.firebase.connected, json.firebase.projectId || 'onnhr', 'Connected');
                 const colSpan = document.getElementById('fbModalCollections');
                 if (colSpan && json.firebase.liveCounts) {
                     const lc = json.firebase.liveCounts;
@@ -1144,7 +1144,7 @@ function showToast(msg) {
 /**
  * Firebase Status Pill & Modal Handlers
  */
-function updateFirebaseBadge(connected, projectId = 'kylrxai', state = 'Connected') {
+function updateFirebaseBadge(connected, projectId = 'onnhr', state = 'Connected') {
     const badge = document.getElementById('firebaseLiveBadge');
     const text = document.getElementById('firebaseStatusText');
     if (!badge || !text) return;
