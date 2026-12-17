@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
+process.env.PHONE_SIGNIN_CODES = 'on'; // these tests cover the text and WhatsApp paths, which are off unless switched on
+
 const require = createRequire(import.meta.url);
 const bcrypt = require('bcrypt');
 const pinSignin = require('../services/pin-signin.js');
