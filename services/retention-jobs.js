@@ -117,11 +117,18 @@ register({
     }
 });
 
-// Punch photos belong to another module. It replaces this placeholder with register({ key: 'punch_photos', ... }).
+// Clock-in photos: deleted after the company's photo retention period, and when the person has left.
 register({
-    key: 'punch_photos', label: 'Expired punch photos', installed: false,
-    description: 'Provided by the clock-in module. Not installed until that module registers its job here.',
-    async run() { return result({ note: 'No punch photo job is registered yet' }); }
+    key: 'punch_photos', label: 'Expired clock-in photos', installed: true,
+    description: 'Clock-in photos past the retention period, and photos of people who have left.',
+    async run({ orgId, dryRun, nowIso }) {
+        const io = require('./clock-compliance-io');
+        const now = new Date(nowIso);
+        if (dryRun) return io.countExpiredPhotos({ orgId, now });
+        const r = await io.purgeExpiredPhotos({ orgId, now });
+        const n = (r.expired || 0) + (r.terminated || 0);
+        return result({ scanned: n, eligible: n, affected: n, sample: [] });
+    }
 });
 
 /* ------------------------------ running ------------------------------ */

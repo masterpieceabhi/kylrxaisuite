@@ -154,6 +154,32 @@ async function destroyPhotosFor(orgId, userId, reason) {
     return mine.length;
 }
 
+/** Counts the photos the purge would delete (same rules), deletes nothing */
+async function countExpiredPhotos({ orgId = null, now = new Date() } = {}) {
+    const iso = now.toISOString();
+    const snap = await rawCollection('punch_photos').get();
+    let eligible = 0; let scanned = 0; const sample = [];
+    const statusCache = new Map();
+    for (const d of snap.docs) {
+        const p = d.data();
+        if (orgId && p.orgId !== orgId) continue;
+        scanned += 1;
+        let why = null;
+        if (p.expiresAt && p.expiresAt <= iso) why = 'expired';
+        else {
+            const key = `${p.orgId}:${p.userId}`;
+            if (!statusCache.has(key)) {
+                const u = await rawCollection('users').doc(p.userId).get();
+                const st = exists(u) ? String(u.data().status || 'active').toLowerCase() : 'deleted';
+                statusCache.set(key, !['active', 'terminating'].includes(st));
+            }
+            if (statusCache.get(key)) why = 'former employee';
+        }
+        if (why) { eligible += 1; if (sample.length < 50) sample.push({ id: d.id, orgId: p.orgId, reason: why, expiresAt: p.expiresAt || null }); }
+    }
+    return { scanned, eligible, affected: 0, sample };
+}
+
 /** Deletes photos past retention, and photos of people who are no longer employed */
 async function purgeExpiredPhotos({ orgId = null, now = new Date() } = {}) {
     const iso = now.toISOString();
@@ -301,5 +327,5 @@ async function recordLatePunch({ orgId, userId, punchId, type, source, punchAt, 
 module.exports = {
     recordLatePunch,
     loadJurisdictionRows, rulesForEval, loadNotices, saveNotice, loadPolicies, userContext, loadConsents, recordConsent, revokeConsent,
-    pendingFor, destroyPhoto, destroyPhotosFor, purgeExpiredPhotos, beforePunch, afterPunch, photoFileId
+    pendingFor, destroyPhoto, destroyPhotosFor, purgeExpiredPhotos, countExpiredPhotos, beforePunch, afterPunch, photoFileId
 };
