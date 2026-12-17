@@ -47,7 +47,7 @@ test('policy validation and most-specific resolution', () => {
     assert.ok(R.validatePolicy({ selfie: 'maybe' }).errors.length);
     assert.ok(R.validatePolicy({ geofence: { mode: 'block', accuracyMeters: 1 } }).errors.length);
     assert.ok(R.validatePolicy({ photoRetentionDays: 0 }).errors.length);
-    assert.equal(R.validatePolicy({}).value.photoRetentionDays, 30);
+    assert.equal(R.validatePolicy({}).value.photoRetentionDays, 90);
     const list = [{ scope: 'org', id: 'o' }, { scope: 'state', state: 'TX', id: 's' }, { scope: 'location', locationId: 'L1', id: 'l' }];
     assert.equal(R.resolvePolicy(list, { state: 'TX', locationId: 'L1' }).id, 'l');
     assert.equal(R.resolvePolicy(list, { state: 'TX' }).id, 's');

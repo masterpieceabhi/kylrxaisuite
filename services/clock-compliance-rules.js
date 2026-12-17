@@ -107,7 +107,7 @@ function validatePolicy(body) {
     if (value.geofence.mode !== 'off' && !value.allowedMethods.includes('geofence')) value.allowedMethods.push('geofence');
     value.biometric = { enabled: Boolean(b.biometric && b.biometric.enabled) };
     if (value.biometric.enabled && !value.allowedMethods.includes('biometric')) value.allowedMethods.push('biometric');
-    const days = b.photoRetentionDays === undefined ? 30 : Number(b.photoRetentionDays);
+    const days = b.photoRetentionDays === undefined ? 90 : Number(b.photoRetentionDays);
     if (!Number.isInteger(days) || days < 1 || days > 365) errors.push('photoRetentionDays must be a whole number from 1 to 365'); else value.photoRetentionDays = days;
     value.punchTypes = Array.isArray(b.punchTypes) && b.punchTypes.length ? b.punchTypes.filter((t) => ['in', 'out', 'break_start', 'break_end'].includes(t)) : ['in', 'out'];
     value.requireNotice = Boolean(b.requireNotice);
