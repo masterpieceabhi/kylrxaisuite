@@ -8,10 +8,13 @@
 
 const DAY = 86400000;
 
+/**
+ * Onn HR: one plan. $99 a month flat includes up to 9 employees; each employee above 9 is $9 a month.
+ * Yearly: $999 up front for the base plan (introductory price, valid 6 months, then reviewed); extra employees
+ * above 9 are still billed monthly at $9 each, times 12.
+ */
 const DEFAULT_PLANS = [
-    { id: 'starter', name: 'Starter', baseFeeCents: 4900, perEmployeeCents: 800, minimumCents: 4900, trialDays: 14, annualDiscountPct: 15, active: true },
-    { id: 'growth', name: 'Growth', baseFeeCents: 9900, perEmployeeCents: 1200, minimumCents: 9900, trialDays: 14, annualDiscountPct: 15, active: true },
-    { id: 'scale', name: 'Scale', baseFeeCents: 24900, perEmployeeCents: 1800, minimumCents: 24900, trialDays: 30, annualDiscountPct: 20, active: true }
+    { id: 'onnhr', name: 'Onn HR', baseFeeCents: 9900, includedEmployees: 9, perEmployeeCents: 900, minimumCents: 9900, annualPriceCents: 99900, trialDays: 14, annualDiscountPct: 0, active: true }
 ];
 
 /** Dunning: days after the first failed payment on which a retry runs, and when the account goes read-only */
@@ -37,11 +40,14 @@ function validatePlan(input) {
     const baseFeeCents = money('baseFeeCents');
     const perEmployeeCents = money('perEmployeeCents');
     const minimumCents = b.minimumCents === undefined ? 0 : money('minimumCents');
+    const includedEmployees = b.includedEmployees === undefined ? 0 : Number(b.includedEmployees);
+    if (!isInt(includedEmployees) || includedEmployees < 0 || includedEmployees > 100000) errors.push('includedEmployees must be a whole number, 0 or more');
+    const annualPriceCents = (b.annualPriceCents === undefined || b.annualPriceCents === null) ? null : money('annualPriceCents');
     const trialDays = b.trialDays === undefined ? 14 : Number(b.trialDays);
     if (!isInt(trialDays) || trialDays < 0 || trialDays > 120) errors.push('trialDays must be a whole number from 0 to 120');
     const annualDiscountPct = b.annualDiscountPct === undefined ? 0 : Number(b.annualDiscountPct);
     if (!(annualDiscountPct >= 0 && annualDiscountPct <= 60)) errors.push('annualDiscountPct must be between 0 and 60');
-    return { errors, value: errors.length ? null : { id, name: name.slice(0, 60), baseFeeCents, perEmployeeCents, minimumCents, trialDays, annualDiscountPct, active: b.active !== false } };
+    return { errors, value: errors.length ? null : { id, name: name.slice(0, 60), baseFeeCents, includedEmployees, perEmployeeCents, minimumCents, annualPriceCents, trialDays, annualDiscountPct, active: b.active !== false } };
 }
 
 /** Who counts as billable headcount on the billing-day snapshot */
@@ -59,14 +65,18 @@ function countBillable(people, opts = {}) {
 
 /** One month at a given headcount. Annual: 12 months with the annual discount, charged up front. */
 function priceCycle(plan, headcount, interval = 'monthly') {
-    const usage = Math.max(0, Math.floor(headcount || 0)) * plan.perEmployeeCents;
+    const extra = Math.max(0, Math.floor(headcount || 0) - (plan.includedEmployees || 0));
+    const usage = extra * plan.perEmployeeCents;
     const monthly = Math.max(plan.baseFeeCents + usage, plan.minimumCents || 0);
+    if (interval === 'annual' && plan.annualPriceCents != null) {
+        return { baseCents: plan.annualPriceCents, usageCents: usage * 12, minimumTopUpCents: 0, discountCents: 0, totalCents: plan.annualPriceCents + usage * 12, extraEmployees: extra };
+    }
     if (interval === 'annual') {
         const gross = monthly * 12;
         const discount = Math.round(gross * (plan.annualDiscountPct || 0) / 100);
-        return { baseCents: plan.baseFeeCents * 12, usageCents: usage * 12, minimumTopUpCents: Math.max(0, (monthly - plan.baseFeeCents - usage)) * 12, discountCents: discount, totalCents: gross - discount };
+        return { baseCents: plan.baseFeeCents * 12, usageCents: usage * 12, minimumTopUpCents: Math.max(0, (monthly - plan.baseFeeCents - usage)) * 12, discountCents: discount, totalCents: gross - discount, extraEmployees: extra };
     }
-    return { baseCents: plan.baseFeeCents, usageCents: usage, minimumTopUpCents: Math.max(0, monthly - plan.baseFeeCents - usage), discountCents: 0, totalCents: monthly };
+    return { baseCents: plan.baseFeeCents, usageCents: usage, minimumTopUpCents: Math.max(0, monthly - plan.baseFeeCents - usage), discountCents: 0, totalCents: monthly, extraEmployees: extra };
 }
 
 const iso = (d) => d.toISOString().slice(0, 10);
@@ -117,8 +127,11 @@ function buildInvoice({ plan, interval = 'monthly', headcount, period, adjustmen
     if (trial) {
         lines.push({ key: 'trial', description: `${plan.name} plan trial (${period.start} to ${period.end})`, quantity: 1, unitCents: 0, amountCents: 0 });
     } else {
-        lines.push({ key: 'base', description: `${plan.name} plan base fee per ${unit}`, quantity: interval === 'annual' ? 12 : 1, unitCents: plan.baseFeeCents, amountCents: price.baseCents });
-        if (headcount > 0) lines.push({ key: 'usage', description: `Active employees (${headcount} on ${period.snapshotDate || period.start}) at ${(plan.perEmployeeCents / 100).toFixed(2)} per employee per month`, quantity: headcount * (interval === 'annual' ? 12 : 1), unitCents: plan.perEmployeeCents, amountCents: price.usageCents });
+        const yearlyFlat = interval === 'annual' && plan.annualPriceCents != null;
+        const included = plan.includedEmployees || 0;
+        if (yearlyFlat) lines.push({ key: 'base', description: `${plan.name} plan yearly price (up to ${included} employees)`, quantity: 1, unitCents: plan.annualPriceCents, amountCents: price.baseCents });
+        else lines.push({ key: 'base', description: included ? `${plan.name} plan base fee per ${unit} (up to ${included} employees)` : `${plan.name} plan base fee per ${unit}`, quantity: interval === 'annual' ? 12 : 1, unitCents: plan.baseFeeCents, amountCents: price.baseCents });
+        if (price.usageCents > 0) lines.push({ key: 'usage', description: `Employees above ${included} (${price.extraEmployees} on ${period.snapshotDate || period.start}) at ${(plan.perEmployeeCents / 100).toFixed(2)} per employee per month`, quantity: price.extraEmployees * (interval === 'annual' ? 12 : 1), unitCents: plan.perEmployeeCents, amountCents: price.usageCents });
         if (price.minimumTopUpCents > 0) lines.push({ key: 'minimum', description: `Minimum charge top-up (minimum ${(plan.minimumCents / 100).toFixed(2)} per month)`, quantity: 1, unitCents: price.minimumTopUpCents, amountCents: price.minimumTopUpCents });
         if (price.discountCents > 0) lines.push({ key: 'discount', description: `Annual prepay discount (${plan.annualDiscountPct}%)`, quantity: 1, unitCents: -price.discountCents, amountCents: -price.discountCents });
     }

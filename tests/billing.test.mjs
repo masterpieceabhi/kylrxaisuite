@@ -5,8 +5,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const B = require('../services/billing-rules.js');
 const stripe = require('../services/billing-stripe.js');
-const growth = B.DEFAULT_PLANS.find((p) => p.id === 'growth');
-const starter = B.DEFAULT_PLANS.find((p) => p.id === 'starter');
+const onnhr = B.DEFAULT_PLANS.find((p) => p.id === 'onnhr');
 
 test('headcount counts people with an employeeId who are not terminated; contractors optional', () => {
     const people = [
@@ -17,14 +16,29 @@ test('headcount counts people with an employeeId who are not terminated; contrac
     assert.equal(B.countBillable(people, { includeContractors: true }).billable, 3);
 });
 
-test('price = base + per employee, with a minimum, and annual discount', () => {
-    assert.equal(B.priceCycle(growth, 50).totalCents, 9900 + 50 * 1200);
-    assert.equal(B.priceCycle(starter, 0).totalCents, 4900);
-    const lowMin = { ...starter, minimumCents: 20000 };
-    assert.equal(B.priceCycle(lowMin, 2).totalCents, 20000);
-    assert.equal(B.priceCycle(lowMin, 2).minimumTopUpCents, 20000 - 4900 - 1600);
-    const annual = B.priceCycle(growth, 50, 'annual');
+test('Onn HR price: $99 flat up to 9 employees, $9 per employee above 9', () => {
+    assert.equal(B.priceCycle(onnhr, 0).totalCents, 9900);
+    assert.equal(B.priceCycle(onnhr, 5).totalCents, 9900);
+    assert.equal(B.priceCycle(onnhr, 9).totalCents, 9900);
+    assert.equal(B.priceCycle(onnhr, 10).totalCents, 9900 + 1 * 900);
+    assert.equal(B.priceCycle(onnhr, 12).totalCents, 9900 + 3 * 900);
+    assert.equal(B.priceCycle(onnhr, 12).extraEmployees, 3);
+});
+
+test('Onn HR yearly: $999 up front, plus $9 per employee above 9 billed monthly x 12', () => {
+    assert.equal(B.priceCycle(onnhr, 5, 'annual').totalCents, 99900);
+    assert.equal(B.priceCycle(onnhr, 12, 'annual').totalCents, 99900 + 3 * 900 * 12);
+});
+
+test('a plan without a yearly price keeps the percentage discount rule', () => {
+    const legacy = { id: 'legacy', name: 'Legacy', baseFeeCents: 9900, includedEmployees: 0, perEmployeeCents: 1200, minimumCents: 9900, trialDays: 14, annualDiscountPct: 15, active: true };
+    const annual = B.priceCycle(legacy, 50, 'annual');
     assert.equal(annual.totalCents, (9900 + 60000) * 12 - Math.round((9900 + 60000) * 12 * 0.15));
+});
+
+test('validatePlan accepts included employees and a yearly price', () => {
+    assert.deepEqual(B.validatePlan({ id: 'onnhr', name: 'Onn HR', baseFeeCents: 9900, includedEmployees: 9, perEmployeeCents: 900, annualPriceCents: 99900 }).errors, []);
+    assert.ok(B.validatePlan({ id: 'onnhr', name: 'Onn HR', baseFeeCents: 9900, includedEmployees: -1, perEmployeeCents: 900 }).errors.length > 0);
 });
 
 test('billing periods are anchored and clamp month ends', () => {
@@ -44,16 +58,16 @@ test('proration credits the unused old plan and charges the rest on the new one'
 
 test('invoice lines, credits and the tax placeholder', () => {
     const period = { start: '2026-06-01', end: '2026-07-01' };
-    const inv = B.buildInvoice({ plan: growth, headcount: 120, period, creditAvailableCents: 5000, taxRatePct: 0 });
-    assert.equal(inv.subtotalCents, 9900 + 120 * 1200);
+    const inv = B.buildInvoice({ plan: onnhr, headcount: 120, period, creditAvailableCents: 5000, taxRatePct: 0 });
+    assert.equal(inv.subtotalCents, 9900 + (120 - 9) * 900);
     assert.equal(inv.creditAppliedCents, 5000);
     assert.equal(inv.totalCents, inv.subtotalCents - 5000);
     assert.match(inv.taxNote, /placeholder/);
-    const taxed = B.buildInvoice({ plan: starter, headcount: 10, period, taxRatePct: 8.25 });
-    assert.equal(taxed.taxCents, Math.round((4900 + 8000) * 0.0825));
-    const trial = B.buildInvoice({ plan: starter, headcount: 10, period, trial: true });
+    const taxed = B.buildInvoice({ plan: onnhr, headcount: 10, period, taxRatePct: 8.25 });
+    assert.equal(taxed.taxCents, Math.round((9900 + 900) * 0.0825));
+    const trial = B.buildInvoice({ plan: onnhr, headcount: 10, period, trial: true });
     assert.equal(trial.totalCents, 0);
-    const credit = B.buildInvoice({ plan: starter, headcount: 0, period, adjustments: [{ description: 'Proration credit', amountCents: -99999 }] });
+    const credit = B.buildInvoice({ plan: onnhr, headcount: 0, period, adjustments: [{ description: 'Proration credit', amountCents: -99999 }] });
     assert.equal(credit.totalCents, 0); assert.ok(credit.negativeCreditCents > 0);
 });
 
