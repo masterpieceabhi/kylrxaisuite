@@ -87,7 +87,7 @@ test('Onn HR keeps plans and invoices itself: no Stripe subscription, price or i
   const s = stub({});
   try {
     const st = createStripe();
-    assert.match((await st.createSubscription({ customerId: 'cus_1', planId: 'starter' })).id, /^local_sub_/);
+    assert.match((await st.createSubscription({ customerId: 'cus_1', planId: 'onnhr' })).id, /^local_sub_/);
     assert.match((await st.createInvoice({ customerId: 'cus_1', amountCents: 100 })).id, /^local_in_/);
     await st.cancelSubscription('local_sub_x');
     assert.equal(s.calls.length, 0);
