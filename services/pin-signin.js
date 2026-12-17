@@ -78,6 +78,11 @@ function fail(status, code, message) { const e = new Error(message); e.status = 
  *   showCode                 -> true only on a development server: the code is also returned to the page
  *   now()                    -> Date (tests)
  */
+/** Text and WhatsApp sign-in codes stay OFF unless PHONE_SIGNIN_CODES=on is set on the server. Email is always on. */
+function phoneCodesOn() {
+    return String(process.env.PHONE_SIGNIN_CODES || '').trim().toLowerCase() === 'on';
+}
+
 function create(deps) {
     const links = new Map(); // sha(link id) -> { payload, code, expiresAt }: one-tap links, kept like the codes, in memory
     const makeLink = (payload, code) => {
@@ -166,6 +171,7 @@ function create(deps) {
 
     /** The way a code goes when nobody chose on the page: My details, then how they signed in, then email. */
     function pickWay(person, { byPhone, prefer }) {
+        if (!phoneCodesOn()) return 'email';
         const ways = deps.ways ? deps.ways() : { text: true, whatsapp: Boolean(deps.sendWhatsApp) };
         const has = (w) => w === 'email' || (Boolean(tenDigits(person.phone)) && (w === 'phone' ? ways.text : w === 'whatsapp' ? ways.whatsapp : false));
         if (person.codeVia && has(person.codeVia)) return person.codeVia;
@@ -192,6 +198,7 @@ function create(deps) {
         }
         if (via !== 'email' && via !== 'phone' && via !== 'whatsapp') throw fail(400, 'bad_input', 'Choose email, text message, WhatsApp or authenticator app.');
         const byPhone = via === 'phone' || via === 'whatsapp';
+        if (byPhone && !phoneCodesOn()) throw fail(400, 'channel_off', 'Text and WhatsApp codes are not available yet. Sign in with the code sent to your email.');
         const typed = tenDigits(phone);
         if (byPhone && !typed) throw fail(400, 'bad_input', 'Enter your mobile number with its area code.');
         const note = (reason, detail) => { try { if (deps.note) deps.note(reason, { via, ...(detail || {}) }); } catch (_) { /* a log line never fails sign-in */ } };
@@ -313,4 +320,4 @@ function deviceGrant(secret, uid, email) {
     return jwt.sign({ type: 'device_grant', uid, email: cleanEmail(email) }, secret, { expiresIn: CODE_TTL_SECONDS });
 }
 
-module.exports = { create, deviceGrant, weakPin, validPin, tenDigits, PIN_MAX_ATTEMPTS, PIN_LOCK_MINUTES, CODE_TTL_SECONDS };
+module.exports = { create, phoneCodesOn, deviceGrant, weakPin, validPin, tenDigits, PIN_MAX_ATTEMPTS, PIN_LOCK_MINUTES, CODE_TTL_SECONDS };
