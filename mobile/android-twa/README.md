@@ -3,7 +3,7 @@
 Wraps the Onn HR web app in an Android shell for Google Play. The app name is **Onn HR** for now. The India name will be decided later.
 
 ## Files
-- `twa-manifest.json`: settings for Bubblewrap. Package `com.onnhr.app`. Points at **staging** (`app-staging.onnhr.com`) until production is live.
+- `twa-manifest.json`: settings for Bubblewrap. Package `com.onnhr.app`. Points at **production** (`app.onnhr.com`). Android is not set up on staging.
 - `assetlinks.template.json`: the Digital Asset Links file the web host must serve at `/.well-known/assetlinks.json`. Fill in the fingerprint after Play App Signing is set up.
 
 ## Before this can build
@@ -27,7 +27,7 @@ The web app is not ready for a TWA yet:
 5. In Play Console, copy the **App signing** SHA-256 certificate fingerprint into `assetlinks.template.json`, save it as the live `/.well-known/assetlinks.json` on the host, and confirm it passes the Digital Asset Links check.
 
 ## Before release
-- Switch `host` and the icon URLs in `twa-manifest.json` from staging to `app.onnhr.com`.
+- Done: `host` and icon URLs in `twa-manifest.json` point at `app.onnhr.com`.
 - Raise `appVersionCode` for every upload. Play rejects a repeated version code.
 - The package name `com.onnhr.app` is permanent once published. Confirm it before the first upload.
 - Play needs an account-deletion route (in-app and a web link). The Onn HR app must provide this before submission.

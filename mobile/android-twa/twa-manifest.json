@@ -1,6 +1,6 @@
 {
   "packageId": "com.onnhr.app",
-  "host": "app-staging.onnhr.com",
+  "host": "app.onnhr.com",
   "name": "Onn HR",
   "launcherName": "Onn HR",
   "display": "standalone",
@@ -12,8 +12,8 @@
   "backgroundColor": "#FFFFFF",
   "enableNotifications": false,
   "startUrl": "/",
-  "iconUrl": "https://app-staging.onnhr.com/icons/icon-512.png",
-  "maskableIconUrl": "https://app-staging.onnhr.com/icons/icon-512-maskable.png",
+  "iconUrl": "https://app.onnhr.com/icons/icon-512.png",
+  "maskableIconUrl": "https://app.onnhr.com/icons/icon-512-maskable.png",
   "monochromeIconUrl": "",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
