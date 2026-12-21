@@ -15,7 +15,8 @@ Firebase project: **`onnhr-production`** (US). Staging: **`onnhr-staging`**. Not
 - [x] Team ID: `CJJ98L25J7`.
 - [x] Staging Services ID `com.onnhr.web.staging` created (name `Onn HR web sign-in staging`).
 - [x] Staging Services ID configuration: primary App ID `com.onnhr.app`, domain `onnhr-staging.firebaseapp.com`, return URL `https://onnhr-staging.firebaseapp.com/__/auth/handler`. Apple accepted the entries and the Services ID was saved. Apple had rejected this domain under the production Services ID earlier; cause unknown.
-- [ ] Staging Firebase Apple provider: Services ID `com.onnhr.web.staging`, Team ID, Key ID `6CKR8MTDKM` and the `.p8` contents.
+- [x] Staging Firebase Apple provider (`onnhr-staging`): Services ID `com.onnhr.web.staging`, Team ID, Key ID `6CKR8MTDKM` and the `.p8` contents. Status shows Enabled.
+- [ ] Still to do: test sign-in on staging with `APPLE_SIGNIN_ON` set to `true` for the staging build only. Then the production provider, same values with Services ID `com.onnhr.web`.
 - [ ] Firebase Apple provider on `onnhr-production`: enter the Services ID `com.onnhr.web`, Team ID, Key ID `6CKR8MTDKM` and the `.p8` contents.
 
 ## Web sign-in
