@@ -152,6 +152,8 @@ input {
   position: absolute; right: 1rem; background: none; border: none; color: #94a3b8; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: color 0.2s;
 }
 .eye-btn:hover { color: var(--text-main); }
+/* Leave room on the right for the show/hide button so the typed text or placeholder never runs under it */
+.input-wrapper input { padding-right: 3rem; }
 
 .utils-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; font-size: 0.875rem; }
 .remember-me { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--text-muted); font-weight: 500; }
