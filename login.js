@@ -645,9 +645,9 @@ function showAlert(title, msg, icon = 'info', type = 'info') {
     document.getElementById('customOverlay').style.display = 'flex';
 }
 
-// Sign in with Apple. Stays off until the Apple provider is enabled in the Firebase console (needs the Apple Services ID
-// and key). Turn it on by setting this to true and redeploying. The button is hidden while this is false.
-const APPLE_SIGNIN_ON = false;
+// Sign in with Apple: on only for the staging Firebase project, for testing. Production stays off until staging passes,
+// then change this to true for production and redeploy. The button is hidden while this is false.
+const APPLE_SIGNIN_ON = auth.app.options.projectId === 'onnhr-staging';
 
 const googleLoginBtn = document.getElementById('googleLoginBtn');
 if (googleLoginBtn) {
