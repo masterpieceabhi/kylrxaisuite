@@ -645,6 +645,10 @@ function showAlert(title, msg, icon = 'info', type = 'info') {
     document.getElementById('customOverlay').style.display = 'flex';
 }
 
+// Sign in with Apple. Stays off until the Apple provider is enabled in the Firebase console (needs the Apple Services ID
+// and key). Turn it on by setting this to true and redeploying. The button is hidden while this is false.
+const APPLE_SIGNIN_ON = false;
+
 const googleLoginBtn = document.getElementById('googleLoginBtn');
 if (googleLoginBtn) {
     async function processGoogleLoginUser(userAuth) {
@@ -818,6 +822,35 @@ if (googleLoginBtn) {
             await handleGoogleAuthError(error);
         }
     });
+
+    // Sign in with Apple: the same Firebase flow and the same account check as Google above.
+    const appleLoginBtn = document.getElementById('appleLoginBtn');
+    if (appleLoginBtn && APPLE_SIGNIN_ON) {
+        appleLoginBtn.hidden = false;
+        appleLoginBtn.addEventListener('click', async () => {
+            const provider = new OAuthProvider('apple.com');
+            provider.addScope('email');
+            provider.addScope('name');
+            const originalHtml = appleLoginBtn.innerHTML;
+            appleLoginBtn.innerHTML = `<span>Connecting to Apple...</span>`;
+            appleLoginBtn.disabled = true;
+            try {
+                if (window.location.protocol === 'https:') {
+                    await signInWithRedirect(auth, provider);
+                    return;
+                }
+                const result = await signInWithPopup(auth, provider);
+                if (result && result.user) {
+                    appleLoginBtn.innerHTML = `<span>Redirecting to your workspace...</span>`;
+                    await processGoogleLoginUser(result.user);
+                }
+            } catch (error) {
+                appleLoginBtn.innerHTML = originalHtml;
+                appleLoginBtn.disabled = false;
+                await handleGoogleAuthError(error);
+            }
+        });
+    }
 
     // Company single sign-on (OIDC / SAML through Firebase Authentication): shown when the typed email's
     // domain belongs to a company that turned SSO on. Companies that require it refuse passwords on the server.
