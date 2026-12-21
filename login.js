@@ -1,4 +1,6 @@
-import { auth, db, doc, getDoc, collection, query, where, getDocs, setDoc, serverTimestamp } from "./firebase-config.js";
+import { auth, db, doc, getDoc, collection, query, where, getDocs, setDoc, serverTimestamp, firebaseConfig } from "./firebase-config.js";
+import { initializeApp as initAppleApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
+import { getAuth as getAppleAuth, signInWithCredential } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js";
 import { formatPhone } from "./us-smart-fill.js?v=1";
 import { signInWithEmailAndPassword, signInWithCustomToken, signOut, GoogleAuthProvider, OAuthProvider, SAMLAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInAnonymously, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js";
 
@@ -827,6 +829,23 @@ if (googleLoginBtn) {
     const appleLoginBtn = document.getElementById('appleLoginBtn');
     if (appleLoginBtn && APPLE_SIGNIN_ON) {
         appleLoginBtn.hidden = false;
+        // Apple sends the user back to Firebase's default handler (PROJECT.firebaseapp.com/__/auth/handler), the address
+        // Apple accepts for this Services ID. Google keeps the app's own auth domain, so Apple gets its own auth instance
+        // pointed at that default handler. Its result is moved into the main auth instance the rest of the app uses.
+        const appleApp = initAppleApp({ ...firebaseConfig, authDomain: `${firebaseConfig.projectId}.firebaseapp.com` }, 'apple-signin');
+        const appleAuth = getAppleAuth(appleApp);
+
+        async function completeAppleSignIn(result) {
+            const credential = OAuthProvider.credentialFromResult(result);
+            const signedIn = await signInWithCredential(auth, credential);
+            await processGoogleLoginUser(signedIn.user);
+        }
+
+        // Back from Apple: finish the sign-in if this page load is the return trip.
+        getRedirectResult(appleAuth).then((result) => {
+            if (result && result.user) completeAppleSignIn(result).catch((e) => handleGoogleAuthError(e));
+        }).catch((e) => handleGoogleAuthError(e));
+
         appleLoginBtn.addEventListener('click', async () => {
             const provider = new OAuthProvider('apple.com');
             provider.addScope('email');
@@ -836,13 +855,14 @@ if (googleLoginBtn) {
             appleLoginBtn.disabled = true;
             try {
                 if (window.location.protocol === 'https:') {
-                    await signInWithRedirect(auth, provider);
+                    await signInWithRedirect(appleAuth, provider);
                     return;
                 }
-                const result = await signInWithPopup(auth, provider);
+                // Plain http (local development): Firebase's redirect handler needs https, so use the popup
+                const result = await signInWithPopup(appleAuth, provider);
                 if (result && result.user) {
                     appleLoginBtn.innerHTML = `<span>Redirecting to your workspace...</span>`;
-                    await processGoogleLoginUser(result.user);
+                    await completeAppleSignIn(result);
                 }
             } catch (error) {
                 appleLoginBtn.innerHTML = originalHtml;
