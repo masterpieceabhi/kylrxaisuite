@@ -841,11 +841,14 @@ if (googleLoginBtn) {
             await processGoogleLoginUser(signedIn.user);
         }
 
-        // Back from Apple: finish the sign-in if this page load is the return trip.
-        getRedirectResult(appleAuth).then((result) => {
-            if (result && result.user) completeAppleSignIn(result).catch((e) => handleGoogleAuthError(e));
-        }).catch((e) => handleGoogleAuthError(e));
+        // Show the Apple email in the login field when it has no Kylrx account, so the person can see which address was used
+        function showAppleEmail(result) {
+            const field = document.getElementById('email');
+            if (field && result && result.user && result.user.email) field.value = result.user.email;
+        }
 
+        // The popup returns Apple's result straight to this page. A full-page redirect can lose the result on the way back,
+        // because the Firebase handler keeps its state in its own storage (the browser blocks that across sites).
         appleLoginBtn.addEventListener('click', async () => {
             const provider = new OAuthProvider('apple.com');
             provider.addScope('email');
@@ -853,20 +856,15 @@ if (googleLoginBtn) {
             const originalHtml = appleLoginBtn.innerHTML;
             appleLoginBtn.innerHTML = `<span>Connecting to Apple...</span>`;
             appleLoginBtn.disabled = true;
+            let result = null;
             try {
-                if (window.location.protocol === 'https:') {
-                    await signInWithRedirect(appleAuth, provider);
-                    return;
-                }
-                // Plain http (local development): Firebase's redirect handler needs https, so use the popup
-                const result = await signInWithPopup(appleAuth, provider);
-                if (result && result.user) {
-                    appleLoginBtn.innerHTML = `<span>Redirecting to your workspace...</span>`;
-                    await completeAppleSignIn(result);
-                }
+                result = await signInWithPopup(appleAuth, provider);
+                appleLoginBtn.innerHTML = `<span>Redirecting to your workspace...</span>`;
+                await completeAppleSignIn(result);
             } catch (error) {
                 appleLoginBtn.innerHTML = originalHtml;
                 appleLoginBtn.disabled = false;
+                showAppleEmail(result);
                 await handleGoogleAuthError(error);
             }
         });
