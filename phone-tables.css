@@ -1,0 +1,9 @@
+/* Phone layout fixes shared by the app's pages (screens under 600px wide).
+   Tables scroll sideways inside their own box, so a wide table never pushes the whole page sideways.
+   Linked from every page with a viewport tag. Desktop widths are not changed. */
+@media (max-width: 600px) {
+  html, body { overflow-x: hidden; }
+  table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  main { grid-template-columns: minmax(0, 1fr); }
+  .card { min-width: 0; }
+}

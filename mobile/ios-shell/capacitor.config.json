@@ -1,0 +1,13 @@
+{
+  "appId": "com.onnhr.app",
+  "appName": "Onn HR",
+  "webDir": "www",
+  "server": {
+    "url": "https://app.onnhr.com",
+    "cleartext": false
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "scheme": "Onn HR"
+  }
+}
