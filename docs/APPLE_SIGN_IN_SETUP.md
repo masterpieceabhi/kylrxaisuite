@@ -4,7 +4,7 @@ Firebase project: **`onnhr-production`** (US). Staging: **`onnhr-staging`**. Not
 
 ## Before you start (confirm these first)
 
-- [ ] `onnhr-production` > Firestore Database location is `nam5 (United States)` or `us-central1`. It cannot be changed later.
+- [x] `onnhr-production` > Firestore Database location is `nam5 (United States)` or `us-central1`. It cannot be changed later. (Confirmed: `gcloud firestore databases describe --project=onnhr-production` returns `nam5`.)
 - [ ] Production's `FIREBASE_WEB_CONFIG` has `"projectId":"onnhr-production"` (see `deploy/onnhr.env.template` and `docs/RELEASE_CHECKLIST.md`).
 
 ## Web sign-in
