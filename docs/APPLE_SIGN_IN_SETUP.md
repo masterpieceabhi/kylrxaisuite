@@ -7,6 +7,15 @@ Firebase project: **`onnhr-production`** (US). Staging: **`onnhr-staging`**. Not
 - [x] `onnhr-production` > Firestore Database location is `nam5 (United States)` or `us-central1`. It cannot be changed later. (Confirmed: `gcloud firestore databases describe --project=onnhr-production` returns `nam5`.)
 - [x] Production's `FIREBASE_WEB_CONFIG` has `"projectId":"onnhr-production"`. Confirmed on the live site: `https://app.onnhr.com/login.html` logs "Firebase connected to project: onnhr-production". Note: `firebase-config.js` still hardcodes `kylrxai` as a fallback, used only if the server config is missing. Don't remove the server setting.
 
+## Status (Apple Developer portal)
+
+- [x] App ID `com.onnhr.app` created, Sign in with Apple enabled.
+- [x] Services ID `com.onnhr.web` created, primary App ID `com.onnhr.app`. Domain and return URL saved for production only: `onnhr-production.firebaseapp.com`.
+- [x] Key created: name `Onn HR Sign in with Apple`, Key ID `6CKR8MTDKM`. The `.p8` file was downloaded; keep it out of the repo and out of chat.
+- [x] Team ID: `CJJ98L25J7`.
+- [ ] Staging: Apple rejected `onnhr-staging.firebaseapp.com` as a domain and return URL. Cause not yet known. Staging needs a separate fix.
+- [ ] Firebase Apple provider on `onnhr-production`: enter the Services ID `com.onnhr.web`, Team ID, Key ID `6CKR8MTDKM` and the `.p8` contents.
+
 ## Web sign-in
 
 1. **Apple Developer portal, Services ID.** Create a Services ID, for example `com.onnhr.web`. Enable Sign in with Apple on it.
