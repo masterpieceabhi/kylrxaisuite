@@ -170,7 +170,22 @@ async function sendWhatsApp(phone, code, link) {
     return true;
 }
 
+// App Store reviewer login. Off unless the server has STORE_REVIEW_DEMO=on AND the review email AND the sha256 of the review
+// code. Nothing is switched on by default, and nothing here is written into the code: the values live in the server's secrets.
+function reviewLoginFromEnv(env) {
+    if (env.STORE_REVIEW_DEMO !== 'on') return null;
+    const email = String(env.STORE_REVIEW_EMAIL || '').trim().toLowerCase();
+    const codeSha256 = String(env.STORE_REVIEW_CODE_SHA256 || '').trim().toLowerCase();
+    if (!email || !/^[a-f0-9]{64}$/.test(codeSha256)) {
+        logger.warn('[PinSignin] STORE_REVIEW_DEMO is on but the review email or code hash is missing: reviewer login stays off');
+        return null;
+    }
+    logger.warn('[PinSignin] reviewer login is ON for one review account. Switch STORE_REVIEW_DEMO off after App Review.');
+    return { email, codeSha256 };
+}
+
 const service = pinSignin.create({
+    review: reviewLoginFromEnv(process.env),
     totp: require('../services/totp'),
     findPerson, findPersonByPhone, checkPassword, savePerson, sendCode, sendText, sendWhatsApp,
     autoSend: true, ways: () => channels(),
