@@ -46,3 +46,26 @@ workflows:
         auth: integration
         submit_to_testflight: true
         submit_to_app_store: false
+
+  onnhr-android:
+    name: Onn HR Android
+    instance_type: linux_x2
+    max_build_duration: 60
+    environment:
+      android_signing:
+        - onnhr-android-keystore
+      java: 17
+      node: 24
+    scripts:
+      - name: Install Bubblewrap
+        script: |
+          npm install -g @bubblewrap/cli
+      - name: Place the upload keystore
+        script: |
+          cp "$CM_KEYSTORE_PATH" mobile/android-twa/android.keystore
+      - name: Build the Android App Bundle
+        script: |
+          cd mobile/android-twa
+          bubblewrap build --skipPwaValidation
+    artifacts:
+      - mobile/android-twa/**/*.aab
