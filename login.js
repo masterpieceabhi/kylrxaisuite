@@ -706,7 +706,7 @@ if (googleLoginBtn) {
         //    (anything containing "admin" became SUPER_ADMIN), letting anyone into the app.
         if (!userData) {
             try { await signOut(auth); } catch (_) {}
-            throw new Error(`No Kylrx account exists for ${email}. Sign in with the email your company registered, or ask your administrator to add you.`);
+            throw new Error(`No Onn HR account exists for ${email}. Sign in with the email your company registered, or ask your administrator to add you.`);
         }
 
         // Server-assigned custom claims (set via the Admin SDK only) are the authoritative role
