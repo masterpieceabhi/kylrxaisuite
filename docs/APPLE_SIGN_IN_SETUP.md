@@ -20,7 +20,7 @@ Firebase project: **`onnhr-production`** (US). Staging: **`onnhr-staging`**. Not
 - [x] Staging deployed: release `onnhr-2714a5c` (commit `2714a5c`) installed on `onnhr-staging-1`. The Apple button shows on `app-staging.onnhr.com/login.html`. Production was not changed.
 - [x] Apple sign-in uses a popup, not a full-page redirect. The redirect returned to the page without the result (Chrome blocks the handler's storage across sites), so the page saw nothing. With the popup, the Apple email fills the login field when no Kylrx account matches, and the error says "No Onn HR account exists".
 - [x] Apple uses Firebase's default handler (`onnhr-staging.firebaseapp.com/__/auth/handler`) through its own auth instance. Google keeps the app's auth domain. The custom auth domain idea was dropped: Apple's forum reports rejected custom-domain return URLs.
-- [ ] Still to do: test Apple sign-in on staging with an Apple ID whose real email has a staging account (a "hide my email" address won't match). Keep production hidden until the test passes.
+- [x] Tested Apple sign-in on staging with an Apple ID whose real email has a staging account (a "hide my email" address won't match). Confirmed working. Production stays hidden until it is switched on deliberately.
 - [ ] Firebase Apple provider on `onnhr-production`: enter the Services ID `com.onnhr.web`, Team ID, Key ID `6CKR8MTDKM` and the `.p8` contents.
 
 ## Web sign-in
