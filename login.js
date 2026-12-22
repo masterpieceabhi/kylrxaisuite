@@ -647,9 +647,9 @@ function showAlert(title, msg, icon = 'info', type = 'info') {
     document.getElementById('customOverlay').style.display = 'flex';
 }
 
-// Sign in with Apple: on only for the staging Firebase project, for testing. Production stays off until staging passes,
-// then change this to true for production and redeploy. The button is hidden while this is false.
-const APPLE_SIGNIN_ON = auth.app.options.projectId === 'onnhr-staging';
+// Sign in with Apple: on for the staging and production Firebase projects. Staging passed testing, and production was
+// switched on deliberately. The button is hidden on any other project.
+const APPLE_SIGNIN_ON = ['onnhr-staging', 'onnhr-production'].includes(auth.app.options.projectId);
 
 const googleLoginBtn = document.getElementById('googleLoginBtn');
 if (googleLoginBtn) {
