@@ -63,7 +63,8 @@ Status 2026-12-16: payout bank set (PNC ending 5071, USD, default; personal acco
 - [x] Owner's explicit go-ahead for live keys and the production webhook (given 2026-12-22).
 
 ## 5. Live Stripe (only after section 4)
-- [ ] Replace `STRIPE_SECRET_KEY` with the live key (`sk_live_…`) and set the live webhook secret. Set on production only.
+- [x] Replace `STRIPE_SECRET_KEY` with the live key (`sk_live_…`) and set the live webhook secret. Set on production only. Done 2026-12-22: live webhook endpoint `https://app.onnhr.com/api/billing/webhook` created in Stripe live mode with the five events (Snapshot payloads, default API version). `BILLING_PROVIDER=stripe` set. A first attempt put a wrong value (`mk_…`) in `STRIPE_SECRET_KEY`; it was replaced with the live secret key before the restart. Production settings check passed, service restarted, health check 200, unsigned webhook POST returns 400.
+- [ ] Note: the Stripe account also has an existing live webhook, "creative-bliss" (https://biz.promptaiusa.com/api/biz/stripe/webhook), from another app. It was left unchanged. The live secret key shows "last used Nov 3, 2026", so another system may use it.
 - [ ] Run `npm run check:production` again. It must warn nothing about test keys.
 - [ ] Watch the first real subscription and the first webhook event.
 
