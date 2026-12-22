@@ -44,7 +44,7 @@ Please tell us what else you need for production approval. We will reply within 
 
 Thank you,
 
-[YOU — name]
+Jagdish (Jay) Patel
 [YOU — title]
 Prompt AI Ethical Solutions USA LLC
 [YOU — phone]

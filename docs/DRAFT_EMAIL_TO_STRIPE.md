@@ -18,9 +18,11 @@ What we have set up:
   customer.subscription.deleted and subscription_schedule.updated.
 - Cartes Bancaires is paused on the account; we do not need it for US cards.
 
-Open items on our side (we will complete these before going live):
-- Test a successful card payment and a declined card payment in test mode.
-- Confirm webhook events arrive and are verified in production.
+Test results on our side (test mode, staging):
+- A successful card payment and a declined card payment have been tested.
+- Webhook events arrive and are verified.
+
+Remaining before going live: we will confirm webhook events in production once live keys are set.
 
 Questions for Stripe:
 1. Is anything still pending for live payments on the account? If so, what, and who must provide it?
@@ -30,12 +32,14 @@ Questions for Stripe:
 Company contact:
 - Prompt AI Ethical Solutions USA LLC, 5096 W Berkshire Dr, Franklin, WI 53132.
 - Website: https://onnhr.com (privacy policy: https://onnhr.com/privacy).
-- Primary contact: Jagdish (Jay) Patel, jay@promptaiusa.com, [YOU — phone].
+- Primary contact: Jagdish (Jay) Patel, Owner and CEO, jay@promptaiusa.com, 414-213-4642.
 
 Thank you,
 
-[YOU — name]
-[YOU — title]
+Jagdish (Jay) Patel
+Owner and CEO
+Prompt AI Ethical Solutions USA LLC
+414-213-4642
 
 ---
 Before sending (remove this section):
