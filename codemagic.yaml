@@ -1,0 +1,43 @@
+# Onn HR iOS build on Codemagic (hosted Mac). Builds a signed IPA; upload to TestFlight is off until turned on in Codemagic.
+# Setup is in Codemagic's web app: connect this GitHub repo, upload the Apple distribution certificate and the
+# "Onn HR App Store" provisioning profile under Code signing, and add the App Store Connect API key under Integrations.
+# Name the App Store Connect integration below exactly as it appears in Codemagic.
+workflows:
+  onnhr-ios:
+    name: Onn HR iOS
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: onnhr-app-store-connect
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.onnhr.app
+      vars:
+        XCODE_PROJECT: "App.xcodeproj"
+        XCODE_SCHEME: "App"
+      xcode: latest
+      node: 24
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+    scripts:
+      - name: Install dependencies
+        script: |
+          cd mobile/ios-shell
+          npm ci
+      - name: Sync Capacitor iOS
+        script: |
+          cd mobile/ios-shell
+          npx cap sync ios
+      - name: Build signed IPA
+        script: |
+          cd mobile/ios-shell/ios/App
+          xcode-project use-profiles
+          xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"
+    artifacts:
+      - mobile/ios-shell/ios/App/build/ios/ipa/*.ipa
