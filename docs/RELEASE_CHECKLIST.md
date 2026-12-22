@@ -59,7 +59,8 @@ Status 2026-12-16: payout bank set (PNC ending 5071, USD, default; personal acco
 - [ ] Three policies adopted, [YOU] fields filled.
 - [x] Stripe account verified for live payments. Checked on the Dashboard (Settings > Business > Account status) on 2026-12-22: no active tasks, payments and payouts active, Cartes Bancaires paused (not needed for US cards). The Stripe support form was not sent; the owner chose to skip it on 2026-12-22.
 - [x] Gusto App Integration production approval confirmed (only if Gusto features are used at launch). (Owner confirmed 2026-12-17.)
-- [ ] Owner's explicit go-ahead for live keys and the production webhook.
+- [x] Lawyer review done (owner confirmed 2026-12-22; lawyer's written sign-off to be kept with the owner's records).
+- [x] Owner's explicit go-ahead for live keys and the production webhook (given 2026-12-22).
 
 ## 5. Live Stripe (only after section 4)
 - [ ] Replace `STRIPE_SECRET_KEY` with the live key (`sk_live_…`) and set the live webhook secret. Set on production only.
