@@ -1,0 +1,78 @@
+# Release checklist (production and live Stripe)
+
+Written 2026-11-29. Work through the steps in order. Never paste real keys or secrets into chat, a file in this folder, or a commit. Put them only in the host's environment.
+
+## Gusto route (decided by owner)
+- Gusto Partnerships declined the Embedded partnership request. We do not pursue Embedded.
+- We continue with the App Integration route only: `GUSTO_INTEGRATION=app`, each customer connects its own Gusto account.
+- Still to confirm with Gusto: that App Integration production approval is open. The owner sent the production approval request by email to partnerships@gusto.com (sent by the owner, date not recorded here; the owner should note the date). Gusto's reply is pending. Record the reply here when it arrives.
+- If Gusto closes App Integration as well, launch with the CSV hours export (no payroll partner). BUILT: `GET /api/us/reports/hours-export?start=&end=` (services/hours-csv.js, tests/hours-csv.test.mjs). Approved W-2 hourly days only; counts of skipped days come back in the X-Hours-Export-Counts header.
+
+## 1. Code
+- [x] PR #2 (test line endings) merged into `main`: https://github.com/masterpieceabhi/kylrxaisuite/pull/2
+- [x] `npm run test:main` passes on `main` (1,342 of 1,350 pass, 0 fail; the 8 others are skipped, not failing). `npm run test:servers` passes (55 of 55).
+
+## 2. Production server (app.onnhr.com)
+Set these in the host's environment (names only; values stay on the server):
+
+Required:
+- [x] `NODE_ENV=production`
+- [x] `JWT_SECRET`, `REFRESH_SECRET` (two different random values, 32+ characters)
+- [x] `PII_ENCRYPTION_KEY` (32 random bytes, base64). Keep a copy somewhere safe, separate from backups.
+- [x] `AUDIT_CHAIN_KEY`
+- [x] `FIREBASE_SERVICE_ACCOUNT` or `FIREBASE_SERVICE_ACCOUNT_PATH` (production Firebase project, US region)
+- [x] `SMTP_USER` and `SMTP_PASS`, or `RESEND_API_KEY` (Resend key set; SMTP not used); `EMAIL_SENDER_NAME`, `EMAIL_FROM`
+- [x] `FIREBASE_WEB_CONFIG` (web app settings from the production Firebase console, one line of JSON)
+- [x] Leave `TENANT_READ_SCOPING` unset
+
+Decide:
+- [x] `APP_URL=https://app.onnhr.com`
+- [x] `SERVED_COUNTRIES=US`
+- [x] `VAULT_DIR` (folder exists, owned by the app user; confirm backup coverage) on a disk kept across restarts and backed up
+- [x] `LOG_DIR`
+- [x] `BACKUP_DIR` or Google's scheduled Firestore backups (`docs/BACKUP.md`)
+- [x] `MONITORING_TOKEN`
+- [ ] `SENTRY_DSN` (optional)
+- [x] `PHONE_SIGNIN_CODES` left unset (text and WhatsApp sign-in codes off). Set to `on` only after those channels are live. (Release c369ab3, 2026-12-17.)
+- [ ] `RETENTION_AUTO=on` only after the retention periods are confirmed
+
+Then:
+- [x] Run `npm run check:production` on the server. It must show nothing under "Must fix".
+- [x] Install the release from `main` (`git archive`, per `docs/DEPLOY.md`). Run one copy only.
+- [x] Check `https://app.onnhr.com/api/health` responds.
+- [x] (N/A while Gusto is off) Confirm the Gusto return address `https://app.onnhr.com/api/us/gusto/oauth/callback` is still registered in the Gusto developer portal.
+
+## 3. Stripe, test keys first (staging)
+
+Status 2026-12-16: staging is set up for Stripe test mode and the webhook rejects unsigned calls. The three card checks below are still open.
+- [x] Set `BILLING_PROVIDER=stripe`, `STRIPE_SECRET_KEY` (a **test** key, `sk_test_…`), `STRIPE_WEBHOOK_SECRET` on staging. (Checked 2026-12-17.)
+- [x] Add the staging webhook in Stripe's test mode and copy its signing secret. (Signing secret is set on staging.)
+- [ ] Owner page: add a card with Stripe test card `4242 4242 4242 4242`. Confirm it saves and nothing is charged.
+- [ ] (Waiting for the staging trial to end, about 14 days after it started. Do not re-enter the decline card before then.) Trigger a failed payment with a decline test card (`4000 0000 0000 0002`). Confirm it is recorded as a failed payment and the company moves to grace.
+- [ ] Confirm the webhook events arrive and are verified.
+- [x] Sales tax decided by the owner: prices include any sales tax; no tax added on top. CPA to confirm the wording.
+
+## 4. Before live Stripe
+
+Status 2026-12-16: payout bank set (PNC ending 5071, USD, default; personal account removed). Stripe business details, tax and account status are verified (no active tasks; payments and payouts active; Cartes Bancaires paused, not needed for US cards). Still open: CPA review, sales tax decision, and the three policies. Live keys stay off production until all of these are done and the owner gives a go-ahead.
+- [x] CPA review done. Sales tax decision (2026-12-22): Onn HR is hosted software, so no sales tax is charged now. Wisconsin's economic nexus threshold is $100,000 in sales into the state (secondary sources; CPA to confirm). When sales approach that level, register for a sales tax ID and start collecting. Terms section 6 updated to match.
+- [ ] Three policies adopted, [YOU] fields filled.
+- [x] Stripe account verified for live payments. Checked on the Dashboard (Settings > Business > Account status) on 2026-12-22: no active tasks, payments and payouts active, Cartes Bancaires paused (not needed for US cards). The Stripe support form was not sent; the owner chose to skip it on 2026-12-22.
+- [x] Gusto App Integration production approval confirmed (only if Gusto features are used at launch). (Owner confirmed 2026-12-17.)
+- [x] Lawyer review done (owner confirmed 2026-12-22; lawyer's written sign-off to be kept with the owner's records).
+- [x] Owner's explicit go-ahead for live keys and the production webhook (given 2026-12-22).
+
+## 5. Live Stripe (only after section 4)
+- [x] Replace `STRIPE_SECRET_KEY` with the live key (`sk_live_…`) and set the live webhook secret. Set on production only. Done 2026-12-22: live webhook endpoint `https://app.onnhr.com/api/billing/webhook` created in Stripe live mode with the five events (Snapshot payloads, default API version). `BILLING_PROVIDER=stripe` set. A first attempt put a wrong value (`mk_…`) in `STRIPE_SECRET_KEY`; it was replaced with the live secret key before the restart. Production settings check passed, service restarted, health check 200, unsigned webhook POST returns 400.
+- [ ] Note: the Stripe account also has an existing live webhook, "creative-bliss" (https://biz.promptaiusa.com/api/biz/stripe/webhook), from another app. It was left unchanged. The live secret key shows "last used Nov 3, 2026", so another system may use it.
+- [ ] Run `npm run check:production` again. It must warn nothing about test keys.
+- [ ] Watch the first real subscription and the first webhook event.
+
+## Done 2026-12-17 (for the record)
+- [x] Clock-in photo deletion job registered; default photo retention set to 90 days (release 0abd5b5).
+- [x] Production web config (`FIREBASE_WEB_CONFIG`) points at `onnhr-production`; staging at `onnhr-staging`. Old settings file backed up on the server (`/etc/onnhr/onnhr.env.bak-20261217`).
+- [x] Admin status labels show the right project name (release 10a61f6 on production and staging).
+- [x] Text and WhatsApp sign-in codes off by default, behind `PHONE_SIGNIN_CODES` (release c369ab3 on production and staging).
+- [x] Lawyer email draft updated (docs/EMAIL_TO_LAWYER.md). Owner sends it.
+- [x] Staging Stripe test webhook subscribes to every event the app handles (invoice.paid, invoice.payment_failed, checkout.session.completed, customer.subscription.deleted, plus subscription_schedule.updated). Added 2026-12-17.
+- [x] Website assistant daily clean-up is in code (C:\OnnHR\worker\wrangler.toml cron 08:17 UTC; purgeOld in src/learn.js: unanswered questions 180 days, requests 2 years). Confirm the worker is deployed with this cron.

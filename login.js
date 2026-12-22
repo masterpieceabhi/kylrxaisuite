@@ -1,4 +1,6 @@
-import { auth, db, doc, getDoc, collection, query, where, getDocs, setDoc, serverTimestamp } from "./firebase-config.js";
+import { auth, db, doc, getDoc, collection, query, where, getDocs, setDoc, serverTimestamp, firebaseConfig } from "./firebase-config.js";
+import { initializeApp as initAppleApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
+import { getAuth as getAppleAuth, signInWithCredential } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js";
 import { formatPhone } from "./us-smart-fill.js?v=1";
 import { signInWithEmailAndPassword, signInWithCustomToken, signOut, GoogleAuthProvider, OAuthProvider, SAMLAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInAnonymously, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js";
 
@@ -645,6 +647,10 @@ function showAlert(title, msg, icon = 'info', type = 'info') {
     document.getElementById('customOverlay').style.display = 'flex';
 }
 
+// Sign in with Apple: on for the staging and production Firebase projects. Staging passed testing, and production was
+// switched on deliberately. The button is hidden on any other project.
+const APPLE_SIGNIN_ON = ['onnhr-staging', 'onnhr-production'].includes(auth.app.options.projectId);
+
 const googleLoginBtn = document.getElementById('googleLoginBtn');
 if (googleLoginBtn) {
     async function processGoogleLoginUser(userAuth) {
@@ -700,7 +706,7 @@ if (googleLoginBtn) {
         //    (anything containing "admin" became SUPER_ADMIN), letting anyone into the app.
         if (!userData) {
             try { await signOut(auth); } catch (_) {}
-            throw new Error(`No Kylrx account exists for ${email}. Sign in with the email your company registered, or ask your administrator to add you.`);
+            throw new Error(`No Onn HR account exists for ${email}. Sign in with the email your company registered, or ask your administrator to add you.`);
         }
 
         // Server-assigned custom claims (set via the Admin SDK only) are the authoritative role
@@ -818,6 +824,51 @@ if (googleLoginBtn) {
             await handleGoogleAuthError(error);
         }
     });
+
+    // Sign in with Apple: the same Firebase flow and the same account check as Google above.
+    const appleLoginBtn = document.getElementById('appleLoginBtn');
+    if (appleLoginBtn && APPLE_SIGNIN_ON) {
+        appleLoginBtn.hidden = false;
+        // Apple sends the user back to Firebase's default handler (PROJECT.firebaseapp.com/__/auth/handler), the address
+        // Apple accepts for this Services ID. Google keeps the app's own auth domain, so Apple gets its own auth instance
+        // pointed at that default handler. Its result is moved into the main auth instance the rest of the app uses.
+        const appleApp = initAppleApp({ ...firebaseConfig, authDomain: `${firebaseConfig.projectId}.firebaseapp.com` }, 'apple-signin');
+        const appleAuth = getAppleAuth(appleApp);
+
+        async function completeAppleSignIn(result) {
+            const credential = OAuthProvider.credentialFromResult(result);
+            const signedIn = await signInWithCredential(auth, credential);
+            await processGoogleLoginUser(signedIn.user);
+        }
+
+        // Show the Apple email in the login field when it has no Kylrx account, so the person can see which address was used
+        function showAppleEmail(result) {
+            const field = document.getElementById('email');
+            if (field && result && result.user && result.user.email) field.value = result.user.email;
+        }
+
+        // The popup returns Apple's result straight to this page. A full-page redirect can lose the result on the way back,
+        // because the Firebase handler keeps its state in its own storage (the browser blocks that across sites).
+        appleLoginBtn.addEventListener('click', async () => {
+            const provider = new OAuthProvider('apple.com');
+            provider.addScope('email');
+            provider.addScope('name');
+            const originalHtml = appleLoginBtn.innerHTML;
+            appleLoginBtn.innerHTML = `<span>Connecting to Apple...</span>`;
+            appleLoginBtn.disabled = true;
+            let result = null;
+            try {
+                result = await signInWithPopup(appleAuth, provider);
+                appleLoginBtn.innerHTML = `<span>Redirecting to your workspace...</span>`;
+                await completeAppleSignIn(result);
+            } catch (error) {
+                appleLoginBtn.innerHTML = originalHtml;
+                appleLoginBtn.disabled = false;
+                showAppleEmail(result);
+                await handleGoogleAuthError(error);
+            }
+        });
+    }
 
     // Company single sign-on (OIDC / SAML through Firebase Authentication): shown when the typed email's
     // domain belongs to a company that turned SSO on. Companies that require it refuse passwords on the server.

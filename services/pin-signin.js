@@ -219,6 +219,12 @@ function create(deps) {
         if (!person || person.uid !== c.uid || person.active === false) { note('person_not_usable'); return nothing(); }
         if (byPhone && !tenDigits(person.phone)) { note('no_mobile_on_record', { uid: person.uid }); return nothing(); }
         if (byPhone && tenDigits(person.phone) !== typed) { note('number_does_not_match_record', { uid: person.uid }); return nothing(); } // nothing is sent
+        // App Store reviewer account: no code is emailed. The reviewer types the review code from the App Review notes.
+        // Only works when the server has the review switch on (see routes/pin-signin.js, reviewLoginFromEnv).
+        if (deps.review && via === 'email' && c.email === deps.review.email) {
+            out.challenge = sign({ type: 'signin_code', uid: person.uid, email: c.email, review: true, pinOk: Boolean(c.pinOk), hasPin: Boolean(c.hasPin), via }, CODE_TTL_SECONDS);
+            return out;
+        }
         let made;
         try { made = deps.otp.generateOtp({ identifier: c.email, purpose: 'pin_signin', ttlSeconds: CODE_TTL_SECONDS, maxAttempts: CODE_MAX_ATTEMPTS }); }
         catch (e) { throw fail(429, 'slow_down', 'A code was just sent. Wait half a minute, then try again.'); }
@@ -260,6 +266,14 @@ function create(deps) {
                 throw wrong();
             }
             appPatch = { 'totp.lastCounter': r.counter, 'totp.attempts': 0, 'totp.lockedUntil': null, 'totp.lastUsedAt': now().toISOString() };
+        } else if (c.review === true) {
+            // App Store reviewer account: the code is checked against the stored hash, never sent anywhere
+            if (!deps.review || c.email !== deps.review.email) throw wrong();
+            const given = Buffer.from(sha(String(code)), 'hex');
+            const want = Buffer.from(deps.review.codeSha256, 'hex');
+            if (given.length !== want.length || !crypto.timingSafeEqual(given, want)) throw wrong();
+            person = await deps.findPerson(c.email);
+            if (!person || person.uid !== c.uid || person.active === false) throw wrong();
         } else {
             const res = deps.otp.verifyOtp({ otpId: c.otpId, identifier: c.email, purpose: 'pin_signin', code: String(code) });
             if (!res || !(res.success || res.valid || res.verified)) throw wrong();

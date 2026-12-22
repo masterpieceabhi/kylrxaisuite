@@ -24,7 +24,10 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px
 code{background:#f1f5f9;padding:2px 6px;border-radius:6px;word-break:break-all}
 [hidden]{display:none!important}
 .reopen{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}.reopen input{flex:1;min-width:220px}
+/* Phones: tables scroll sideways inside their own card, so the page itself never scrolls sideways */
+@media (max-width:600px){html,body{overflow-x:hidden}main{padding:12px;gap:14px;grid-template-columns:minmax(0,1fr)}.card{min-width:0;padding:12px}table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}th,td{padding:6px 8px;font-size:13px;white-space:nowrap}header{padding:12px 14px}}
 </style>
+  <link rel="stylesheet" href="phone-tables.css">
 </head>
 <body>
 <header><div style="display:flex;align-items:center;gap:12px"><img src="onnhr-logo.svg" alt="Onn HR" style="height:32px;object-fit:contain"><h1>Time clock</h1></div><div><a href="punch.html">Open my clock</a> &nbsp;|&nbsp; <a href="us-home.html">Home</a></div></header>

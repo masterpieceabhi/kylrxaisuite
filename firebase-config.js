@@ -798,8 +798,8 @@ async function checkBackendFirebaseStatus() {
     return { online: true, status: 'cloud-connected', projectId: firebaseConfig.projectId, service: "Firebase Cloud Firestore" };
 }
 
-export { 
-  app, auth, db, storage,
+export {
+  app, auth, db, storage, firebaseConfig,
   checkBackendFirebaseStatus,
   isQuotaError,
   isQuotaActive,
