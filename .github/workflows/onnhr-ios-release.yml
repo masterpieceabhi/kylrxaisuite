@@ -36,6 +36,7 @@ jobs:
         working-directory: mobile/ios-shell
     steps:
       - name: Select the latest Xcode
+        working-directory: ${{ github.workspace }}
         run: |
           LATEST_XCODE=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
           sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
@@ -140,5 +141,6 @@ jobs:
 
       - name: Remove the keychain
         if: always()
+        working-directory: ${{ runner.temp }}
         run: |
           if [ -f "$RUNNER_TEMP/app-signing.keychain-db" ]; then security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db" || true; fi
