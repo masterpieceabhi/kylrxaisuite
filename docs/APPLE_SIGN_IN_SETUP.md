@@ -24,7 +24,7 @@ Firebase project: **`onnhr-production`** (US). Staging: **`onnhr-staging`**. Not
 - [x] Firebase Apple provider on `onnhr-production`: Services ID `com.onnhr.web`, Team ID, Key ID `6CKR8MTDKM` and the `.p8` contents. Status shows Enabled.
 - [x] Production deployed: release `onnhr-bc65e40` (commit `bc65e40`) on `onnhr-production-1`, replacing `onnhr-44e1630`. Apple is switched on for `onnhr-production` in `login.js`. Rollback: `sudo ln -sfn '/srv/onnhr/releases/onnhr-44e1630' /srv/onnhr/app && sudo systemctl restart onnhr`.
 - [x] Production `FIREBASE_WEB_CONFIG` fix: the value in `/etc/onnhr/onnhr.env` was bare JSON, which the shell strips of its double quotes, so the settings check failed ("not readable"). It is now wrapped in single quotes. Backup: `/etc/onnhr/onnhr.env.bak-before-bc65e40`. Delete the backup once production is confirmed.
-- [ ] Still to do: test Apple sign-in on production with an Apple ID whose real email has a production account.
+- [x] Production Apple sign-in tested with the Apple ID for `jay@promptaiusa.com`. Signed in and the workspace opened. Before this worked, `app.onnhr.com` had to be added to the production Firebase authorized domains (it was refused with `auth/unauthorized-domain`). It is now listed as `app.onnhr.com`.
 - [ ] Open: `STORE_REVIEW_DEMO` is still off on production. Turn it on only when App Store review starts.
 - [ ] Open: the unknown production account `jignesh@fargohospitali…` is still there. Disable or remove it only when the owner decides.
 - [ ] Open: native iOS Sign in with Apple needs a Mac or cloud Mac. Web sign-in does not depend on it.
