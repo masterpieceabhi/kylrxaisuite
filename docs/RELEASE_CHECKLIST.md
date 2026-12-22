@@ -55,9 +55,9 @@ Status 2026-12-16: staging is set up for Stripe test mode and the webhook reject
 ## 4. Before live Stripe
 
 Status 2026-12-16: payout bank set (PNC ending 5071, USD, default; personal account removed). Stripe business details, tax and account status are verified (no active tasks; payments and payouts active; Cartes Bancaires paused, not needed for US cards). Still open: CPA review, sales tax decision, and the three policies. Live keys stay off production until all of these are done and the owner gives a go-ahead.
-- [ ] CPA review done (sales tax decision made: included in price).
+- [x] CPA review done. Sales tax decision (2026-12-22): Onn HR is hosted software, so no sales tax is charged now. Wisconsin's economic nexus threshold is $100,000 in sales into the state (secondary sources; CPA to confirm). When sales approach that level, register for a sales tax ID and start collecting. Terms section 6 updated to match.
 - [ ] Three policies adopted, [YOU] fields filled.
-- [ ] Stripe account verified for live payments. Stripe's assistant said on 2026-12-22 that verification is complete and live payments are enabled, with no pending items. Confirm this on the Dashboard before going live. The Stripe support form was not sent; the owner chose to skip it on 2026-12-22.
+- [x] Stripe account verified for live payments. Checked on the Dashboard (Settings > Business > Account status) on 2026-12-22: no active tasks, payments and payouts active, Cartes Bancaires paused (not needed for US cards). The Stripe support form was not sent; the owner chose to skip it on 2026-12-22.
 - [x] Gusto App Integration production approval confirmed (only if Gusto features are used at launch). (Owner confirmed 2026-12-17.)
 - [ ] Owner's explicit go-ahead for live keys and the production webhook.
 
