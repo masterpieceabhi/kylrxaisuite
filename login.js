@@ -651,7 +651,11 @@ function showAlert(title, msg, icon = 'info', type = 'info') {
 // switched on deliberately. The button is hidden on any other project.
 const APPLE_SIGNIN_ON = ['onnhr-staging', 'onnhr-production'].includes(auth.app.options.projectId);
 
+// Inside the iOS app the social buttons are hidden until native sign-in is configured (email sign-in stays).
+const IN_NATIVE_APP = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+
 const googleLoginBtn = document.getElementById('googleLoginBtn');
+if (googleLoginBtn && IN_NATIVE_APP) googleLoginBtn.hidden = true;
 if (googleLoginBtn) {
     async function processGoogleLoginUser(userAuth) {
         const email = userAuth.email || '';
@@ -827,7 +831,7 @@ if (googleLoginBtn) {
 
     // Sign in with Apple: the same Firebase flow and the same account check as Google above.
     const appleLoginBtn = document.getElementById('appleLoginBtn');
-    if (appleLoginBtn && APPLE_SIGNIN_ON) {
+    if (appleLoginBtn && APPLE_SIGNIN_ON && !IN_NATIVE_APP) {
         appleLoginBtn.hidden = false;
         // Apple sends the user back to Firebase's default handler (PROJECT.firebaseapp.com/__/auth/handler), the address
         // Apple accepts for this Services ID. Google keeps the app's own auth domain, so Apple gets its own auth instance
