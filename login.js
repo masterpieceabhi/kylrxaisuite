@@ -443,6 +443,15 @@ loginForm?.addEventListener('submit', async (e) => {
   const originalText = btnText.textContent;
   btnText.textContent = 'Authenticating...';
   loginBtn.disabled = true;
+  // Shows which step is stuck after 15 seconds, instead of spinning forever
+  let signinStep = 'checking your password or code with the server';
+  setTimeout(() => {
+    if (loginBtn.disabled && btnText.textContent === 'Authenticating...') {
+      btnText.textContent = signinLabel();
+      loginBtn.disabled = false;
+      showError(`Sign-in stopped at: ${signinStep}. Please try again and tell us this step.`);
+    }
+  }, 15000);
   errorMessage.style.display = 'none';
 
   // The server checks either: 4 to 6 digits is a PIN, anything else a password. A right password signs in at once; a right
@@ -470,6 +479,7 @@ loginForm?.addEventListener('submit', async (e) => {
     try {
       let userCredential;
       try {
+        signinStep = 'signing in to Firebase';
         userCredential = customToken ? await signInWithCustomToken(auth, customToken) : await signInWithEmailAndPassword(auth, email, password);
       } catch (firstErr) {
         throw firstErr;
@@ -488,6 +498,7 @@ loginForm?.addEventListener('submit', async (e) => {
         claimOrgId = tokenResult.claims.orgId || null;
       } catch (_) {}
 
+      signinStep = 'reading your profile';
       const userDoc = await getDoc(doc(db, "users", finalUid));
       if (userDoc.exists()) {
         userData = userDoc.data();
