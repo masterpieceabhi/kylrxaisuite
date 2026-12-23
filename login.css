@@ -146,7 +146,7 @@ label { display: block; font-size: 0.875rem; font-weight: 600; color: var(--text
 }
 input {
   width: 100%; padding: 0.875rem 1rem 0.875rem 2.75rem;
-  font-size: 0.95rem; border: none; background: transparent; outline: none; color: var(--text-main); font-family: inherit;
+  font-size: 16px; border: none; background: transparent; outline: none; color: var(--text-main); font-family: inherit; /* 16px: iOS zooms into smaller fields and cuts off the text */
 }
 .eye-btn {
   position: absolute; right: 1rem; background: none; border: none; color: #94a3b8; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: color 0.2s;
