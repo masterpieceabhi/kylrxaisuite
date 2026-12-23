@@ -1,7 +1,7 @@
 // @ts-ignore
 import { initializeApp, setLogLevel } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
 // @ts-ignore
-import { getAuth, onAuthStateChanged, signOut, signInWithEmailAndPassword, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js";
+import { getAuth, initializeAuth, inMemoryPersistence, onAuthStateChanged, signOut, signInWithEmailAndPassword, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js";
 // @ts-ignore
 import { 
   initializeFirestore, 
@@ -198,7 +198,11 @@ const firebaseConfig = FROM_SERVER && FROM_SERVER.projectId && FROM_SERVER.apiKe
 // Resilient Firebase initialization with InPrivate / Private-mode graceful degradation
 // Long-polling fallback enabled via experimentalAutoDetectLongPolling: true
 const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+// In the native app the sign-in session is kept in memory: Firebase's default storage (the web view's IndexedDB) can hang
+// the sign-in on the phone. The person signs in again after the app is closed.
+const auth = (typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform())
+  ? initializeAuth(app, { persistence: inMemoryPersistence })
+  : getAuth(app);
 if (USE_EMULATOR) {
   try { connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); } catch (_) {}
 }
