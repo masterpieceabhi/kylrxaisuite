@@ -212,7 +212,7 @@ let db;
 const IN_NATIVE_APP = typeof window !== 'undefined' && !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 try {
   db = initializeFirestore(app, {
-    ...firestoreSettings,
+    ...(IN_NATIVE_APP ? { experimentalForceLongPolling: true } : firestoreSettings), // the app's web view often stalls the default streaming connection
     localCache: IN_NATIVE_APP ? memoryLocalCache() : persistentLocalCache({
       tabManager: persistentMultipleTabManager()
     })
