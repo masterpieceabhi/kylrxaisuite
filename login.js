@@ -805,10 +805,49 @@ if (googleLoginBtn) {
         }
     }
 
+    // Inside the iOS app (Capacitor) the popup and redirect flows cannot finish, so the native Firebase plugin
+    // shows the system sign-in sheet instead and hands back a credential that the web SDK signs in with.
+    function nativeAuthPlugin() {
+        const cap = window.Capacitor;
+        if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) return null;
+        return (cap.Plugins && cap.Plugins.FirebaseAuthentication) || null;
+    }
+
+    async function nativeGoogleSignIn(plugin) {
+        const result = await plugin.signInWithGoogle();
+        const idToken = result && result.credential && result.credential.idToken;
+        if (!idToken) throw new Error('Google sign-in returned no token. Try again.');
+        const signedIn = await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+        await processGoogleLoginUser(signedIn.user);
+    }
+
+    async function nativeAppleSignIn(plugin) {
+        const result = await plugin.signInWithApple();
+        const cred = result && result.credential;
+        if (!cred || !cred.idToken) throw new Error('Apple sign-in returned no token. Try again.');
+        const provider = new OAuthProvider('apple.com');
+        const credential = provider.credential({ idToken: cred.idToken, rawNonce: cred.nonce });
+        const signedIn = await signInWithCredential(auth, credential);
+        await processGoogleLoginUser(signedIn.user);
+    }
+
     googleLoginBtn.addEventListener('click', async () => {
+        const nativePlugin = nativeAuthPlugin();
+        if (nativePlugin) {
+            const label = googleLoginBtn.innerHTML;
+            googleLoginBtn.disabled = true;
+            try {
+                await nativeGoogleSignIn(nativePlugin);
+            } catch (error) {
+                googleLoginBtn.innerHTML = label;
+                googleLoginBtn.disabled = false;
+                await handleGoogleAuthError(error);
+            }
+            return;
+        }
         const provider = new GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
-        
+
         // Show loading state
         const originalHtml = googleLoginBtn.innerHTML;
         googleLoginBtn.innerHTML = `<span>Connecting to Google...</span>`;
@@ -864,6 +903,19 @@ if (googleLoginBtn) {
             const provider = new OAuthProvider('apple.com');
             provider.addScope('email');
             provider.addScope('name');
+            const nativePlugin = nativeAuthPlugin();
+            if (nativePlugin) {
+                const label = appleLoginBtn.innerHTML;
+                appleLoginBtn.disabled = true;
+                try {
+                    await nativeAppleSignIn(nativePlugin);
+                } catch (error) {
+                    appleLoginBtn.innerHTML = label;
+                    appleLoginBtn.disabled = false;
+                    await handleGoogleAuthError(error);
+                }
+                return;
+            }
             const originalHtml = appleLoginBtn.innerHTML;
             appleLoginBtn.innerHTML = `<span>Connecting to Apple...</span>`;
             appleLoginBtn.disabled = true;
