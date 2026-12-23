@@ -444,14 +444,21 @@ loginForm?.addEventListener('submit', async (e) => {
   btnText.textContent = 'Authenticating...';
   loginBtn.disabled = true;
   // Shows which step is stuck after 15 seconds, instead of spinning forever
-  let signinStep = 'checking your password or code with the server';
-  setTimeout(() => {
-    if (loginBtn.disabled && btnText.textContent === 'Authenticating...') {
-      btnText.textContent = signinLabel();
-      loginBtn.disabled = false;
-      showError(`Sign-in stopped at: ${signinStep}. Please try again and tell us this step.`);
-    }
-  }, 15000);
+  // Only runs while we are waiting on the server or Firebase, never while the person is typing a code
+  let signinStep = 'checking your password with the server';
+  let watchdog = null;
+  const armWatchdog = () => {
+    clearTimeout(watchdog);
+    watchdog = setTimeout(() => {
+      if (loginBtn.disabled && btnText.textContent === 'Authenticating...') {
+        btnText.textContent = signinLabel();
+        loginBtn.disabled = false;
+        showError(`Sign-in stopped at: ${signinStep}. Please try again and tell us this step.`);
+      }
+    }, 15000);
+  };
+  const disarmWatchdog = () => clearTimeout(watchdog);
+  armWatchdog();
   errorMessage.style.display = 'none';
 
   // The server checks either: 4 to 6 digits is a PIN, anything else a password. A right password signs in at once; a right
@@ -460,9 +467,11 @@ loginForm?.addEventListener('submit', async (e) => {
   if (ssoSignin.token) { customToken = ssoSignin.token; ssoSignin.token = null; } // finished at the company's identity provider
   else {
     try { customToken = await pinStep(typedLogin, password); }
-    catch (err) { showError(err.name === 'TypeError' ? 'Network Error: Please check your internet connection.' : err.message); }
-    if (!customToken) { if (btnText) btnText.textContent = signinLabel(); loginBtn.disabled = false; return; }
+    catch (err) { disarmWatchdog(); showError(err.name === 'TypeError' ? 'Network Error: Please check your internet connection.' : err.message); }
+    if (!customToken) { disarmWatchdog(); if (btnText) btnText.textContent = signinLabel(); loginBtn.disabled = false; return; }
   }
+  signinStep = 'signing in to Firebase';
+  armWatchdog();
 
   try {
     let userData = null;
