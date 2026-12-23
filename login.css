@@ -153,7 +153,7 @@ input {
 }
 .eye-btn:hover { color: var(--text-main); }
 /* Leave room on the right for the show/hide button so the typed text or placeholder never runs under it */
-.input-wrapper input { padding-right: 3rem; }
+.input-wrapper:has(.eye-btn) input { padding-right: 3rem; } /* only the password field has the show/hide button; the email field keeps its full width */
 
 .utils-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; font-size: 0.875rem; }
 .remember-me { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--text-muted); font-weight: 500; }
