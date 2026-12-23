@@ -160,7 +160,7 @@ onAuthStateChanged(auth, async (user) => {
 
         if (!data) {
             data = {
-                name: localStorage.getItem('userName') || localStorage.getItem('user_name') || 'Nandan',
+                name: localStorage.getItem('userName') || localStorage.getItem('user_name') || 'Admin',
                 role: localStorage.getItem('userRole') || 'SUPER_ADMIN'
             };
         }
@@ -169,12 +169,12 @@ onAuthStateChanged(auth, async (user) => {
         let resolvedName = data.name || data.displayName || user.displayName || localStorage.getItem('userName') || localStorage.getItem('user_name');
         if (!resolvedName || resolvedName === 'Super Admin' || resolvedName === 'superadmin' || resolvedName === 'Username' || resolvedName === 'jame' || resolvedName.includes('@')) {
             if (user?.email?.toLowerCase().includes('nandan') || user?.email === 'superadmin@kylrx.ai' || (data.role || '').toUpperCase().includes('ADMIN') || (localStorage.getItem('userRole') || '').toUpperCase().includes('ADMIN')) {
-                resolvedName = 'Nandan';
+                resolvedName = 'Admin';
             } else if (resolvedName && resolvedName.includes('@')) {
                 const prefix = resolvedName.split('@')[0].replace(/[._-]/g, ' ');
-                resolvedName = prefix.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') || 'Nandan';
+                resolvedName = prefix.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') || 'Admin';
             } else {
-                resolvedName = 'Nandan';
+                resolvedName = 'Admin';
             }
         }
 
@@ -216,7 +216,7 @@ onAuthStateChanged(auth, async (user) => {
             const storedName = localStorage.getItem('userName') || localStorage.getItem('user_name');
             let resolvedName = (storedName && storedName !== 'Super Admin' && storedName !== 'superadmin' && storedName !== 'Username' && storedName !== 'jame' && !storedName.includes('@'))
                 ? storedName
-                : 'Nandan';
+                : 'Admin';
 
             const firstName = resolvedName.split(' ')[0] || resolvedName;
             const welcomeUserNameEl = document.getElementById('welcomeUserName');
