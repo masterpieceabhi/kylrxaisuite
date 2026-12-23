@@ -89,7 +89,13 @@ async function checkPassword(email, password) {
 }
 
 async function savePerson(uid, patch) {
-    const ref = refs.get(uid);
+    let ref = refs.get(uid);
+    if (!ref) {
+        // the server restarted during this sign-in and the in-memory record was lost: load it again from the account's email
+        const user = await admin.auth().getUser(uid).catch(() => null);
+        if (user && user.email) await findPerson(String(user.email).trim().toLowerCase());
+        ref = refs.get(uid);
+    }
     if (!ref) throw new Error('person not loaded');
     await ref.update(patch);
 }
