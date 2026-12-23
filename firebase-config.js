@@ -207,10 +207,13 @@ const firestoreSettings = {
 };
 
 let db;
+// In the iOS/Android app the offline cache lives in the web view's IndexedDB, which can hang a profile read at sign-in.
+// The app needs a connection anyway, so it uses the memory cache there.
+const IN_NATIVE_APP = typeof window !== 'undefined' && !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 try {
   db = initializeFirestore(app, {
     ...firestoreSettings,
-    localCache: persistentLocalCache({
+    localCache: IN_NATIVE_APP ? memoryLocalCache() : persistentLocalCache({
       tabManager: persistentMultipleTabManager()
     })
   });
