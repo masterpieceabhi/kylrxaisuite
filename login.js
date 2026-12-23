@@ -493,7 +493,12 @@ loginForm?.addEventListener('submit', async (e) => {
       try {
         signinStep = 'signing in to Firebase';
         const cap = window.Capacitor;
-        const fbPlugin = (cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform() && cap.Plugins) ? cap.Plugins.FirebaseAuthentication : null;
+        const fbPlugin = (() => {
+          if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) return null;
+          if (cap.Plugins && cap.Plugins.FirebaseAuthentication) return cap.Plugins.FirebaseAuthentication;
+          if (typeof cap.registerPlugin === 'function') return cap.registerPlugin('FirebaseAuthentication');
+          return null;
+        })();
         if (customToken && fbPlugin) {
           // In the app the native Firebase SDK holds the sign-in; the web view does not sign in itself (that stalls there)
           const signed = await fbPlugin.signInWithCustomToken({ token: customToken });
@@ -819,7 +824,9 @@ if (googleLoginBtn) {
     function nativeAuthPlugin() {
         const cap = window.Capacitor;
         if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) return null;
-        return (cap.Plugins && cap.Plugins.FirebaseAuthentication) || null;
+        if (cap.Plugins && cap.Plugins.FirebaseAuthentication) return cap.Plugins.FirebaseAuthentication;
+        if (typeof cap.registerPlugin === 'function') return cap.registerPlugin('FirebaseAuthentication');
+        return null;
     }
 
     async function nativeGoogleSignIn(plugin) {

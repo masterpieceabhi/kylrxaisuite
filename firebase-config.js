@@ -206,8 +206,14 @@ const auth = (typeof window !== 'undefined' && window.Capacitor && typeof window
 
 // In the app the sign-in lives in the native Firebase SDK (login.js hands the token over). These wrappers give the pages the
 // same auth.currentUser / onAuthStateChanged / signOut they use in a browser, backed by the native session.
-const NATIVE_AUTH = (typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins)
-  ? window.Capacitor.Plugins.FirebaseAuthentication : null;
+// The plugin is read from Capacitor.Plugins when present, otherwise registered directly (newer Capacitor builds may not expose Plugins).
+const NATIVE_AUTH = (() => {
+  const cap = typeof window !== 'undefined' ? window.Capacitor : null;
+  if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) return null;
+  if (cap.Plugins && cap.Plugins.FirebaseAuthentication) return cap.Plugins.FirebaseAuthentication;
+  if (typeof cap.registerPlugin === 'function') return cap.registerPlugin('FirebaseAuthentication');
+  return null;
+})();
 let nativeCurrentUser = null;
 const toNativeUser = (u) => u ? {
   uid: u.uid, email: u.email || null, displayName: u.displayName || null,
