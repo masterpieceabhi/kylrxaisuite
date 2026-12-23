@@ -447,10 +447,13 @@ loginForm?.addEventListener('submit', async (e) => {
   // Only runs while we are waiting on the server or Firebase, never while the person is typing a code
   let signinStep = 'checking your password with the server';
   let watchdog = null;
+  const startedAt = Date.now();
   const armWatchdog = () => {
     clearTimeout(watchdog);
     watchdog = setTimeout(() => {
       if (loginBtn.disabled && btnText.textContent === 'Authenticating...') {
+        // tells the server which step stalled, so a failed attempt shows up in the logs
+        try { navigator.sendBeacon('/api/auth/client-report', new Blob([JSON.stringify({ step: signinStep, ms: Date.now() - startedAt, ua: navigator.userAgent })], { type: 'application/json' })); } catch (_) {}
         btnText.textContent = signinLabel();
         loginBtn.disabled = false;
         showError(`Sign-in stopped at: ${signinStep}. Please try again and tell us this step.`);

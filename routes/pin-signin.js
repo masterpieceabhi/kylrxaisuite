@@ -234,6 +234,13 @@ router.post('/pin/code', limiter, run((b, req) => service.verifyCode({ challenge
 router.post('/pin/remember', limiter, run((b, req) => service.rememberDevice({ grant: text(b.grant, 2000), deviceToken: deviceOf(req) })));
 router.post('/pin/set', limiter, run((b) => service.setPin({ setupToken: text(b.setupToken, 2000), pin: text(b.pin, 12) })));
 
+// The phone reports the step a sign-in stalled at (see login.js). Logged only; nothing is stored.
+router.post('/client-report', (req, res) => {
+    const b = req.body && typeof req.body === 'object' ? req.body : {};
+    logger.warn(`[SignInReport] step="${String(b.step || '').slice(0, 120)}" waitedMs=${Math.round(Number(b.ms) || 0)} ua="${String(b.ua || '').slice(0, 200)}"`);
+    res.json({ success: true });
+});
+
 // The signed-in person's profile, read on the server. The app's own Firestore read hangs inside the phone's web view.
 // Same lookup order as the app used to do: own record, then the EMP record if its email matches, then by email.
 async function loadProfile(uid, email) {
