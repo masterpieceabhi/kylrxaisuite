@@ -11,6 +11,9 @@
     "scheme": "Onn HR"
   },
   "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
     "FirebaseAuthentication": {
       "skipNativeAuth": false,
       "providers": [
