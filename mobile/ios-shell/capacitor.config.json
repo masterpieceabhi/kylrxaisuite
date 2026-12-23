@@ -12,7 +12,7 @@
   },
   "plugins": {
     "FirebaseAuthentication": {
-      "skipNativeAuth": true,
+      "skipNativeAuth": false,
       "providers": [
         "apple.com",
         "google.com"

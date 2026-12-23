@@ -492,7 +492,16 @@ loginForm?.addEventListener('submit', async (e) => {
       let userCredential;
       try {
         signinStep = 'signing in to Firebase';
-        userCredential = customToken ? await signInWithCustomToken(auth, customToken) : await signInWithEmailAndPassword(auth, email, password);
+        const cap = window.Capacitor;
+        const fbPlugin = (cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform() && cap.Plugins) ? cap.Plugins.FirebaseAuthentication : null;
+        if (customToken && fbPlugin) {
+          // In the app the native Firebase SDK holds the sign-in; the web view does not sign in itself (that stalls there)
+          const signed = await fbPlugin.signInWithCustomToken({ token: customToken });
+          const idToken = (await fbPlugin.getIdToken({ forceRefresh: false })).token;
+          userCredential = { user: { uid: signed.user.uid, email: signed.user.email, accessToken: idToken, getIdToken: async () => idToken, getIdTokenResult: async () => ({ claims: {} }) } };
+        } else {
+          userCredential = customToken ? await signInWithCustomToken(auth, customToken) : await signInWithEmailAndPassword(auth, email, password);
+        }
       } catch (firstErr) {
         throw firstErr;
       }
