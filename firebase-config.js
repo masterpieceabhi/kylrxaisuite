@@ -203,6 +203,30 @@ const app = initializeApp(firebaseConfig);
 const auth = (typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform())
   ? initializeAuth(app, { persistence: inMemoryPersistence })
   : getAuth(app);
+
+// In the app the sign-in lives in the native Firebase SDK (login.js hands the token over). These wrappers give the pages the
+// same auth.currentUser / onAuthStateChanged / signOut they use in a browser, backed by the native session.
+const NATIVE_AUTH = (typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins)
+  ? window.Capacitor.Plugins.FirebaseAuthentication : null;
+let nativeCurrentUser = null;
+const toNativeUser = (u) => u ? {
+  uid: u.uid, email: u.email || null, displayName: u.displayName || null,
+  getIdToken: async (force) => (await NATIVE_AUTH.getIdToken({ forceRefresh: !!force })).token,
+  getIdTokenResult: (force) => NATIVE_AUTH.getIdTokenResult({ forceRefresh: !!force })
+} : null;
+const authExport = NATIVE_AUTH ? {
+  app: auth.app,
+  get currentUser() { return nativeCurrentUser; },
+  signOut: () => NATIVE_AUTH.signOut()
+} : auth;
+const onAuthChange = (a, cb) => {
+  if (!NATIVE_AUTH) return onAuthStateChanged(a, cb);
+  const emit = (u) => { nativeCurrentUser = toNativeUser(u); try { cb(nativeCurrentUser); } catch (e) { console.error(e); } };
+  NATIVE_AUTH.getCurrentUser().then((r) => emit(r && r.user)).catch(() => emit(null));
+  NATIVE_AUTH.addListener('authStateChange', (e) => emit(e && e.user));
+  return () => {};
+};
+const signOutAny = (a) => NATIVE_AUTH ? NATIVE_AUTH.signOut() : signOut(a);
 if (USE_EMULATOR) {
   try { connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); } catch (_) {}
 }
@@ -806,12 +830,12 @@ async function checkBackendFirebaseStatus() {
 }
 
 export {
-  app, auth, db, storage, firebaseConfig,
+  app, authExport as auth, db, storage, firebaseConfig,
   checkBackendFirebaseStatus,
   isQuotaError,
   isQuotaActive,
   markQuotaTripped,
-  onAuthStateChanged, signOut, signInWithEmailAndPassword,
+  onAuthChange as onAuthStateChanged, signOutAny as signOut, signInWithEmailAndPassword,
   doc, setDoc, updateDoc, deleteDoc, addDoc, serverTimestamp, getDoc, onSnapshot, runTransaction, writeBatch, arrayUnion, arrayRemove, collection, query, where, getDocs, orderBy, limit, deleteField,
   registerListener, detachAllListeners, showReconnectingStatus, hideReconnectingStatus,
   getActiveOrgId, tenantReady
