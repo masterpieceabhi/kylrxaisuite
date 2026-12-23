@@ -234,4 +234,37 @@ router.post('/pin/code', limiter, run((b, req) => service.verifyCode({ challenge
 router.post('/pin/remember', limiter, run((b, req) => service.rememberDevice({ grant: text(b.grant, 2000), deviceToken: deviceOf(req) })));
 router.post('/pin/set', limiter, run((b) => service.setPin({ setupToken: text(b.setupToken, 2000), pin: text(b.pin, 12) })));
 
+// The signed-in person's profile, read on the server. The app's own Firestore read hangs inside the phone's web view.
+// Same lookup order as the app used to do: own record, then the EMP record if its email matches, then by email.
+async function loadProfile(uid, email) {
+    const exists = (s) => (typeof s.exists === 'function' ? s.exists() : !!s.exists);
+    let data = null;
+    const own = await rawCollection('users').doc(uid).get();
+    if (exists(own)) {
+        data = own.data();
+        const emp = await rawCollection('users').doc('EMP_1789151730443').get().catch(() => null);
+        if (emp && exists(emp) && emp.data().email === email) data = emp.data();
+    }
+    if (!data && email) {
+        const snap = await rawCollection('users').where('email', 'in', [email]).get();
+        if (!snap.empty) data = snap.docs[0].data();
+    }
+    return data ? { ...data, uid } : null;
+}
+router.get('/profile', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const m = /^Bearer (.+)$/.exec(String(req.get('authorization') || ''));
+    if (!m) return res.status(401).json({ success: false, error: 'Sign in again.' });
+    let decoded;
+    try { decoded = await admin.auth().verifyIdToken(m[1]); }
+    catch (_) { return res.status(401).json({ success: false, error: 'Sign in again.' }); }
+    try {
+        const data = await loadProfile(decoded.uid, String(decoded.email || '').trim().toLowerCase());
+        res.json({ success: true, data });
+    } catch (e) {
+        logger.warn(`[PinSignin] the profile could not be read: ${String((e && e.message) || e).slice(0, 200)}`);
+        res.status(500).json({ success: false, error: 'Could not read your profile. Please try again.' });
+    }
+});
+
 module.exports = router;

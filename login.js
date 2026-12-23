@@ -508,31 +508,14 @@ loginForm?.addEventListener('submit', async (e) => {
       } catch (_) {}
 
       signinStep = 'reading your profile';
-      const userDoc = await getDoc(doc(db, "users", finalUid));
-      if (userDoc.exists()) {
-        userData = userDoc.data();
-        userData.uid = finalUid;
+      // read on the server: the phone's own Firestore read hangs inside the app's web view
+      const profileRes = await fetch('/api/auth/profile', { headers: { Authorization: 'Bearer ' + await userCredential.user.getIdToken() } });
+      if (!profileRes.ok) throw new Error('Could not read your profile. Please try again.');
+      const profileBody = await profileRes.json();
+      if (profileBody && profileBody.data) {
+        userData = profileBody.data;
         if (claimRole) userData.role = claimRole;
         if (claimOrgId && !userData.orgId) userData.orgId = claimOrgId;
-        // Check for EMP doc or query by email in users collection
-        try {
-          const empDoc = await getDoc(doc(db, "users", "EMP_1789151730443"));
-          if (empDoc.exists() && empDoc.data().email === cleanEmail) {
-            userData = empDoc.data();
-            userData.uid = finalUid;
-          }
-        } catch (_) {}
-
-        if (!userData) {
-          try {
-            const q = query(collection(db, "users"), where("email", "in", [cleanEmail, email]));
-            const querySnap = await getDocs(q);
-            if (!querySnap.empty) {
-              userData = querySnap.docs[0].data();
-              userData.uid = finalUid;
-            }
-          } catch (_) {}
-        }
       }
 
       if (!userData) {
