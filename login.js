@@ -512,7 +512,8 @@ loginForm?.addEventListener('submit', async (e) => {
 
       signinStep = 'reading your profile';
       // read on the server: the phone's own Firestore read hangs inside the app's web view
-      const profileRes = await fetch('/api/auth/profile', { headers: { Authorization: 'Bearer ' + await userCredential.user.getIdToken() } });
+      // the token from the sign-in itself: asking Firebase for a fresh one (getIdToken) can wait on the network inside the app
+      const profileRes = await fetch('/api/auth/profile', { headers: { Authorization: 'Bearer ' + userCredential.user.accessToken } });
       if (!profileRes.ok) throw new Error('Could not read your profile. Please try again.');
       const profileBody = await profileRes.json();
       if (profileBody && profileBody.data) {
