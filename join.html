@@ -80,7 +80,7 @@ a.link{color:var(--blue);font-weight:700}
   </section>
 </main>
 <script type="module">
-import { auth } from './firebase-config.js';
+import { auth, firebaseAuth } from './firebase-config.js';
 import { signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js';
 
 const $ = (id) => document.getElementById(id);
@@ -158,7 +158,7 @@ $('setup').addEventListener('submit', async (ev) => {
     show('done');
     try {
       if (r.deviceGrant) await fetch('/api/auth/pin/remember', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ grant: r.deviceGrant }) }).catch(() => {}); // so the PIN signs in on this device next time
-      await signInWithCustomToken(auth, r.token);
+      await signInWithCustomToken(firebaseAuth, r.token);
       window.location.replace(r.next === 'us-onboarding.html' ? 'us-onboarding.html' : 'login.html');
     } catch (_) { say(tr('signInFail'), true); $('done').querySelector('[data-t=doneP]').hidden = true; }
   } catch (e) {

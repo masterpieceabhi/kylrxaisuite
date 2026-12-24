@@ -20,7 +20,7 @@
  * @author Senior Frontend & Firebase Developer
  */
 
-import { auth, storage } from "./firebase-config.js";
+import { auth, firebaseAuth, storage } from "./firebase-config.js";
 import { signInWithEmailAndPassword, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js";
 import { ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-storage.js";
 
@@ -763,7 +763,7 @@ async function executeRegistrationAndOrganizationSetup() {
 
         // Sign in so the session carries the new super_admin custom claims
         if (result.deviceGrant) await fetch('/api/auth/pin/remember', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ grant: result.deviceGrant }) }).catch(() => {}); // so the PIN signs in on this device next time
-        await (result.token ? signInWithCustomToken(auth, result.token) : signInWithEmailAndPassword(auth, officialEmail, password));
+        await (result.token ? signInWithCustomToken(firebaseAuth, result.token) : signInWithEmailAndPassword(firebaseAuth, officialEmail, password));
         console.log(`✅ Signed in as ${officialEmail}`);
 
         // Step 5: Start a fresh session - drop everything left over from any previous

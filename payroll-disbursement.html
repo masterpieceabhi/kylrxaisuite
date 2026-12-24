@@ -2209,7 +2209,7 @@
     </div>
 
     <script type="module">
-        import { auth, db, onSnapshot, registerListener } from "./firebase-config.js";
+        import { auth, firebaseAuth, db, onSnapshot, registerListener } from "./firebase-config.js";
         import { 
             signInWithEmailAndPassword, 
             onAuthStateChanged, 
@@ -2448,7 +2448,7 @@
 
             window.showToast("Authenticating with Firebase Auth...");
             try {
-                const cred = await signInWithEmailAndPassword(auth, email, pass);
+                const cred = await signInWithEmailAndPassword(firebaseAuth, email, pass);
                 currentAuthUser = cred.user;
                 currentTokenResult = await cred.user.getIdTokenResult(true);
                 const claims = currentTokenResult?.claims || {};
@@ -2470,7 +2470,7 @@
 
         window.signOutSuperAdmin = async function() {
             try {
-                await signOut(auth);
+                await signOut(firebaseAuth);
                 currentAuthUser = null;
                 currentTokenResult = null;
                 applyHrAdminUiState(null, {});
