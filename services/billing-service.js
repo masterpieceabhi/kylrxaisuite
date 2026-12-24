@@ -9,6 +9,7 @@
 const { rawCollection } = require('../config/firebase');
 const logger = require('../utils/logger');
 const R = require('./billing-rules');
+const BE = require('./billing-emails');
 const { getProvider } = require('./billing-stripe');
 
 const exists = (snap) => (typeof snap.exists === 'function' ? snap.exists() : snap.exists);
@@ -244,6 +245,51 @@ async function createInvoice(orgId, account, { kind = 'cycle', period, headcount
 }
 
 /** Attempts payment for an open invoice and moves the account state accordingly */
+/** Company and people for billing mail. Read-only. */
+async function mailContext(orgId) {
+    const o = await rawCollection('organizations').doc(orgId).get();
+    const org = exists(o) ? o.data() : {};
+    const snap = await rawCollection('users').where('orgId', '==', orgId).get();
+    return { org, people: snap.docs.map((d) => ({ id: d.id, ...d.data() })) };
+}
+
+/** Receipt when an invoice is paid, or a payment-failed notice when it is not. Never throws. */
+async function notifyPayment(orgId, account, inv, paid, graceEndsAt) {
+    try {
+        const { org, people } = await mailContext(orgId);
+        const to = BE.recipientFor(org, people);
+        const pm = account && account.paymentMethod;
+        const mail = paid ? BE.receiptMail({ to, org, invoice: inv, pm }) : BE.failedMail({ to, org, invoice: inv, pm, graceEndsAt });
+        await BE.deliver(org, mail);
+    } catch (e) { require('../utils/logger').warn('[BillingEmail] payment notice failed: ' + String(e.message).slice(0, 160)); }
+}
+
+async function notifyStage(orgId, kind, inv, graceEndsAt) {
+    try {
+        const { org, people } = await mailContext(orgId);
+        const to = BE.recipientFor(org, people);
+        const account = await getAccount(orgId);
+        const mail = kind === 'reminder' ? BE.reminderMail({ to, org, invoice: inv, graceEndsAt }) : BE.suspendedMail({ to, org, invoice: inv });
+        await BE.deliver(org, mail);
+        return account;
+    } catch (e) { require('../utils/logger').warn('[BillingEmail] ' + kind + ' notice failed: ' + String(e.message).slice(0, 160)); return null; }
+}
+
+/** The charge notice, sent 3 days before a trial ends or a period renews. Once per due date. */
+async function notifyUpcoming(orgId, a, plan, dueIso) {
+    try {
+        const interval = a.pendingInterval || a.interval;
+        const count = await headcountFor(orgId, a.includeContractors);
+        const cycle = R.priceCycle(plan, count.billable, interval);
+        const period = R.periodFor(dueIso, interval, dueIso);
+        const { org, people } = await mailContext(orgId);
+        const to = BE.recipientFor(org, people);
+        const mail = BE.upcomingMail({ to, org, plan, interval, chargeDate: dueIso, amountCents: cycle.totalCents, periodStart: period.start, periodEnd: period.end, people: count.billable, pm: a.paymentMethod, isTrial: a.state === 'trial' });
+        const sent = await BE.deliver(org, mail);
+        return sent;
+    } catch (e) { require('../utils/logger').warn('[BillingEmail] upcoming notice failed: ' + String(e.message).slice(0, 160)); return false; }
+}
+
 async function chargeInvoice(orgId, invoiceId, dunning, todayIso) {
     const iRef = invoices().doc(invoiceId);
     const iSnap = await iRef.get();
@@ -263,7 +309,10 @@ async function chargeInvoice(orgId, invoiceId, dunning, todayIso) {
     const next = R.nextState(account, { type: paid ? 'payment_succeeded' : 'payment_failed' }, todayIso || nowIso(), cfg);
     await saveAccount(orgId, { state: next.state, firstFailedAt: next.firstFailedAt || null, graceEndsAt: next.graceEndsAt || null, dunningAttempts: next.dunningAttempts || 0 });
     await logEvent(orgId, paid ? 'payment_succeeded' : 'payment_failed', { invoiceId, number: inv.number, amountCents: inv.totalCents, reason: patch.lastFailureReason });
-    return { invoice: { id: invoiceId, ...inv, ...patch }, paid };
+    const invoiceNow = { id: invoiceId, ...inv, ...patch };
+    // A receipt for every paid invoice. The failure notice goes out once, on the first failed attempt; later retries stay quiet and the reminder covers them.
+    if (paid || invoiceNow.attempts === 1) await notifyPayment(orgId, account, invoiceNow, paid, next.graceEndsAt || null);
+    return { invoice: invoiceNow, paid };
 }
 
 async function changePlan(orgId, { planId, interval, by }) {
@@ -330,7 +379,12 @@ async function runCycle(todayIso = todayUtc(), { dryRun = false } = {}) {
                 const act = R.dunningAction(a, todayIso, dunning);
                 if (act.action === 'suspend') {
                     out.suspended.push(orgId);
-                    if (!dryRun) { await saveAccount(orgId, { state: 'suspended', suspendedAt: nowIso() }); await logEvent(orgId, 'suspended', { reason: 'grace period over' }); }
+                    if (!dryRun) {
+                        await saveAccount(orgId, { state: 'suspended', suspendedAt: nowIso() }); await logEvent(orgId, 'suspended', { reason: 'grace period over' });
+                        const open = await invoices().where('orgId', '==', orgId).where('status', '==', 'open').get();
+                        const oldest = open.docs.map((d) => ({ id: d.id, ...d.data() })).sort((x, y) => String(x.issuedAt).localeCompare(String(y.issuedAt)))[0];
+                        if (oldest) await notifyStage(orgId, 'suspended', oldest);
+                    }
                 } else if (act.action === 'retry') {
                     out.retried.push(orgId);
                     if (!dryRun) {
@@ -338,8 +392,23 @@ async function runCycle(todayIso = todayUtc(), { dryRun = false } = {}) {
                         const first = open.docs.sort((x, y) => String(x.data().issuedAt).localeCompare(String(y.data().issuedAt)))[0];
                         if (first) await chargeInvoice(orgId, first.id, dunning, todayIso);
                     }
-                } else if (act.remind) out.reminded.push(orgId);
+                } else if (act.remind) {
+                    out.reminded.push(orgId);
+                    if (!dryRun) {
+                        const open = await invoices().where('orgId', '==', orgId).where('status', '==', 'open').get();
+                        const oldest = open.docs.map((d) => ({ id: d.id, ...d.data() })).sort((x, y) => String(x.issuedAt).localeCompare(String(y.issuedAt)))[0];
+                        if (oldest) await notifyStage(orgId, 'reminder', oldest, a.graceEndsAt || null);
+                    }
+                }
                 continue;
+            }
+            if (!dryRun && (a.state === 'trial' || a.state === 'active') && a.planId) {
+                const dueIso = a.state === 'trial' ? a.trialEndsAt : a.currentPeriodEnd;
+                const notices = a.billingNotices || {};
+                if (dueIso && BE.daysBetween(todayIso, dueIso) === 3 && notices.upcoming !== dueIso) {
+                    const planNow = plans.find((p) => p.id === a.planId);
+                    if (planNow && await notifyUpcoming(orgId, a, planNow, dueIso)) await saveAccount(orgId, { billingNotices: { ...notices, upcoming: dueIso } });
+                }
             }
             if (!R.invoiceDue(a, todayIso)) continue;
             const plan = plans.find((p) => p.id === a.planId);

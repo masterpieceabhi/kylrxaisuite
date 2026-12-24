@@ -1,0 +1,89 @@
+/**
+ * Billing emails for owners: the upcoming charge, a receipt, a failed payment, a reminder, and suspension.
+ * They go through the same sender as the other Onn HR emails. Nothing is sent when email is not set up,
+ * when the company has turned notices off, or in a test run that passes its own sender.
+ * A failed send is only logged: it never changes a charge or an account state.
+ */
+const R = require('./billing-rules');
+
+let testSender = null;
+/** Tests only: capture the emails instead of sending them. */
+function setSenderForTests(fn) { testSender = fn; }
+
+const DAY_MS = 86400000;
+const daysBetween = (fromIso, toIso) => Math.round((Date.parse(toIso) - Date.parse(fromIso)) / DAY_MS);
+const money = (cents) => R.money(cents || 0);
+const cardLine = (pm) => (pm && pm.last4 ? (pm.brand || 'card') + ' ending ' + pm.last4 : 'the card on file');
+const who = (org) => String((org && (org.Display_Name || org.displayName || org.name || org.Legal_Name)) || 'your company').trim();
+
+/** Who gets billing mail: the billing email on the company, else the owner's work email. */
+function recipientFor(org, people) {
+    const owner = (people || []).find((p) => /owner/i.test(String(p.role || '')) && p.email);
+    return (org && (org.billingEmail || org.email)) || (owner && owner.email) || null;
+}
+
+async function deliver(org, mail) {
+    if (!mail || !mail.to) return false;
+    if (org && org.noticesEmail === false) return false;
+    if (!testSender) {
+        if (process.env.NOTICES_EMAIL === 'off') return false;
+        if (!((process.env.SMTP_USER && process.env.SMTP_PASS) || process.env.RESEND_API_KEY)) return false;
+    }
+    try {
+        await (testSender || require('../utils/email').sendEmail)(mail);
+        return true;
+    } catch (e) {
+        require('../utils/logger').warn('[BillingEmail] ' + String(mail.subject).slice(0, 60) + ' could not be sent: ' + String(e.message).slice(0, 160));
+        return false;
+    }
+}
+
+function upcomingMail({ to, org, plan, interval, chargeDate, amountCents, periodStart, periodEnd, people, pm, isTrial }) {
+    const cadence = interval === 'annual' ? 'yearly' : 'monthly';
+    const lines = [
+        isTrial ? 'Your free trial of ' + plan.name + ' ends on ' + chargeDate + '.' : 'Your ' + plan.name + ' plan renews on ' + chargeDate + '.',
+        'On ' + chargeDate + ' we will charge ' + money(amountCents) + ' (' + cadence + ', before any tax) to ' + cardLine(pm) + '.',
+        'It covers ' + periodStart + ' to ' + periodEnd + ' for ' + people + ' billed ' + (people === 1 ? 'person' : 'people') + '. The base price includes up to ' + plan.includedEmployees + ' people, and each person after that adds ' + money(plan.perEmployeeCents) + '.',
+        'To change the plan or the card, open Owner settings in Onn HR before that date.'
+    ];
+    return { to, subject: 'Onn HR: your charge of ' + money(amountCents) + ' on ' + chargeDate, text: 'Hello,\n\n' + lines.join('\n\n') + '\n\nOnn HR\n' + who(org) };
+}
+
+function receiptMail({ to, org, invoice, pm }) {
+    const p = invoice.period || {};
+    const lines = [
+        'We received your payment of ' + money(invoice.totalCents) + '. Invoice ' + invoice.number + '.',
+        'Plan: ' + invoice.planName + ' (' + (invoice.interval === 'annual' ? 'yearly' : 'monthly') + ').',
+        'Period: ' + p.start + ' to ' + p.end + '. Billed people: ' + (invoice.headcount && invoice.headcount.billable != null ? invoice.headcount.billable : 'n/a') + '.',
+        'Paid with ' + cardLine(pm) + '.'
+    ];
+    return { to, subject: 'Onn HR: receipt for invoice ' + invoice.number, text: 'Hello,\n\n' + lines.join('\n\n') + '\n\nOnn HR\n' + who(org) };
+}
+
+function failedMail({ to, org, invoice, pm, graceEndsAt }) {
+    const reason = invoice.lastFailureReason === 'card_declined' ? 'the card was declined' : 'the payment did not go through';
+    const lines = [
+        'We could not charge ' + money(invoice.totalCents) + ' for invoice ' + invoice.number + ' to ' + cardLine(pm) + ': ' + reason + '.',
+        'We will try again automatically. To avoid a pause, update your card in Owner settings' + (graceEndsAt ? ' before ' + graceEndsAt : '') + '.',
+        'If the payment is still unpaid after that, the account becomes read-only until the balance is paid.'
+    ];
+    return { to, subject: 'Onn HR: payment failed for invoice ' + invoice.number, text: 'Hello,\n\n' + lines.join('\n\n') + '\n\nOnn HR\n' + who(org) };
+}
+
+function reminderMail({ to, org, invoice, graceEndsAt }) {
+    const lines = [
+        'Invoice ' + invoice.number + ' for ' + money(invoice.totalCents) + ' is still unpaid.',
+        'Please update your card in Owner settings. The account becomes read-only after ' + (graceEndsAt || 'the grace period') + '.'
+    ];
+    return { to, subject: 'Onn HR: reminder, invoice ' + invoice.number + ' is unpaid', text: 'Hello,\n\n' + lines.join('\n\n') + '\n\nOnn HR\n' + who(org) };
+}
+
+function suspendedMail({ to, org, invoice }) {
+    const lines = [
+        'The account is now read-only because invoice ' + invoice.number + ' (' + money(invoice.totalCents) + ') was not paid within the grace period.',
+        'Update your card and pay the balance in Owner settings to restore full access. Your data is kept.'
+    ];
+    return { to, subject: 'Onn HR: your account is read-only', text: 'Hello,\n\n' + lines.join('\n\n') + '\n\nOnn HR\n' + who(org) };
+}
+
+module.exports = { setSenderForTests, recipientFor, deliver, daysBetween, upcomingMail, receiptMail, failedMail, reminderMail, suspendedMail };
