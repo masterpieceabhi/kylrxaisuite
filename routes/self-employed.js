@@ -19,6 +19,7 @@ const CAT = require('../services/business-category');
 router.use(verifyToken);
 
 const NOTE = 'Offline payments are recorded for your own books. The app does not move money. Confirm amounts with your bank or payment app.';
+const NAME_NOTICE = 'Check your business name with your state\'s business filing office before you use it officially. This app does not register a business name.';
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const isMonth = (m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(m || ''));
 const currentMonth = () => todayIso().slice(0, 7);
@@ -73,8 +74,12 @@ router.post('/business', async (req, res) => {
     const { errors, value } = SE.validateBusinessProfile(req.body);
     if (!value.serviceDescription || value.serviceDescription.length < 3) errors.push('describe what you do (at least 3 characters) so we can suggest a category');
     if (!value.category) errors.push('confirm a category from the suggestions');
+    // This app does not register a business name. The owner must check it with the state before using it officially.
+    if (!(req.body && req.body.nameAcknowledged === true)) errors.push(NAME_NOTICE);
     if (errors.length) return res.status(400).json({ success: false, errors });
     value.categoryLabel = CAT.labelFor(value.category);
+    value.nameAcknowledgedAt = now();
+    value.nameCheckedWithState = false;
     let businessId = null;
     for (let i = 0; i < 5 && !businessId; i++) {
         const candidate = SE.generateBusinessId();

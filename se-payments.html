@@ -39,7 +39,7 @@ footer a{color:#fff}
     <p class="hint">Your business gets a reference number made by the app. It is not a tax number. The app does not store your date of birth, driver's license or Social Security number.</p>
     <form id="setupForm">
       <label>Your legal name<input name="legalName" required minlength="2" maxlength="80"></label>
-      <label>Business name (optional)<input name="businessName" maxlength="80"></label>
+      <label>Business name you want to use (optional)<input name="businessName" maxlength="80"></label>
       <label>State you work in<input name="workState" required maxlength="2" placeholder="WI"></label>
       <label>Legal setup<select name="businessType"><option value="sole_proprietor">Sole proprietor (no EIN yet)</option><option value="single_member_llc">Single-member LLC</option><option value="other">Other</option></select></label>
       <p class="hint" style="grid-column:1/-1">No bank account is needed. Cash, check, Zelle, Venmo and Cash App payments are recorded here. Your business reference is made by the app, not a tax number.</p>
@@ -48,6 +48,10 @@ footer a{color:#fff}
       <fieldset id="suggest" style="grid-column:1/-1;border:0;padding:0;display:grid;gap:6px" hidden></fieldset>
       <label>Phone (optional)<input name="phone" type="tel"></label>
       <label>Email (optional)<input name="email" type="email"></label>
+      <div style="grid-column:1/-1;background:#fef9c3;border:1px solid #fde68a;border-radius:12px;padding:12px;color:#713f12;font-size:14px">
+        <b>Important:</b> this app does not register your business name. Before you use a business name officially, check it with your state's business filing office (for example, the Secretary of State or business registration office). Until then, the name here is only for your records.
+      </div>
+      <label style="grid-column:1/-1;display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input type="checkbox" name="nameAcknowledged" value="yes" required style="margin-top:3px"> I understand I must check my business name with my state before using it officially.</label>
       <button type="submit">Create my business</button>
     </form>
   </section>
@@ -185,7 +189,9 @@ $('suggestBtn').addEventListener('click', async () => {
 });
 $('setupForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  try { const d = await api('POST', '/business', Object.fromEntries(new FormData(ev.target))); flash($('ok'), `Business created. Your reference is ${d.businessId}`); await loadMe(); } catch (e) { showErr(e); }
+  const body = Object.fromEntries(new FormData(ev.target));
+  body.nameAcknowledged = body.nameAcknowledged === 'yes';
+  try { const d = await api('POST', '/business', body); flash($('ok'), `Business created. Your reference is ${d.businessId}`); await loadMe(); } catch (e) { showErr(e); }
 });
 $('payForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
