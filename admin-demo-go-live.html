@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go live | Onn HR</title>
+<style>
+:root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--blue:#2563eb;--bg:#f8fafc;--ok:#166534;--bad:#b91c1c;--warn:#92400e;--warnbg:#fef3c7}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:#fff;border-bottom:1px solid var(--line)}
+header a{color:var(--blue);text-decoration:none;font-weight:600}
+main{max-width:720px;margin:24px auto;padding:0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+h1{font-size:18px;margin:0}h2{font-size:16px;margin:0 0 8px}
+p{margin:6px 0;color:var(--muted)}
+.banner{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:12px 14px;margin-bottom:16px}
+ul{list-style:none;padding:0;margin:12px 0}
+li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+li:last-child{border-bottom:0}
+li .who{flex:1}li .sub{color:var(--muted);font-size:13px}
+button{padding:11px 18px;border:0;border-radius:8px;background:var(--blue);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.msg{margin-top:12px;font-size:14px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;align-items:center;gap:12px"><img src="onnhr-logo.svg" alt="Onn HR" style="height:32px;object-fit:contain"><h1>Go live</h1></div>
+  <div><a href="index.html">Home</a></div>
+</header>
+<main>
+  <div id="notDemo" class="card" hidden>
+    <h2>This company is already live</h2>
+    <p>Nothing to do here. Demo people are only shown while the company is a demo.</p>
+  </div>
+
+  <div id="needPlan" class="card" hidden>
+    <h2>Choose a plan first</h2>
+    <p>Your company can go live once a plan is chosen. Pick one under Owner settings, then come back here.</p>
+    <p><a href="admin-us-owner.html" style="color:var(--blue);font-weight:600">Open Owner settings</a></p>
+  </div>
+
+  <div id="main" class="card" hidden>
+    <div class="banner">This is a demo. The people below are made up. Keep anyone you want to use, and the rest will be set to Inactive. Nothing is deleted, and the company's own records stay as they are.</div>
+    <h2>Demo people</h2>
+    <p>Everyone is kept by default. Untick anyone you do not want.</p>
+    <ul id="people"></ul>
+    <p id="count" style="margin-top:8px"></p>
+    <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+      <button id="live" type="button">Go live</button>
+    </div>
+    <div id="msg" class="msg" role="status"></div>
+  </div>
+
+  <div id="done" class="card" hidden>
+    <h2 class="ok">You are live</h2>
+    <p id="doneText"></p>
+    <p><a href="index.html" style="color:var(--blue);font-weight:600">Go to Home</a></p>
+  </div>
+</main>
+
+<script type="module">
+import { auth, onAuthStateChanged } from './firebase-config.js';
+
+const $ = (id) => document.getElementById(id);
+const show = (id) => { for (const k of ['notDemo', 'needPlan', 'main', 'done']) $(k).hidden = k !== id; };
+let people = [];
+
+function renderPeople() {
+  const list = $('people');
+  list.replaceChildren();
+  for (const p of people) {
+    const li = document.createElement('li');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = true;
+    box.id = 'k_' + p.id;
+    box.dataset.id = p.id;
+    box.addEventListener('change', updateCount);
+    const who = document.createElement('label');
+    who.className = 'who';
+    who.htmlFor = box.id;
+    const name = document.createElement('div');
+    name.textContent = p.name || 'Unnamed';
+    const sub = document.createElement('div');
+    sub.className = 'sub';
+    sub.textContent = [p.title, p.role === 'manager' ? 'Manager' : 'Staff'].filter(Boolean).join(' · ');
+    who.append(name, sub);
+    li.append(box, who);
+    list.append(li);
+  }
+  updateCount();
+}
+
+function keptIds() {
+  return [...document.querySelectorAll('#people input[type=checkbox]:checked')].map((b) => b.dataset.id);
+}
+
+function updateCount() {
+  const kept = keptIds().length;
+  $('count').textContent = `${kept} kept, ${people.length - kept} will be set to Inactive.`;
+}
+
+async function call(method, token, body) {
+  const res = await fetch('/api/us/demo/go-live', { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
+  const json = await res.json().catch(() => ({}));
+  return { status: res.status, json };
+}
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) { window.location.replace('login.html'); return; }
+  const token = await user.getIdToken();
+  const { status, json } = await call('GET', token);
+  if (status === 409) { show('notDemo'); return; }
+  if (status === 402 || json.code === 'plan_required') { show('needPlan'); return; }
+  if (!json.success) { show('main'); $('msg').className = 'msg bad'; $('msg').textContent = json.error || 'Could not load the demo.'; return; }
+  people = json.demoPeople || [];
+  renderPeople();
+  show('main');
+  $('live').addEventListener('click', async () => {
+    const kept = keptIds();
+    const off = people.length - kept.length;
+    if (!window.confirm(`Go live with ${kept.length} people? ${off} will be set to Inactive. You can ask an admin to reactivate them later.`)) return;
+    $('live').disabled = true;
+    $('msg').textContent = 'Going live...';
+    $('msg').className = 'msg';
+    try {
+      const fresh = await user.getIdToken();
+      const r = await call('POST', fresh, { keepIds: kept });
+      if (r.json.success) {
+        $('doneText').textContent = `${r.json.kept} kept, ${r.json.removed} set to Inactive. The company now sends real notices.`;
+        show('done');
+      } else {
+        $('msg').className = 'msg bad';
+        $('msg').textContent = r.json.error || 'Could not take the company live. Nothing was changed.';
+        $('live').disabled = false;
+      }
+    } catch (e) {
+      $('msg').className = 'msg bad';
+      $('msg').textContent = 'Could not reach Onn HR. Nothing was changed. Try again.';
+      $('live').disabled = false;
+    }
+  });
+});
+</script>
+</body>
+</html>
