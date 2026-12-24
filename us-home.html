@@ -18,21 +18,64 @@ a.tile[hidden],main section[hidden]{display:none}
 #workSec{display:grid;gap:22px}#workSec h2,#recentSec h2,#mineSec h2{margin:0 0 10px;font-size:16px}
 button{padding:8px 14px;border:0;border-radius:8px;background:#e2e8f0;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 #msg{display:none;background:#fee2e2;color:#b91c1c;border-radius:8px;padding:10px 14px}
+.lang{display:flex;gap:6px}.lang button{background:#fff;border:2px solid #cbd5e1;padding:4px 10px;font-size:13px}.lang button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 </style>
   <link rel="stylesheet" href="phone-tables.css">
 </head>
 <body>
-<header><div><h1 id="hello">Home</h1><span class="hint" id="role"></span></div><button id="out">Sign out</button></header>
+<header><div><h1 id="hello">Home</h1><span class="hint" id="role"></span></div><div style="display:flex;gap:8px;align-items:center"><div class="lang"><button data-l="en">EN</button><button data-l="es">ES</button></div><button id="out">Sign out</button></div></header>
 <main>
   <div id="msg" role="alert"></div>
-  <label class="find"><span class="hint">Find a page</span><input id="find" type="search" placeholder="For example: time off, I-9, payroll" autocomplete="off"></label>
+  <label class="find"><span class="hint" id="findLbl">Find a page</span><input id="find" type="search" placeholder="For example: time off, I-9, payroll" autocomplete="off"></label>
   <section id="setupSec" class="setup" hidden><h2 id="setupTitle">Getting started</h2><p class="hint" id="setupHint"></p><ol id="setupList"></ol></section>
-  <section id="recentSec" hidden><h2>Recently used</h2><div class="cards" id="recent"></div></section>
+  <section id="recentSec" hidden><h2 id="recentTitle">Recently used</h2><div class="cards" id="recent"></div></section>
   <div id="workSec" hidden></div>
-  <section id="mineSec"><h2>My own</h2><div class="cards" id="mine"></div></section>
+  <section id="mineSec"><h2 id="mineTitle">My own</h2><div class="cards" id="mine"></div></section>
 </main>
 <script type="module">
 import { auth, onAuthStateChanged } from './firebase-config.js';
+// Language: the choice made on any employee page (kylrx_lang), else Spanish only if the device is set to Spanish
+const TX = {
+  en: { hello: 'Hello', home: 'Home', out: 'Sign out', find: 'Find a page', findPh: 'For example: time off, I-9, payroll', recent: 'Recently used', mine: 'My own', waiting: 'Waiting for you:' },
+  es: { hello: 'Hola', home: 'Inicio', out: 'Cerrar sesión', find: 'Buscar una página', findPh: 'Por ejemplo: tiempo libre, I-9, nómina', recent: 'Usadas recientemente', mine: 'Mis cosas', waiting: 'Esperando por usted:' }
+};
+let lang = 'en';
+try { const s = localStorage.getItem('kylrx_lang'); lang = s === 'es' || s === 'en' ? s : ((navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en'); } catch (_) { /* English */ }
+// Spanish names for the employee pages (the company's admin pages stay in English for now)
+const ES = {
+  'punch.html': ['Marcar entrada y salida', 'Inicie y termine su día'], 'timesheet.html': ['Mis horas', 'Revise y envíe su semana'],
+  'my-schedule.html': ['Mi horario', 'Turnos, cambios y disponibilidad'], 'leave.html': ['Tiempo libre', 'Pida días libres'],
+  'my-pay.html': ['Mis talones de pago', 'Lo que le pagaron'], 'my-goals.html': ['Mis metas', 'Metas y evaluaciones'],
+  'my-surveys.html': ['Encuestas', 'Preguntas breves de la empresa'], 'my-assets.html': ['Mi equipo', 'Artículos de la empresa que tiene'],
+  'my-policies.html': ['Políticas de la empresa', 'Lea las reglas y confirme que las leyó'], 'my-news.html': ['Noticias de la empresa', 'Anuncios y agradecimientos'],
+  'my-training.html': ['Mis capacitaciones', 'Pendientes y terminadas'], 'set-password.html': ['Cambiar contraseña', 'Elija una contraseña nueva'],
+  'my-reviews.html': ['Mis evaluaciones', 'Su evaluación y comentarios a compañeros'], 'my-exit-interview.html': ['Entrevista de salida', 'Si se va de la empresa'],
+  'my-benefits.html': ['Mis beneficios', 'Cobertura e inscripción'], 'my-documents.html': ['Mis documentos', 'Archivos y cosas por firmar'],
+  'my-profile.html': ['Mis datos', 'Teléfono, dirección, banco y contactos'], 'my-privacy.html': ['Mi privacidad', 'Pregunte sobre sus datos'],
+  'leave-cases.html': ['Licencia por ausencia', 'Licencias familiares, médicas u otras largas'], 'report-injury.html': ['Reportar una lesión', 'Avise a RR. HH. de una lesión en el trabajo'],
+  'self-id.html': ['Autoidentificación', 'Opcional: género, raza, veterano y discapacidad'], 'tips.html': ['Mis propinas', 'Reporte las propinas que recibió']
+};
+const loc = (p) => (lang === 'es' && ES[p[0]]) ? [p[0], ...ES[p[0]]] : p;
+/** Paint the static words and redraw the lists in the chosen language */
+function paint() {
+  document.documentElement.lang = lang;
+  const w = TX[lang];
+  $('out').textContent = w.out; $('findLbl').textContent = w.find; $('find').placeholder = w.findPh;
+  $('recentTitle').textContent = w.recent; $('mineTitle').textContent = w.mine;
+  document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('on', b.dataset.l === lang));
+  if (currentUser) { renderMine(currentUser); showRecent(currentUser.uid); }
+}
+document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.l; try { localStorage.setItem('kylrx_lang', lang); } catch (_) { /* not saved */ } paint(); }));
+let currentUser = null;
+/** "My tips" shows only to people set up as tipped employees; the server enforces the same rule */
+async function renderMine(user) {
+  let tipped = false;
+  try {
+    const r = await fetch('/api/us/tips/me', { headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
+    const b = await r.json(); tipped = r.ok && b.tipped === true;
+  } catch (_) { /* no tips card if the check fails */ }
+  $('mine').replaceChildren(...MINE.filter((p) => p[0] !== 'tips.html' || tipped).map((p) => tile(loc(p))));
+}
 const $ = (id) => document.getElementById(id);
 // Each company page with the permissions that open it (any one is enough), matching the server routes
 const PAGES = [
@@ -101,7 +144,7 @@ function showWork(open) {
 function showRecent(uid) {
   let list = []; try { list = JSON.parse(localStorage.getItem(`onn_recent:${uid}`) || '[]'); } catch (_) { list = []; }
   const known = new Map([...PAGES, ...MINE].map((p) => [p[0], p]));
-  const tiles = list.filter((x) => x && known.has(x.href)).slice(0, 6).map((x) => tile([x.href, known.get(x.href)[1], known.get(x.href)[2]]));
+  const tiles = list.filter((x) => x && known.has(x.href)).slice(0, 6).map((x) => tile(loc(known.get(x.href))));
   $('recentSec').hidden = !tiles.length; $('recent').replaceChildren(...tiles);
 }
 // typing in "Find a page" narrows every list to the matching tiles
@@ -113,15 +156,17 @@ $('find').addEventListener('input', () => {
 const tile = ([href, name, text]) => { const a = document.createElement('a'); a.className = 'tile'; a.href = href; const b = document.createElement('b'); b.textContent = name; const s = document.createElement('span'); s.textContent = text; a.append(b, s); return a; };
 
 $('out').addEventListener('click', async () => { try { await auth.signOut(); } catch (_) { /* go to login either way */ } window.location.replace('login.html'); });
+paint();
 onAuthStateChanged(auth, async (user) => {
   if (!user) { window.location.replace('login.html'); return; }
-  $('mine').replaceChildren(...MINE.map(tile));
+  currentUser = user;
+  renderMine(user);
   showRecent(user.uid);
   try {
     const res = await fetch('/api/us/me/permissions', { headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
     const me = await res.json();
     if (!res.ok) throw new Error(me.error || 'failed');
-    $('hello').textContent = user.displayName ? `Hello, ${user.displayName.split(' ')[0]}` : 'Home'; $('role').textContent = me.roleLabel || '';
+    $('hello').textContent = user.displayName ? `${TX[lang].hello}, ${user.displayName.split(' ')[0]}` : TX[lang].home; $('role').textContent = me.roleLabel || '';
     const has = new Set(me.permissions || []);
     const open = PAGES.filter((p) => p[3].some((x) => has.has(x)));
     $('workSec').hidden = open.length === 0; showWork(open);
@@ -148,7 +193,7 @@ onAuthStateChanged(auth, async (user) => {
         // every kind with something waiting, as the server words it; the link goes to the first one
         const parts = (w.items || []).map((x) => x.label);
         const a = document.createElement('a'); a.href = ((w.items || [])[0] || {}).link || 'admin-us-time.html';
-        a.textContent = `Waiting for you: ${parts.join(', ')}`; a.style.fontWeight = '700';
+        a.textContent = `${TX[lang].waiting} ${parts.join(', ')}`; a.style.fontWeight = '700';
         $('msg').replaceChildren(a); $('msg').style.display = 'block';
       }
     } catch (_) { /* the menu still works without the count */ }
