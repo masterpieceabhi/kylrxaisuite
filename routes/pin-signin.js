@@ -26,7 +26,8 @@ const limiter = rateLimit({
 const refs = new Map(); // Firebase uid -> the person's document, for the length of one sign-in
 async function findPerson(email) {
     const snap = await rawCollection('users').where('email', '==', email).get();
-    const docs = (snap.docs || []).filter((d) => d.data().orgId);
+    // company staff (with an organization) or a self-employed person (no company, marked selfEmployed at sign-up)
+    const docs = (snap.docs || []).filter((d) => d.data().orgId || d.data().selfEmployed === true);
     if (docs.length !== 1) return null; // nobody, or the same email in two companies: a code alone must not pick one
     let uid;
     try { uid = (await admin.auth().getUserByEmail(email)).uid; } catch (_) { return null; }

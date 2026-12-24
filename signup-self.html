@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Self-employed sign up | Onn HR</title>
+<style>
+:root{--ink:#1e1b4b;--muted:#5b6785;--line:#dbe4ff;--blue:#2563eb;--purple:#7c3aed}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:linear-gradient(180deg,#eaf4ff 0%,#f5f0ff 100%);min-height:100vh;display:flex;flex-direction:column}
+header{padding:14px 24px;background:linear-gradient(90deg,#bae6fd,#ddd6fe)}h1{margin:0;font-size:20px;color:#3b0764}
+main{max-width:520px;width:100%;margin:24px auto;padding:0 16px;flex:1}
+.card{background:rgba(255,255,255,.9);border:1px solid var(--line);border-top:4px solid var(--purple);border-radius:16px;padding:20px}
+label{display:grid;gap:4px;font-size:13px;color:var(--muted);margin-bottom:12px}
+input{padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;color:var(--ink)}
+button{width:100%;padding:12px;border:0;border-radius:10px;background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.box{background:#fef9c3;border:1px solid #fde68a;border-radius:12px;padding:12px;color:#713f12;font-size:14px;margin:12px 0}
+.hint{color:var(--muted);font-size:13px}
+#msg{display:none;background:#fee2e2;color:#b91c1c;border-radius:10px;padding:10px 14px;margin-bottom:12px}
+#ok{display:none;background:#dcfce7;color:#166534;border-radius:10px;padding:10px 14px;margin-bottom:12px}
+footer{background:linear-gradient(90deg,#1e3a8a,#5b21b6);color:#e0e7ff;padding:14px 24px;font-size:13px}footer a{color:#fff}
+</style>
+</head>
+<body>
+<header><h1>Create a self-employed account</h1><div class="hint">For a small business with no company, no EIN and no bank needed</div></header>
+<main>
+  <div id="msg" role="alert"></div>
+  <div id="ok" role="status"></div>
+  <section class="card">
+    <form id="form">
+      <label>Your full name<input name="fullName" required minlength="2" maxlength="80" autocomplete="name"></label>
+      <label>Email<input name="email" type="email" required autocomplete="email"></label>
+      <label>Choose a PIN (4 to 6 digits)<input name="pin" type="password" inputmode="numeric" required minlength="4" maxlength="6" pattern="[0-9]{4,6}" autocomplete="new-password"></label>
+      <label>Type the PIN again<input name="pin2" type="password" inputmode="numeric" required minlength="4" maxlength="6" pattern="[0-9]{4,6}" autocomplete="new-password"></label>
+      <p class="hint">You sign in with your email and this PIN. Do not use a number repeated like 1111 or a run like 1234.</p>
+      <div class="box"><b>Important:</b> this app does not register your business name. Before you use a business name officially, check it with your state's business filing office. Set up your business name after you sign in.</div>
+      <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="agreed" required> I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></label>
+      <button type="submit">Create my account</button>
+    </form>
+    <p class="hint" style="margin-top:12px">Already have an account? <a href="login.html">Sign in</a>. Hiring a team or have a company? <a href="signup.html">Create a company account</a>.</p>
+  </section>
+</main>
+<footer>Onn HR · Prompt AI USA · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></footer>
+<script>
+const form = document.getElementById('form');
+const show = (el, text) => { el.textContent = text; el.style.display = 'block'; };
+form.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const d = Object.fromEntries(new FormData(form));
+  document.getElementById('msg').style.display = 'none';
+  if (d.pin !== d.pin2) { show(document.getElementById('msg'), 'The two PINs do not match.'); return; }
+  try {
+    const res = await fetch('/api/auth/register-self-employed', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fullName: d.fullName, email: d.email, pin: d.pin, agreed: d.agreed === 'on' })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { show(document.getElementById('msg'), (data.errors || [data.error || 'Could not create the account']).join(' ')); return; }
+    form.reset();
+    show(document.getElementById('ok'), 'Account created. Sign in with your email and PIN to set up your business.');
+    setTimeout(() => { window.location.href = 'login.html'; }, 2500);
+  } catch (e) { show(document.getElementById('msg'), 'Could not reach the server. Check your connection and try again.'); }
+});
+</script>
+</body>
+</html>

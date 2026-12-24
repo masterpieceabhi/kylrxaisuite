@@ -43,6 +43,8 @@ async function getRedirectUrl(userData, role) {
         throw new Error("Your account is currently inactive. Please contact support.");
     }
     const cleanRole = (role || '').toLowerCase().replace(/[\s_-]+/g, '');
+    // a self-employed person has no company: their home is the offline payments page
+    if (cleanRole === 'selfemployed') return 'se-payments.html';
     const known = ['superadmin', 'admin', 'employee', ...US_STAFF_ROLES].includes(cleanRole);
     const back = known ? afterLoginTarget() : null;
     if (back) return back;
