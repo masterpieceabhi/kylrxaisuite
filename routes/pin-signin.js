@@ -38,7 +38,7 @@ async function findPerson(email) {
         uid, email, phone: d.phone || (d.usProfile && (d.usProfile.mobilePhone || d.usProfile.phone)) || '', pinHash: d.pinHash || null, pinAttempts: d.pinAttempts || 0, pinLockedUntil: d.pinLockedUntil || null,
         signinDevices: Array.isArray(d.signinDevices) ? d.signinDevices : [],
         codeVia: (d.usProfile && d.usProfile.codeVia) || '', // how they want sign-in codes (My details)
-        role: d.role || null, orgId: d.orgId || null,
+        role: d.role || null, orgId: d.orgId || null, selfEmployed: d.selfEmployed === true,
         // the authenticator app, when the person has set one up (routes/authenticator.js); the secret is stored encrypted
         totp: require('../services/authenticator').forSignin(uid, d.totp),
         active: !/^(terminated|inactive|offboarded|suspended|locked)$/i.test(String(d.status || 'Active'))
@@ -65,6 +65,8 @@ async function findPersonByPhone(ten) {
  */
 const PRIVILEGED = ['people.read_pay', 'payroll.view', 'people.write', 'security.manage', 'org.settings'];
 async function needsSecondStep(person) {
+    // a self-employed person has no company: a code by email when signing in on a new device
+    if (person && person.selfEmployed && !person.orgId) return true;
     if (!person || !person.orgId) return false;
     let rule = 'privileged';
     try { const o = await rawCollection('organizations').doc(String(person.orgId)).get(); const d = (typeof o.exists === 'function' ? o.exists() : o.exists) ? o.data() : {}; rule = (d.signinRules && d.signinRules.newDeviceCode) || 'privileged'; } catch (_) { rule = 'privileged'; }
@@ -243,16 +245,12 @@ router.post('/client-report', (req, res) => {
 });
 
 // The signed-in person's profile, read on the server. The app's own Firestore read hangs inside the phone's web view.
-// Same lookup order as the app used to do: own record, then the EMP record if its email matches, then by email.
+// Lookup: own record, then by email.
 async function loadProfile(uid, email) {
     const exists = (s) => (typeof s.exists === 'function' ? s.exists() : !!s.exists);
     let data = null;
     const own = await rawCollection('users').doc(uid).get();
-    if (exists(own)) {
-        data = own.data();
-        const emp = await rawCollection('users').doc('EMP_1789151730443').get().catch(() => null);
-        if (emp && exists(emp) && emp.data().email === email) data = emp.data();
-    }
+    if (exists(own)) data = own.data();
     if (!data && email) {
         const snap = await rawCollection('users').where('email', 'in', [email]).get();
         if (!snap.empty) data = snap.docs[0].data();
