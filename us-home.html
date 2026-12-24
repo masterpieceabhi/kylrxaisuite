@@ -5,14 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Home | Onn HR</title>
 <style>
-:root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--blue:#2563eb;--bg:#f8fafc}
-*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
-header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:8px}
-h1{margin:0;font-size:20px}h2{margin:0 0 10px;font-size:16px}.hint{color:var(--muted);font-size:13px}
-main{max-width:1100px;margin:0 auto;padding:24px;display:grid;gap:22px}
+:root{--ink:#1e1b4b;--muted:#5b6785;--line:#dbe4ff;--blue:#2563eb;--sky:#e0f2fe;--purple:#7c3aed;--lilac:#f3e8ff;--bg:#f0f7ff}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:linear-gradient(180deg,#eaf4ff 0%,#f5f0ff 100%);min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:linear-gradient(90deg,#bae6fd,#ddd6fe);border-bottom:1px solid var(--line);flex-wrap:wrap;gap:8px}
+h1{margin:0;font-size:20px;color:#3b0764}h2{margin:0 0 10px;font-size:16px;color:#4c1d95}.hint{color:var(--muted);font-size:13px}
+main{max-width:1100px;width:100%;margin:0 auto;padding:24px;display:grid;gap:22px;flex:1}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-a.tile{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;text-decoration:none;color:var(--ink)}a.tile:hover,a.tile:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 2px #dbeafe}
-a.tile b{display:block;font-size:15px}a.tile span{color:var(--muted);font-size:13px}
+a.tile{display:block;background:#fff;border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:14px;padding:14px;text-decoration:none;color:var(--ink);box-shadow:0 1px 3px rgba(79,70,229,.08)}a.tile:hover,a.tile:focus{border-color:var(--purple);outline:none;box-shadow:0 0 0 3px #ddd6fe}
+a.tile b{display:block;font-size:15px;color:#1e3a8a}a.tile span{color:var(--muted);font-size:13px}
+/* action groups: each group has its own tint, so a person can scan by what they want to do */
+.grp{background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:16px;padding:14px}
+.grp.g-do{border-top:4px solid #0ea5e9}.grp.g-ask{border-top:4px solid #7c3aed}.grp.g-info{border-top:4px solid #2563eb}.grp.g-learn{border-top:4px solid #a855f7}
+.grp.g-do a.tile{border-left-color:#0ea5e9}.grp.g-ask a.tile{border-left-color:#7c3aed}.grp.g-info a.tile{border-left-color:#2563eb}.grp.g-learn a.tile{border-left-color:#a855f7}
+#mine{display:grid;grid-template-columns:1fr;gap:14px}
+footer{margin-top:auto;background:linear-gradient(90deg,#1e3a8a,#5b21b6);color:#e0e7ff;padding:16px 24px;font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+footer a{color:#fff}
 a.tile[hidden],main section[hidden]{display:none}
 .setup{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}.setup ol{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:8px}.setup li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}.setup li.done{opacity:.6}.setup li b{display:block}.setup li span{color:var(--muted);font-size:13px}.setup li a{white-space:nowrap;background:var(--blue);color:#fff;text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:600}.setup .ok{color:#166534;font-weight:700;white-space:nowrap}.find{display:grid;gap:4px;max-width:420px}.find input{padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}
 #workSec{display:grid;gap:22px}#workSec h2,#recentSec h2,#mineSec h2{margin:0 0 10px;font-size:16px}
@@ -53,7 +60,8 @@ const ES = {
   'my-benefits.html': ['Mis beneficios', 'Cobertura e inscripción'], 'my-documents.html': ['Mis documentos', 'Archivos y cosas por firmar'],
   'my-profile.html': ['Mis datos', 'Teléfono, dirección, banco y contactos'], 'my-privacy.html': ['Mi privacidad', 'Pregunte sobre sus datos'],
   'leave-cases.html': ['Licencia por ausencia', 'Licencias familiares, médicas u otras largas'], 'report-injury.html': ['Reportar una lesión', 'Avise a RR. HH. de una lesión en el trabajo'],
-  'self-id.html': ['Autoidentificación', 'Opcional: género, raza, veterano y discapacidad'], 'tips.html': ['Mis propinas', 'Reporte las propinas que recibió']
+  'self-id.html': ['Autoidentificación', 'Opcional: género, raza, veterano y discapacidad'], 'tips.html': ['Mis propinas', 'Reporte las propinas que recibió'],
+  'se-payments.html': ['Mis pagos del negocio', 'Registre pagos en efectivo, cheque y por aplicación']
 };
 const loc = (p) => (lang === 'es' && ES[p[0]]) ? [p[0], ...ES[p[0]]] : p;
 /** Paint the static words and redraw the lists in the chosen language */
@@ -74,8 +82,32 @@ async function renderMine(user) {
     const r = await fetch('/api/us/tips/me', { headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
     const b = await r.json(); tipped = r.ok && b.tipped === true;
   } catch (_) { /* no tips card if the check fails */ }
-  $('mine').replaceChildren(...MINE.filter((p) => p[0] !== 'tips.html' || tipped).map((p) => tile(loc(p))));
+  const shown = MINE.filter((p) => p[0] !== 'tips.html' || tipped);
+  // grouped by what the person wants to do, in the chosen language
+  const groups = ACTIONS.map(([key, hrefs]) => {
+    const items = shown.filter((p) => hrefs.includes(p[0]));
+    if (!items.length) return null;
+    const g = document.createElement('div'); g.className = `grp g-${key}`;
+    const h = document.createElement('h2'); h.textContent = ACTION_TITLES[lang][key];
+    const d = document.createElement('div'); d.className = 'cards'; d.append(...items.map((p) => tile(loc(p))));
+    g.append(h, d); return g;
+  }).filter(Boolean);
+  const placed = new Set(ACTIONS.flatMap(([, hrefs]) => hrefs));
+  const rest = shown.filter((p) => !placed.has(p[0]));
+  if (rest.length) { const g = document.createElement('div'); g.className = 'grp'; const h = document.createElement('h2'); h.textContent = ACTION_TITLES[lang].more; const d = document.createElement('div'); d.className = 'cards'; d.append(...rest.map((p) => tile(loc(p)))); g.append(h, d); groups.push(g); }
+  $('mine').replaceChildren(...groups);
 }
+// Employee pages sorted by action: do it now, ask HR, see my information, learn and share
+const ACTIONS = [
+  ['do', ['punch.html', 'timesheet.html', 'my-schedule.html', 'se-payments.html']],
+  ['ask', ['leave.html', 'leave-cases.html', 'report-injury.html', 'tips.html', 'self-id.html']],
+  ['info', ['my-pay.html', 'my-documents.html', 'my-profile.html', 'my-benefits.html', 'my-privacy.html', 'my-assets.html', 'set-password.html']],
+  ['learn', ['my-policies.html', 'my-news.html', 'my-training.html', 'my-goals.html', 'my-reviews.html', 'my-surveys.html', 'my-exit-interview.html']]
+];
+const ACTION_TITLES = {
+  en: { do: 'Do now', ask: 'Ask HR', info: 'My information', learn: 'Learn and share', more: 'More' },
+  es: { do: 'Hacer ahora', ask: 'Pedir a RR. HH.', info: 'Mi información', learn: 'Aprender y compartir', more: 'Más' }
+};
 const $ = (id) => document.getElementById(id);
 // Each company page with the permissions that open it (any one is enough), matching the server routes
 const PAGES = [
@@ -120,7 +152,7 @@ const PAGES = [
   ['admin-us-security.html', 'Security and sign-in', 'Single sign-on and sign-in rules', ['security.manage']]
 ];
 const MINE = [
-  ['punch.html', 'Clock in and out', 'Start and end your day'], ['timesheet.html', 'My hours', 'Check and send your week'], ['my-schedule.html', 'My schedule', 'Shifts, swaps, availability'],
+  ['punch.html', 'Clock in and out', 'Start and end your day'], ['timesheet.html', 'My hours', 'Check and send your week'], ['se-payments.html', 'My business payments', 'Record cash, check and app payments'], ['my-schedule.html', 'My schedule', 'Shifts, swaps, availability'],
   ['leave.html', 'Time off', 'Ask for days off'], ['my-pay.html', 'My pay stubs', 'What you were paid'], ['my-goals.html', 'My goals', 'Goals and reviews'], ['my-surveys.html', 'Surveys', 'Short questions from the company'], ['my-assets.html', 'My equipment', 'Company items you have'], ['my-policies.html', 'Company policies', 'Read the rules and confirm you read them'], ['my-news.html', 'Company news', 'Announcements and thanks'], ['my-training.html', 'My trainings', 'Trainings to take and ones you finished'], ['set-password.html', 'Change password', 'Pick a new password'], ['my-reviews.html', 'My reviews', 'Your review and feedback for coworkers'], ['my-exit-interview.html', 'Exit interview', 'If you are leaving the company'], ['my-benefits.html', 'My benefits', 'Coverage and enrollment'],
   ['my-documents.html', 'My documents', 'Files and things to sign'], ['my-profile.html', 'My details', 'Phone, address, bank, contacts'], ['my-privacy.html', 'My privacy', 'Ask about your data'],
   ['leave-cases.html', 'Leave of absence', 'Family, medical and other longer leave'], ['report-injury.html', 'Report an injury', 'Tell HR about a work injury'], ['self-id.html', 'Self-identification', 'Optional: gender, race, veteran and disability'], ['tips.html', 'My tips', 'Report the tips you received']
@@ -200,6 +232,7 @@ onAuthStateChanged(auth, async (user) => {
   } catch (_) { $('msg').textContent = 'Could not load your menu. Your own pages below still work.'; $('msg').style.display = 'block'; }
 });
 </script>
+<footer><span>Onn HR · Prompt AI USA</span><span><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="help.html">Help</a></span></footer>
 <script type="module" src="us-nav.js?v=3"></script>
 </body>
 </html>

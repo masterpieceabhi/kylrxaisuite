@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My business payments | Onn HR</title>
+<style>
+:root{--ink:#1e1b4b;--muted:#5b6785;--line:#dbe4ff;--blue:#2563eb;--purple:#7c3aed;--bg:#f0f7ff}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:linear-gradient(180deg,#eaf4ff 0%,#f5f0ff 100%);min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:linear-gradient(90deg,#bae6fd,#ddd6fe);flex-wrap:wrap;gap:8px}
+h1{margin:0;font-size:20px;color:#3b0764}h2{margin:0 0 10px;font-size:16px;color:#4c1d95}.hint{color:var(--muted);font-size:13px}
+main{max-width:1000px;width:100%;margin:0 auto;padding:24px;display:grid;gap:18px;flex:1}
+.card{background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(79,70,229,.08)}
+.card.g-setup{border-top:4px solid #0ea5e9}.card.g-record{border-top:4px solid #2563eb}.card.g-confirm{border-top:4px solid #7c3aed}.card.g-team{border-top:4px solid #a855f7}
+form{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;align-items:end}
+label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+input,select{padding:9px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;color:var(--ink);background:#fff}
+button{padding:9px 14px;border:0;border-radius:10px;background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+button.ghost{background:#ede9fe;color:#4c1d95}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.c-recorded{background:#e0f2fe;color:#075985}.c-confirmed{background:#dcfce7;color:#166534}.c-disputed{background:#fee2e2;color:#991b1b}.c-self{background:#f3e8ff;color:#6b21a8}
+.totals{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px}
+.totals div{background:#f5f3ff;border:1px solid var(--line);border-radius:12px;padding:10px}.totals b{display:block;font-size:18px;color:#4c1d95}
+#msg{display:none;background:#fee2e2;color:#b91c1c;border-radius:10px;padding:10px 14px}#ok{display:none;background:#dcfce7;color:#166534;border-radius:10px;padding:10px 14px}
+footer{margin-top:auto;background:linear-gradient(90deg,#1e3a8a,#5b21b6);color:#e0e7ff;padding:16px 24px;font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+footer a{color:#fff}
+[hidden]{display:none !important}
+</style>
+</head>
+<body>
+<header><div><h1>My business payments</h1><span class="hint" id="sub">Record money you receive outside the app</span></div><a href="us-home.html" style="font-weight:700;color:#3b0764">Home</a></header>
+<main>
+  <div id="msg" role="alert"></div>
+  <div id="ok" role="status"></div>
+
+  <section class="card g-setup" id="setupCard" hidden>
+    <h2>1. Set up your business</h2>
+    <p class="hint">Your business gets a reference number made by the app. It is not a tax number. The app does not store your date of birth, driver's license or Social Security number.</p>
+    <form id="setupForm">
+      <label>Your legal name<input name="legalName" required minlength="2" maxlength="80"></label>
+      <label>Business name (optional)<input name="businessName" maxlength="80"></label>
+      <label>State you work in<input name="workState" required maxlength="2" placeholder="WI"></label>
+      <label>Business type<select name="businessType"><option value="sole_proprietor">Sole proprietor (no EIN yet)</option><option value="single_member_llc">Single-member LLC</option><option value="other">Other</option></select></label>
+      <label>What you do<input name="serviceDescription" maxlength="200" placeholder="Cleaning, repairs, delivery"></label>
+      <label>Phone (optional)<input name="phone" type="tel"></label>
+      <label>Email (optional)<input name="email" type="email"></label>
+      <button type="submit">Create my business</button>
+    </form>
+  </section>
+
+  <section class="card g-setup" id="bizCard" hidden>
+    <h2 id="bizTitle">Your business</h2>
+    <p class="hint" id="bizLine"></p>
+    <p class="hint" id="taxLine"></p>
+  </section>
+
+  <section class="card g-record" id="recordCard" hidden>
+    <h2>2. Record a payment</h2>
+    <form id="payForm">
+      <label>Who paid you<input name="payerName" required minlength="2" maxlength="80"></label>
+      <label>Amount ($)<input name="amount" type="number" step="0.01" min="0.01" required></label>
+      <label>Date<input name="date" type="date" required></label>
+      <label>How they paid<select name="method"><option value="cash">Cash</option><option value="check">Check</option><option value="zelle">Zelle</option><option value="venmo">Venmo</option><option value="cash_app">Cash App</option><option value="other">Other</option></select></label>
+      <label>Transaction or check number<input name="reference" maxlength="64" placeholder="Needed except for cash"></label>
+      <label>Note (optional)<input name="note" maxlength="200"></label>
+      <button type="submit">Save payment</button>
+    </form>
+    <p class="hint">Saving a payment does not confirm it. Confirm it later with proof, such as a transaction screen, a signed receipt, or a check and deposit slip.</p>
+  </section>
+
+  <section class="card g-confirm" id="listCard" hidden>
+    <h2>3. Payments this month</h2>
+    <label style="display:inline-grid">Month<input type="month" id="month"></label>
+    <div class="totals" id="totals"></div>
+    <div style="overflow:auto;margin-top:12px"><table><thead><tr><th>Date</th><th>From</th><th>Amount</th><th>How</th><th>Status</th><th>Confirm or dispute</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </section>
+
+  <section class="card g-team" id="teamCard" hidden>
+    <h2>4. Payment handler (optional)</h2>
+    <p class="hint">A handler can record and confirm payments for you. They cannot change your business details or add other handlers. You can remove them at any time.</p>
+    <form id="handlerForm">
+      <label>Their sign-in email<input name="email" type="email" required></label>
+      <button type="submit">Add handler</button>
+    </form>
+    <ul id="handlers" class="hint"></ul>
+  </section>
+</main>
+<footer><span>Onn HR · Prompt AI USA</span><span><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></span></footer>
+
+<script type="module">
+import { auth, onAuthStateChanged } from './firebase-config.js';
+const $ = (id) => document.getElementById(id);
+const LABEL = { recorded: 'Recorded', confirmed: 'Confirmed', disputed: 'Disputed' };
+const METHOD = { cash: 'Cash', check: 'Check', zelle: 'Zelle', venmo: 'Venmo', cash_app: 'Cash App', other: 'Other' };
+const money = (n) => `$${Number(n || 0).toFixed(2)}`;
+let token = null; let me = null;
+const flash = (el, text) => { el.textContent = text; el.style.display = 'block'; setTimeout(() => { el.style.display = 'none'; }, 5000); };
+const showErr = (data) => flash($('msg'), (data && (data.error || (data.errors || []).join(' '))) || 'Something went wrong');
+
+async function api(method, path, body) {
+  const fresh = auth.currentUser ? await auth.currentUser.getIdToken() : token; // tokens last about an hour; always ask for a current one
+  const res = await fetch(`/api/se${path}`, { method, headers: { Authorization: `Bearer ${fresh}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw data;
+  return data;
+}
+
+function rowFor(p) {
+  const tr = document.createElement('tr');
+  const cells = [p.date, p.payerName, money(p.amount), METHOD[p.method] || p.method];
+  cells.forEach((c) => { const td = document.createElement('td'); td.textContent = c; tr.append(td); });
+  const st = document.createElement('td'); const chip = document.createElement('span');
+  chip.className = `chip c-${p.status}`; chip.textContent = LABEL[p.status] || p.status;
+  st.append(chip);
+  if (p.status === 'confirmed') { const s = document.createElement('span'); s.className = p.trust === 'self_evidence' ? 'chip c-self' : ''; s.textContent = p.trust === 'self_evidence' ? ' Self-checked' : ''; st.append(s); }
+  tr.append(st);
+  const act = document.createElement('td');
+  if (p.status === 'recorded') {
+    const sel = document.createElement('select'); [['app_transaction', 'Transaction screen'], ['bank_statement', 'Bank statement'], ['check_deposit', 'Check and deposit slip'], ['signed_receipt', 'Signed cash receipt']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); });
+    const ref = document.createElement('input'); ref.placeholder = 'Number on the proof'; ref.maxLength = 64;
+    const go = document.createElement('button'); go.className = 'ghost'; go.textContent = 'Confirm';
+    go.onclick = async () => { try { await api('POST', `/payments/${p.id}/confirm`, { evidenceType: sel.value, evidenceRef: ref.value }); flash($('ok'), 'Payment confirmed'); await loadPayments(); } catch (e) { showErr(e); } };
+    const dis = document.createElement('button'); dis.className = 'ghost'; dis.textContent = 'Dispute';
+    dis.onclick = async () => { const reason = prompt('Why is this payment disputed? (at least 3 characters)'); if (!reason) return; try { await api('POST', `/payments/${p.id}/dispute`, { reason }); await loadPayments(); } catch (e) { showErr(e); } };
+    act.append(sel, ref, go, dis);
+  } else if (p.superseded) {
+    act.textContent = 'Replaced by a correction';
+  }
+  tr.append(act);
+  return tr;
+}
+
+async function loadPayments() {
+  const month = $('month').value;
+  const data = await api('GET', `/payments?month=${encodeURIComponent(month)}`);
+  const s = data.summary;
+  $('totals').replaceChildren(...[
+    ['Confirmed (third party)', s.confirmedTotal], ['Self-checked', s.selfEvidenceTotal], ['Waiting for proof', s.unconfirmedTotal], ['Disputed', s.disputedTotal]
+  ].map(([t, v]) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = money(v); const span = document.createElement('span'); span.className = 'hint'; span.textContent = t; d.append(b, span); return d; }));
+  $('rows').replaceChildren(...(data.data.length ? data.data.map(rowFor) : [Object.assign(document.createElement('tr'), { innerHTML: '<td colspan="6" class="hint">No payments this month yet.</td>' })]));
+}
+
+async function loadMe() {
+  me = await api('GET', '/me');
+  const hasBiz = Boolean(me.business);
+  $('setupCard').hidden = hasBiz;
+  $('bizCard').hidden = !hasBiz; $('recordCard').hidden = !hasBiz; $('listCard').hidden = !hasBiz;
+  if (hasBiz) {
+    const b = me.business;
+    $('bizTitle').textContent = `${b.businessName || b.legalName} · ${b.businessId}`;
+    $('bizLine').textContent = `${b.legalName} · ${b.workState} · ${b.businessType.replace(/_/g, ' ')} · ID check: ${b.idCheck.status.replace(/_/g, ' ')}`;
+    $('taxLine').textContent = b.taxFormsAvailable ? 'Tax forms: on' : 'Tax forms: off until a tax number is added. Tracking still works.';
+    $('teamCard').hidden = me.role !== 'owner';
+    $('sub').textContent = me.role === 'owner' ? 'You are the owner of this business' : 'You are a payment handler for this business';
+    $('month').value = new Date().toISOString().slice(0, 7);
+    await loadPayments();
+    if (me.role === 'owner') $('handlers').replaceChildren(...(me.handlers || []).map((h) => { const li = document.createElement('li'); li.textContent = `${h.email} · can record and confirm `; const r = document.createElement('button'); r.className = 'ghost'; r.textContent = 'Remove'; r.onclick = async () => { try { await api('DELETE', `/handlers/${h.userId}`); await loadMe(); } catch (e) { showErr(e); } }; li.append(r); return li; }));
+  }
+}
+
+$('setupForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  try { const d = await api('POST', '/business', Object.fromEntries(new FormData(ev.target))); flash($('ok'), `Business created. Your reference is ${d.businessId}`); await loadMe(); } catch (e) { showErr(e); }
+});
+$('payForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const body = Object.fromEntries(new FormData(ev.target)); body.amount = Number(body.amount);
+  try { await api('POST', '/payments', body); ev.target.reset(); flash($('ok'), 'Payment saved. Confirm it when you have proof.'); await loadPayments(); } catch (e) { showErr(e); }
+});
+$('handlerForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  try { await api('POST', '/handlers', { email: new FormData(ev.target).get('email') }); ev.target.reset(); flash($('ok'), 'Handler added'); await loadMe(); } catch (e) { showErr(e); }
+});
+$('month').addEventListener('change', () => loadPayments().catch(showErr));
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) { window.location.replace('login.html'); return; }
+  try { token = await user.getIdToken(); await loadMe(); } catch (e) { showErr(e); }
+});
+</script>
+</body>
+</html>

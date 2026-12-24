@@ -318,6 +318,8 @@ app.use("/api/us", require("./routes/us-benefits"));
 app.use("/api/us", require("./routes/us-leave-cases"));
 app.use("/api/us", require("./routes/us-wages"));
 app.use("/api/us", require("./routes/us-tips"));
+// Self-employed businesses and offline payment records (no company needed; keyed by the person's own account)
+app.use("/api/se", require("./routes/self-employed"));
 app.use("/api/us", require("./routes/us-people-data"));
 app.use("/api/us", require("./routes/us-hiring"));
 app.use("/api/us", require("./routes/us-esign"));
