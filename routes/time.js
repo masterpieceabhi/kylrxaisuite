@@ -365,12 +365,23 @@ function requireOrg(req, res, next) {
 
 const forbidden = (res) => res.status(403).json({ success: false, error: 'You do not have permission to do this' });
 
+/** Company name and the person's job title (or access role) for the greeting on the clock page */
+async function greetingInfo(req) {
+    const org = await rawCollection('organizations').doc(req.orgId).get();
+    const o = exists(org) ? org.data() : {};
+    const company = o.displayName || o.name || o.companyName || o.legalName || (o.usProfile && o.usProfile.legalName) || null;
+    const u = await rawCollection('users').doc(req.user.id).get();
+    const perms = require('../services/permissions');
+    const roleLabel = perms.ROLE_LABELS[perms.canonicalRole(req.user.role)] || null;
+    return { company, title: (exists(u) && u.data().jobTitle) || roleLabel };
+}
 router.get('/status', requireOrg, async (req, res) => {
     const info = await personInfo(req.orgId, req.user.id, req.user);
     const nowIso = new Date().toISOString();
     const punches = await punchesSince(req.orgId, req.user.id, daysAgoIso(8));
     res.set('Cache-Control', 'no-store');
-    res.json({ success: true, name: req.user.name || null, country: info.country, leaving: /^terminating$/i.test(String(req.user.status || '')), status: buildStatus(punches, info, nowIso) });
+    const who = await greetingInfo(req);
+    res.json({ success: true, name: req.user.name || null, company: who.company, title: who.title, country: info.country, leaving: /^terminating$/i.test(String(req.user.status || '')), status: buildStatus(punches, info, nowIso) });
 });
 
 router.post('/punch', requireOrg, async (req, res) => {

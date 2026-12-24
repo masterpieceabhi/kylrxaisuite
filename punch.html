@@ -52,6 +52,7 @@ footer{padding:14px;text-align:center}footer a{color:var(--muted);font-size:15px
 <header><b id="title">Clock in / out</b><div class="lang"><button data-l="en">EN</button><button data-l="es">ES</button></div></header>
 <main>
   <div id="hello"></div>
+  <div id="who" style="font-size:15px;color:#475569;margin-top:-4px"></div>
   <div id="state"></div>
   <div id="clockWrap" aria-hidden="true">
     <svg id="clock" viewBox="0 0 300 300">
@@ -522,7 +523,7 @@ onAuthStateChanged(auth, async (user) => {
       return;
     }
     if (!r.ok) throw new Error(r.json.error);
-    name = r.json.name || user.displayName || ''; status = r.json.status; clockOffset = new Date(status.serverNow).getTime() - Date.now(); leaving = Boolean(r.json.leaving);
+    name = r.json.name || user.displayName || ''; $('who').textContent = [r.json.company, r.json.title].filter(Boolean).join(' · '); status = r.json.status; clockOffset = new Date(status.serverNow).getTime() - Date.now(); leaving = Boolean(r.json.leaving);
     if (!queued().length) store.set(sKey(), status); else queued().forEach((it) => applyLocal(it));
     render();
     if (r.json.country === 'US') {
