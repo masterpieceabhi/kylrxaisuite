@@ -328,15 +328,18 @@ router.post('/corrections', requireOrg, async (req, res) => {
         if (!at || new Date(at) > new Date()) return res.status(400).json({ success: false, error: 'Pick a real date and time that has already passed' });
         if (b.localDate < oldest) return res.status(400).json({ success: false, error: `Corrections can go back ${MAX_CORRECTION_AGE_DAYS} days` });
         if (await weekIsLocked(req.user.id, b.localDate, info.workweek)) return res.status(409).json({ success: false, error: 'That week is approved. Ask HR to reopen it.' });
-        if (!(await sequenceOk(req.orgId, req.user.id, sinceIso, (p) => [...p, { type: b.type, at }]))) {
+        // A clock-out on a shift that is already closed is not refused here: it goes to the manager (selfFixBlocked 'closed'),
+        // and the manager's approval runs the order check again before anything is saved.
+        const base = b.type === 'out' ? (await punchesSince(req.orgId, req.user.id, sinceIso)).slice().sort((x, y) => String(x.at).localeCompare(String(y.at))) : null;
+        const shiftClosed = b.type === 'out' && rules.stateOf(base) === 'out';
+        if (!shiftClosed && !(await sequenceOk(req.orgId, req.user.id, sinceIso, (p) => [...p, { type: b.type, at }]))) {
             return res.status(400).json({ success: false, error: 'That would break the order of your punches (in, break, out). Check the time or ask your manager.' });
         }
         Object.assign(doc, { type: b.type, localDate: b.localDate, localTime: b.localTime, at });
         if (b.type === 'out') {
             // Missed clock-out: if the shift is still open and started within the window, save it now (no approval)
-            const base = (await punchesSince(req.orgId, req.user.id, sinceIso)).slice().sort((x, y) => String(x.at).localeCompare(String(y.at)));
             const lastIn = base.filter((p) => p.type === 'in').pop();
-            const shiftOpen = rules.stateOf(base) !== 'out';
+            const shiftOpen = !shiftClosed;
             const withinWindow = lastIn && Date.now() - new Date(lastIn.at).getTime() <= SELF_FIX_WINDOW_HOURS * 3600000 && new Date(at) > new Date(lastIn.at);
             const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
             const usedThisWeek = (await rawCollection('punch_corrections').where('orgId', '==', req.orgId).where('userId', '==', req.user.id).get())
