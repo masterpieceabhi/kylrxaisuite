@@ -80,6 +80,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px
       <h3>Plans</h3>
       <div class="row" style="margin-top:0"><label>Pay<select id="bInterval"><option value="monthly">Every month</option><option value="annual">Once a year (discount)</option></select></label></div>
       <div class="plans" id="bPlans" style="margin-top:12px"></div>
+      <div id="goLiveBox" class="warn" hidden style="margin-top:14px">This company is a demo. <a href="admin-demo-go-live.html" style="font-weight:600">Go live</a> to keep the people you want and start using it for real.</div>
       <p class="hint" id="bNote"></p>
     </section>
     <section class="card" id="bPayCard" hidden>
@@ -257,5 +258,17 @@ onAuthStateChanged(auth, async (user) => {
 });
 </script>
 <script type="module" src="us-nav.js?v=3"></script>
+<script type="module">
+import { auth as demoAuth, onAuthStateChanged as demoAuthChanged } from './firebase-config.js';
+// Shows the go-live link only for a demo company (a live company gets 409 and no link).
+demoAuthChanged(demoAuth, async (user) => {
+  if (!user) return;
+  try {
+    const token = await user.getIdToken();
+    const res = await fetch('/api/us/demo/go-live', { headers: { Authorization: `Bearer ${token}` } });
+    if (res.status === 200 || res.status === 402) document.getElementById('goLiveBox').hidden = false;
+  } catch (_) { /* no link if the check fails */ }
+});
+</script>
 </body>
 </html>
