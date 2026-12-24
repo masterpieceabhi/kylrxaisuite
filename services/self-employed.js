@@ -18,7 +18,8 @@ const CATEGORY = require('./business-category');
 const BUSINESS_TYPES = ['sole_proprietor', 'single_member_llc', 'other'];
 const ID_STATUSES = ['not_started', 'pending_review', 'verified', 'rejected'];
 const ID_METHODS = ['in_person_license_check', 'verification_service', 'other'];
-const HANDLER_SCOPES = ['record', 'confirm'];
+// A handler (a team member the owner names) may add items and mark them paid or not paid. Nothing else.
+const HANDLER_SCOPES = ['record'];
 // Never accepted in a profile
 const FORBIDDEN_FIELDS = ['ssn', 'socialsecurity', 'socialsecuritynumber', 'dob', 'dateofbirth', 'birthdate', 'driverslicense', 'license', 'licensenumber', 'licensenum', 'bankaccount', 'accountnumber', 'routing', 'routingnumber', 'ein'];
 // Letters and digits without the easily confused ones (0, O, 1, I, L)

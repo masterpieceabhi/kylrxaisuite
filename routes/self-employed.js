@@ -143,7 +143,7 @@ router.delete('/handlers/:uid', async (req, res) => {
     res.json({ success: true });
 });
 
-/** Payments for a month, with the totals (owner or handler) */
+/** Items for a month, with the paid and not-paid totals (owner or handler) */
 router.get('/payments', async (req, res) => {
     const a = await accessFor(req.user.id);
     if (!a.business) return res.status(404).json({ success: false, error: 'Set up your business first' });
@@ -156,79 +156,48 @@ router.get('/payments', async (req, res) => {
 });
 
 function publicPayment(r) {
-    return { id: r.id, payerName: r.payerName, amount: r.amount, date: r.date, method: r.method, reference: r.reference || '', note: r.note || '', status: r.status, trust: r.trust || null, evidenceType: r.evidenceType || null, evidenceRef: r.evidenceRef || null, recordedBy: r.recordedBy, recordedAt: r.createdAt, superseded: r.superseded === true, replaces: r.replaces || null, reason: r.reason || null };
+    return { id: r.id, payerName: r.payerName, amount: r.amount, date: r.date, method: r.method || null, note: r.note || '', status: r.status, recordedBy: r.recordedBy, updatedAt: r.updatedAt || r.createdAt, updatedBy: r.updatedBy || null };
 }
 
-/** Load a record for an action, only if it belongs to this person's business */
-async function recordFor(businessId, id) {
+/** Load an item for an action, only if it belongs to this person's business */
+async function itemFor(businessId, id) {
     const snap = await rawCollection('se_payments').doc(id).get();
     if (!snap.exists || snap.data().businessId !== businessId) return null;
     return { id: snap.id, ...snap.data() };
 }
 
-/** Record a payment received outside the app (owner or a handler who can record) */
+/** Add an item (owner or a handler). It starts as not paid unless marked paid. */
 router.post('/payments', async (req, res) => {
     const a = await accessFor(req.user.id);
     if (!a.business) return res.status(404).json({ success: false, error: 'Set up your business first' });
     if (a.role === 'handler' && !SE.handlerCan(a.handler, 'record')) return forbidden(res);
-    const { errors, value } = OP.validatePayment(req.body, todayIso());
+    const { errors, value } = OP.validateItem(req.body, todayIso());
     if (errors.length) return res.status(400).json({ success: false, errors });
-    const existing = await rawCollection('se_payments').where('businessId', '==', a.business.businessId).get();
-    const dup = OP.findDuplicate(existing.docs.map((d) => ({ id: d.id, ...d.data() })), value);
-    if (dup) return res.status(409).json({ success: false, error: 'A payment with this method and number is already recorded', existingId: dup.id });
-    const doc = { ...value, businessId: a.business.businessId, status: 'recorded', trust: null, recordedBy: req.user.id, recordedRole: a.role, createdAt: now(), superseded: false, replaces: null };
+    const doc = { ...value, businessId: a.business.businessId, recordedBy: req.user.id, recordedRole: a.role, createdAt: now(), updatedAt: now(), updatedBy: req.user.id, paidAt: value.status === 'paid' ? now() : null };
     const ref = await rawCollection('se_payments').add(doc);
-    await audit(a.business.businessId, req.user.id, 'payment_recorded', ref.id, { amount: value.amount, method: value.method });
+    await audit(a.business.businessId, req.user.id, 'item_added', ref.id, { status: value.status, amount: value.amount });
     res.status(201).json({ success: true, payment: publicPayment({ id: ref.id, ...doc }) });
 });
 
-/** A correction: a new record that replaces an old one. The old one is marked superseded, nothing else in it changes. */
-router.post('/payments/:id/correct', async (req, res) => {
+/** Mark paid or not paid, and change the note. Every change is logged with the previous status. */
+router.put('/payments/:id', async (req, res) => {
     const a = await accessFor(req.user.id);
     if (!a.business) return res.status(404).json({ success: false, error: 'Set up your business first' });
     if (a.role === 'handler' && !SE.handlerCan(a.handler, 'record')) return forbidden(res);
-    const old = await recordFor(a.business.businessId, req.params.id);
-    if (!old || old.superseded) return res.status(404).json({ success: false, error: 'Payment not found' });
-    const { errors, value } = OP.validatePayment(req.body, todayIso());
-    if (errors.length) return res.status(400).json({ success: false, errors });
-    const doc = { ...value, businessId: a.business.businessId, status: 'recorded', trust: null, recordedBy: req.user.id, recordedRole: a.role, createdAt: now(), superseded: false, replaces: old.id, reason: String((req.body && req.body.reason) || '').trim().slice(0, 200) };
-    const ref = await rawCollection('se_payments').add(doc);
-    await rawCollection('se_payments').doc(old.id).update({ superseded: true, supersededBy: ref.id, supersededAt: now() });
-    await audit(a.business.businessId, req.user.id, 'payment_corrected', old.id, { replacedBy: ref.id });
-    res.status(201).json({ success: true, payment: publicPayment({ id: ref.id, ...doc }) });
-});
-
-/** Confirm a recorded payment with evidence (owner or a handler who can confirm) */
-router.post('/payments/:id/confirm', async (req, res) => {
-    const a = await accessFor(req.user.id);
-    if (!a.business) return res.status(404).json({ success: false, error: 'Set up your business first' });
-    if (a.role === 'handler' && !SE.handlerCan(a.handler, 'confirm')) return forbidden(res);
-    const rec = await recordFor(a.business.businessId, req.params.id);
-    if (!rec || rec.superseded) return res.status(404).json({ success: false, error: 'Payment not found' });
-    if (rec.status !== 'recorded') return res.status(409).json({ success: false, error: `This payment is already ${rec.status}` });
-    const evidence = { type: String((req.body && req.body.evidenceType) || ''), evidenceRef: String((req.body && req.body.evidenceRef) || '') };
-    const { errors } = OP.validateEvidence(rec, evidence);
-    if (errors.length) return res.status(400).json({ success: false, errors });
-    const trust = OP.confirmationTrust(rec, req.user.id);
-    const patch = { status: 'confirmed', trust, evidenceType: evidence.type, evidenceRef: evidence.evidenceRef.trim().slice(0, 64), confirmedBy: req.user.id, confirmedAt: now() };
-    await rawCollection('se_payments').doc(rec.id).update(patch);
-    await audit(a.business.businessId, req.user.id, 'payment_confirmed', rec.id, { trust, evidenceType: evidence.type });
-    res.json({ success: true, payment: publicPayment({ ...rec, ...patch }) });
-});
-
-/** Mark a payment as disputed, with a reason */
-router.post('/payments/:id/dispute', async (req, res) => {
-    const a = await accessFor(req.user.id);
-    if (!a.business) return res.status(404).json({ success: false, error: 'Set up your business first' });
-    if (a.role === 'handler' && !SE.handlerCan(a.handler, 'confirm')) return forbidden(res);
-    const rec = await recordFor(a.business.businessId, req.params.id);
-    if (!rec || rec.superseded) return res.status(404).json({ success: false, error: 'Payment not found' });
-    const reason = String((req.body && req.body.reason) || '').trim().slice(0, 200);
-    if (reason.length < 3) return res.status(400).json({ success: false, errors: ['reason is required'] });
-    const patch = { status: 'disputed', reason, disputedBy: req.user.id, disputedAt: now() };
-    await rawCollection('se_payments').doc(rec.id).update(patch);
-    await audit(a.business.businessId, req.user.id, 'payment_disputed', rec.id);
-    res.json({ success: true, payment: publicPayment({ ...rec, ...patch }) });
+    const item = await itemFor(a.business.businessId, req.params.id);
+    if (!item) return res.status(404).json({ success: false, error: 'Item not found' });
+    const b = req.body || {};
+    const patch = { updatedAt: now(), updatedBy: req.user.id };
+    if (b.status !== undefined) {
+        if (!OP.STATUSES.includes(b.status)) return res.status(400).json({ success: false, errors: [`status must be paid or not_paid`] });
+        patch.status = b.status;
+        patch.paidAt = b.status === 'paid' ? now() : null;
+    }
+    if (b.note !== undefined) patch.note = String(b.note || '').trim().slice(0, 200);
+    if (Object.keys(patch).length === 2) return res.status(400).json({ success: false, errors: ['nothing to change'] });
+    await rawCollection('se_payments').doc(item.id).update(patch);
+    await audit(a.business.businessId, req.user.id, 'item_updated', item.id, { from: item.status, to: patch.status || item.status });
+    res.json({ success: true, payment: publicPayment({ ...item, ...patch }) });
 });
 
 module.exports = router;
