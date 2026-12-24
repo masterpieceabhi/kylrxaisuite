@@ -109,7 +109,7 @@
       <li>Documents are encrypted before they are stored.</li>
       <li>Each employer's data is kept separate from every other employer's.</li>
       <li>Access inside an employer's account is limited by role. Managers see only their own team.</li>
-      <li>Sign-in uses a PIN or password. A one-time code is sent to a new device for roles that see sensitive data. Employers can require single sign-on.</li>
+      <li>Sign-in uses a PIN or password. A one-time code is sent by email to a new device for roles that see sensitive data. Employers can require single sign-on.</li>
       <li>Our own support staff can view an employer's data only read-only, for a limited time, after the employer's owner allows it, and every such access is logged.</li>
       <li>Data is encrypted in transit.</li>
     </ul>
@@ -126,10 +126,9 @@
       <tr><td>Google (Firebase / Google Cloud)</td><td>The Onn HR product's database, file storage and sign-in, in a United States region, in an account owned by Prompt AI</td></tr>
       <tr><td>jsDelivr</td><td>Delivers the face-check library to the browser when a face check page loads. The browser's internet address is sent to jsDelivr.</td></tr>
       <tr><td>Resend</td><td>Sending sign-in codes and notices by email</td></tr>
-      <tr><td>Gusto</td><td>Only when an employer connects its Gusto payroll: sending approved hours and employee details, and reading pay results back. Customers who use Gusto sign up with Gusto directly and connect it to Onn HR afterwards. [CONFIRM: the DPA says Gusto is not an Onn HR sub-processor; choose one wording.]</td></tr>
+      <tr><td>Gusto</td><td>Only when an employer connects its Gusto payroll: sending approved hours and employee details, and reading pay results back. Customers who use Gusto sign up with Gusto directly and connect it to Onn HR afterwards.</td></tr>
       <tr><td>Stripe</td><td>Billing: the customer's card. Not employee data.</td></tr>
       <tr><td>Sentry</td><td>Error reports: error text and code location only. Request contents, user details and IP addresses are not sent, and anything that looks like an SSN, account number or email is blanked before sending. [CONFIRM: region]</td></tr>
-      <tr><td>Twilio</td><td>[CONFIRM: whether text and WhatsApp sign-in codes are live] Delivers sign-in codes to the phone number on the account.</td></tr>
       <tr><td>jsDelivr</td><td>Delivers the face-check library to the browser. The browser's internet address is sent to jsDelivr.</td></tr>
     </table>
     
