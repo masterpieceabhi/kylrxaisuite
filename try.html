@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try Onn HR free</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #f5f7fb; color: #1e293b; margin: 0; }
+  main { max-width: 440px; margin: 48px auto; background: #fff; border-radius: 14px; padding: 28px; box-shadow: 0 6px 24px rgba(15,23,42,.08); }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p.lead { margin: 0 0 20px; color: #475569; font-size: 15px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+  input, select { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; }
+  button { margin-top: 20px; width: 100%; padding: 13px; border: 0; border-radius: 10px; background: #2563eb; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  .msg { margin-top: 16px; font-size: 15px; }
+  .ok { color: #15803d; } .bad { color: #b91c1c; }
+  .note { margin-top: 18px; font-size: 12px; color: #64748b; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div id="form">
+    <h1>Try Onn HR free</h1>
+    <p class="lead">Get a demo company with a team, job titles and sample data. No card needed. It lasts 14 days.</p>
+    <form id="start" novalidate>
+      <label for="name">Your name</label>
+      <input id="name" autocomplete="name" required>
+      <label for="email">Work email</label>
+      <input id="email" type="email" autocomplete="email" required>
+      <label for="company">Company name</label>
+      <input id="company" autocomplete="organization" required>
+      <label for="country">Country</label>
+      <select id="country">
+        <option value="US">United States</option>
+        <option value="CA">Canada</option>
+      </select>
+      <button id="go" type="submit">Try Now</button>
+    </form>
+    <div id="out" class="msg" role="status"></div>
+    <p class="note">We send one email to confirm your address. Demo companies send no email to anyone else.</p>
+  </div>
+</main>
+<script>
+(function () {
+  var API = '/api/auth/try';
+  var out = document.getElementById('out');
+  var go = document.getElementById('go');
+  function show(text, ok) { out.textContent = text; out.className = 'msg ' + (ok ? 'ok' : 'bad'); }
+  function post(path, body) {
+    return fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; }); });
+  }
+
+  // The verification link lands here with the token after the #, so it never goes into server logs.
+  var m = /^#v=([A-Za-z0-9_-]{20,})$/.exec(location.hash);
+  if (m) {
+    document.getElementById('start').hidden = true;
+    show('Building your demo company...', true);
+    post('/verify', { token: m[1] }).then(function (r) {
+      if (r.body && r.body.success) {
+        show(r.body.message, true);
+      } else {
+        show((r.body && r.body.error) || 'Something went wrong. Start the demo again.', false);
+        document.getElementById('start').hidden = false;
+      }
+    }).catch(function () { show('Could not reach Onn HR. Try again in a minute.', false); });
+    history.replaceState(null, '', location.pathname);
+    return;
+  }
+
+  document.getElementById('start').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var body = {
+      name: document.getElementById('name').value,
+      email: document.getElementById('email').value,
+      company: document.getElementById('company').value,
+      country: document.getElementById('country').value
+    };
+    if (!body.name.trim() || !body.email.trim() || !body.company.trim()) { show('Fill in your name, work email and company name.', false); return; }
+    go.disabled = true;
+    show('Sending your link...', true);
+    post('/start', body).then(function (r) {
+      if (r.body && r.body.success) { show(r.body.message, true); }
+      else { show((r.body && r.body.error) || 'Could not start the demo.', false); }
+    }).catch(function () { show('Could not reach Onn HR. Try again in a minute.', false); })
+      .then(function () { go.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>
