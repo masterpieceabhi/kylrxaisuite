@@ -1,4 +1,4 @@
-import { auth, db, doc, getDoc, collection, query, where, getDocs, setDoc, serverTimestamp, firebaseConfig } from "./firebase-config.js";
+import { auth, firebaseAuth, db, doc, getDoc, collection, query, where, getDocs, setDoc, serverTimestamp, firebaseConfig } from "./firebase-config.js";
 import { initializeApp as initAppleApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
 import { getAuth as getAppleAuth, signInWithCredential } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js";
 import { formatPhone } from "./us-smart-fill.js?v=1";
@@ -225,7 +225,7 @@ if (!IS_LOCAL_DEMO) {
         submitBtn.disabled = true;
 
         try {
-            await sendPasswordResetEmail(auth, email, {
+            await sendPasswordResetEmail(firebaseAuth, email, {
                 url: window.location.origin + '/login.html',
                 handleCodeInApp: false
             });
@@ -998,7 +998,8 @@ if (googleLoginBtn) {
 
     // Check if user completed a redirect (with quiet handling for partitioned environments)
     try {
-        getRedirectResult(auth).then((redirectResult) => {
+        // The app never uses the redirect sign-in; skip this check there (it threw and showed an error on load)
+        if (!IN_NATIVE_APP) getRedirectResult(firebaseAuth).then((redirectResult) => {
             if (redirectResult && redirectResult.user) {
                 console.log('✅ Processing Google redirect sign-in...');
                 if (googleLoginBtn) {
