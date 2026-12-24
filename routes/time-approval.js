@@ -320,6 +320,7 @@ router.post('/corrections', requireOrg, async (req, res) => {
     const oldest = addDays(today, -MAX_CORRECTION_AGE_DAYS);
     const doc = { orgId: req.orgId, userId: req.user.id, employeeId: req.user.employeeId || null, name: req.user.name || null, kind: b.kind, reason: reason.slice(0, 300), status: 'pending', createdAt: new Date().toISOString() };
     const sinceIso = new Date(Date.now() - (MAX_CORRECTION_AGE_DAYS + 3) * 86400000).toISOString();
+    let selfFixBlocked = null; // why a missed clock-out went to the manager instead of saving at once (null = saved at once or not a clock-out)
 
     if (b.kind === 'add') {
         if (!rules.PUNCH_TYPES.includes(b.type)) return res.status(400).json({ success: false, error: 'type must be in, out, break_start or break_end' });
@@ -340,7 +341,8 @@ router.post('/corrections', requireOrg, async (req, res) => {
             const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
             const usedThisWeek = (await rawCollection('punch_corrections').where('orgId', '==', req.orgId).where('userId', '==', req.user.id).get())
                 .docs.map((d) => d.data()).filter((c) => c.selfApproved && String(c.createdAt) >= weekAgo).length;
-            if (shiftOpen && withinWindow && usedThisWeek < SELF_FIX_PER_WEEK) {
+            selfFixBlocked = !shiftOpen ? 'closed' : !withinWindow ? 'window' : usedThisWeek >= SELF_FIX_PER_WEEK ? 'cap' : null;
+            if (!selfFixBlocked) {
                 const punchRef = await rawCollection('time_punches').add({
                     orgId: req.orgId, userId: req.user.id, employeeId: req.user.employeeId || null, type: 'out', at,
                     localDate: rules.localDate(at, info.tz), tz: info.tz, source: 'self_fix', deviceId: null, location: null,
@@ -376,7 +378,7 @@ router.post('/corrections', requireOrg, async (req, res) => {
     }
     const ref = await rawCollection('punch_corrections').add(doc);
     audit(req.orgId, req, 'punch_correction_requested', req.user.id, { kind: doc.kind, localDate: doc.localDate, correctionId: ref.id });
-    res.status(201).json({ success: true, correction: { id: ref.id, ...doc } });
+    res.status(201).json({ success: true, correction: { id: ref.id, ...doc }, selfFixBlocked });
 });
 
 router.get('/corrections', requireOrg, async (req, res) => {
