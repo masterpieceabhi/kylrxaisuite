@@ -95,7 +95,7 @@
       <li><strong>Employment details:</strong> job, department, manager, pay rate, hire and end dates, schedules.</li>
       <li><strong>Government and tax details:</strong> Social Security number or ITIN, W-4 answers, I-9 information and document numbers.</li>
       <li><strong>Bank details</strong> for direct deposit.</li>
-      <li><strong>Time records:</strong> clock-in and clock-out times. If the employer switches these on, a location check and an optional face check at clock-in. The face check compares the clock-in photo with a face template the employee enrolls in their own browser. The template is stored encrypted on that device. Only where the employer switches these on. Employees are shown a notice and asked to agree before a photo or location is used. We do not sell or share biometric information.</li>
+      <li><strong>Time records:</strong> clock-in and clock-out times. If the employer switches these on, a location check and an optional face check at clock-in. The face check compares the clock-in photo with a face template the employee enrolls in their own browser. Matching happens on the employee's device. The template is stored encrypted on that device and is never sent to Onn HR. The clock-in photo is sent to Onn HR and kept as described in section 9. Both checks are off unless the employer turns them on. Employees see a notice and must agree before a photo or location is used. We do not sell or share biometric information.</li>
       <li><strong>Leave, benefits and documents:</strong> time off, benefit elections, signed documents, policies read, training completed.</li>
       <li><strong>Performance and feedback:</strong> goals, reviews, survey answers (surveys are collected without the employee's identity).</li>
       <li><strong>Voluntary self-identification</strong> (for example, for EEO reporting), stored apart from the personnel file and shown to HR only as totals.</li>
@@ -124,6 +124,7 @@
       <tr><td>OpenAI</td><td>Answering questions in the assistant. A limited set of facts is sent to answer the question. It never includes Social Security numbers, bank details, pay, dates of birth, home addresses or health information</td></tr>
       <tr><td>Google (Fonts)</td><td>Supplying the typeface on the website; your browser fetches it directly from Google</td></tr>
       <tr><td>Google (Firebase / Google Cloud)</td><td>The Onn HR product's database, file storage and sign-in, in a United States region, in an account owned by Prompt AI</td></tr>
+      <tr><td>jsDelivr</td><td>Delivers the face-check library to the browser when a face check page loads. The browser's internet address is sent to jsDelivr.</td></tr>
       <tr><td>Resend</td><td>Sending sign-in codes and notices by email</td></tr>
       <tr><td>Gusto</td><td>Only when an employer connects its Gusto payroll: sending approved hours and employee details, and reading pay results back. Customers who use Gusto sign up with Gusto directly and connect it to Onn HR afterwards.</td></tr>
     </table>
@@ -138,7 +139,7 @@
     <h2 id="keep">9. How long we keep information</h2>
     <ul>
       <li><strong>Clock-in photos:</strong> kept for 90 days by default, then deleted automatically. The employer can set a period from 1 to 365 days.</li>
-      <li><strong>Face templates (optional face check):</strong> stored only on the device where the employee enrolled, encrypted. They are deleted when the employee withdraws consent to the face check. They are not yet deleted automatically when an employee leaves.</li>
+      <li><strong>Face templates (optional face check):</strong> stored only on the device where the employee enrolled, encrypted. They are deleted when the employee withdraws consent to the face check.</li>
       <li><strong>Records in Onn HR:</strong> kept while the employer is a customer, then kept or deleted under the employer's retention settings. The default schedule covers time records (3 years), payroll and tax records (4 years after employment ends), leave (3 years), Form I-9 (the later of 3 years after hire or 1 year after employment ends), workplace injury records (5 years), EEO answers (1 year after employment ends), privacy request records (2 years), and audit log entries (7 years).</li>
       <li><strong>Closed accounts:</strong> live data is deleted within 30 days after the company closes its account, and backups expire within 35 days.</li>
     </ul>
