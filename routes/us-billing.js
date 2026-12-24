@@ -39,6 +39,15 @@ router.post('/billing/subscribe', ...guard, async (req, res) => {
     } catch (e) { fail(res, e); }
 });
 
+router.post('/billing/activate', ...guard, async (req, res) => {
+    try {
+        const r = await S.activateTrial(req.orgId, { by: req.user.id });
+        if (r.stopped) return res.status(200).json({ success: true, stoppedBeforeCharge: true, quote: r.quote, billing: await S.summary(req.orgId) });
+        audit(req.orgId, req, 'billing_activated', req.orgId, { planId: r.account.planId, interval: r.account.interval });
+        res.json({ success: true, billing: await S.summary(req.orgId) });
+    } catch (e) { fail(res, e); }
+});
+
 router.put('/billing/plan', ...guard, async (req, res) => {
     try {
         const r = await S.changePlan(req.orgId, { planId: req.body.planId, interval: req.body.interval, by: req.user.id });

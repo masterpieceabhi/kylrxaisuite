@@ -146,6 +146,28 @@ async function subscribe(orgId, org, { planId, interval = 'monthly', includeCont
     return getAccount(orgId);
 }
 
+/* Activate now: a company in its free trial ends the trial today and starts paid billing on the plan it has.
+   In test stop mode it only saves the quote. Otherwise a saved card is required, so billing never starts without one. */
+async function activateTrial(orgId, { by } = {}) {
+    const a = await getAccount(orgId);
+    if (!a || a.state !== 'trial') throw Object.assign(new Error('Only a company in its free trial can activate early'), { statusCode: 409 });
+    const plan = await planById(a.planId);
+    if (!plan) throw Object.assign(new Error('Your plan is no longer available. Choose another plan.'), { statusCode: 409 });
+    const count = await headcountFor(orgId, a.includeContractors);
+    const cycle = R.priceCycle(plan, count.billable, a.interval);
+    if (stopBeforeCharge()) {
+        const quote = { orgId, planId: a.planId, planName: plan.name, interval: a.interval, includeContractors: Boolean(a.includeContractors), billable: count.billable, invoicePreview: cycle, activation: true, createdAt: nowIso(), createdBy: by || null, stoppedBeforeCharge: true };
+        await testQuotes().doc(orgId).set(quote, { merge: true });
+        await logEvent(orgId, 'test_activation_stopped', { planId: a.planId, totalCents: cycle.totalCents });
+        return { stopped: true, quote };
+    }
+    if (!a.paymentMethod) throw Object.assign(new Error('Add a card before you activate the plan'), { statusCode: 409 });
+    const today = todayUtc();
+    await saveAccount(orgId, { state: 'active', trialEndsAt: today, currentPeriodStart: today, currentPeriodEnd: today, activatedAt: nowIso(), activatedBy: by || null });
+    await logEvent(orgId, 'trial_activated', { planId: a.planId, interval: a.interval });
+    return { stopped: false, account: await getAccount(orgId) };
+}
+
 async function setPaymentMethod(orgId, token) {
     const a = await getAccount(orgId);
     if (!a || !a.providerCustomerId) throw Object.assign(new Error('Start a subscription first'), { statusCode: 409 });
@@ -453,7 +475,7 @@ async function platformSummary() {
 }
 
 module.exports = {
-    startCardSession, finishCardSession, stopBeforeCharge, testQuotes,
+    startCardSession, finishCardSession, stopBeforeCharge, testQuotes, activateTrial,
     loadPlans, savePlans, getAccount, saveAccount, getBillingState, readOnlyGuard, headcountFor, subscribe, setPaymentMethod, changePlan, cancel,
     createInvoice, chargeInvoice, runCycle, handleWebhookEvent, summary, renderInvoiceHtml, platformSummary, planById, logEvent, invoices, events, accounts
 };
