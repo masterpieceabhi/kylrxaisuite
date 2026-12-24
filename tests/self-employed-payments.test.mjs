@@ -100,6 +100,37 @@ test('totals count only third-party confirmed money as confirmed, and skip repla
     assert.equal(s.count, 4);
 });
 
+const CAT = require('../services/business-category.js');
+
+test('a business is classified from its own words, not from a fixed list', () => {
+    assert.equal(CAT.suggestCategories('I run a taco truck at lunch').suggestions[0].id, 'mobile_food');
+    assert.equal(CAT.suggestCategories('I fix tires in my driveway').suggestions[0].id, 'tire_wheel');
+    assert.equal(CAT.suggestCategories('I sublease a room to students').suggestions[0].id, 'property_income');
+    assert.equal(CAT.suggestCategories('oil change and brakes, mostly').suggestions[0].id, 'auto_repair');
+    assert.equal(CAT.suggestCategories('Mobile mechanic').suggestions[0].id, 'auto_repair');
+    const why = CAT.suggestCategories('I run a taco truck at lunch').suggestions[0];
+    assert.ok(why.matched.includes('taco truck'), 'the reason is shown: the matched words');
+});
+
+test('words are matched whole, and a description with no match falls back to general', () => {
+    // "tire" must not match inside "entire"; "rim" must not match inside "primary"
+    assert.equal(CAT.suggestCategories('entire primary school work').suggestions.length, 0);
+    const none = CAT.suggestCategories('I sell things I make in my spare time');
+    assert.equal(none.suggestions.length, 0);
+    assert.equal(none.fallback, 'general_small_business');
+    assert.equal(none.needsReview, true);
+    assert.equal(CAT.suggestCategories('').needsReview, true);
+    assert.equal(CAT.isKnownCategory('general_small_business'), true);
+    assert.equal(CAT.isKnownCategory('made_up_category'), false);
+});
+
+test('an unknown category is refused when saving a business', () => {
+    const ok = SE.validateBusinessProfile({ legalName: 'Ana Ruiz', workState: 'WI', businessType: 'sole_proprietor', serviceDescription: 'tires', category: 'tire_wheel' });
+    assert.deepEqual(ok.errors, []);
+    assert.equal(ok.value.category, 'tire_wheel');
+    assert.ok(SE.validateBusinessProfile({ legalName: 'Ana Ruiz', workState: 'WI', businessType: 'sole_proprietor', category: 'invented' }).errors.length > 0);
+});
+
 test('a payment handler may record and confirm, never more; a removed handler has no access', () => {
     assert.equal(SE.handlerCan({ scope: ['record', 'confirm'], active: true }, 'record'), true);
     assert.equal(SE.handlerCan({ scope: ['record'], active: true }, 'confirm'), false);

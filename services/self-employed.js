@@ -11,9 +11,11 @@
  *   business profile or add other handlers.
  */
 const crypto = require('crypto');
+const CATEGORY = require('./business-category');
 
-// Small businesses that often have no EIN and no bank account yet. A business type is a label, not a tax status.
-const BUSINESS_TYPES = ['food_truck', 'auto_repair', 'tire_shop', 'sublease', 'sole_proprietor', 'single_member_llc', 'other'];
+// Legal structure, set by law (not a category of work). What the business does is classified from its description
+// (services/business-category.js), so it is not a list here.
+const BUSINESS_TYPES = ['sole_proprietor', 'single_member_llc', 'other'];
 const ID_STATUSES = ['not_started', 'pending_review', 'verified', 'rejected'];
 const ID_METHODS = ['in_person_license_check', 'verification_service', 'other'];
 const HANDLER_SCOPES = ['record', 'confirm'];
@@ -53,6 +55,11 @@ function validateBusinessProfile(input) {
     if (!BUSINESS_TYPES.includes(b.businessType)) errors.push(`businessType must be one of: ${BUSINESS_TYPES.join(', ')}`);
     else value.businessType = b.businessType;
     value.serviceDescription = String(b.serviceDescription || '').trim().slice(0, 200);
+    // The owner's confirmed category (from the suggestions). Optional at this step; the route requires it on create.
+    if (b.category !== undefined && b.category !== null && b.category !== '') {
+        if (!CATEGORY.isKnownCategory(b.category)) errors.push('category must be one of the suggested categories');
+        else value.category = b.category;
+    }
     const phone = String(b.phone || '').replace(/\D/g, '');
     if (phone && phone.length !== 10 && phone.length !== 11) errors.push('phone must be 10 digits');
     else value.phone = phone;

@@ -14,6 +14,7 @@ const { admin, rawCollection } = require('../config/firebase');
 const { verifyToken } = require('../middleware/authMiddleware');
 const SE = require('../services/self-employed');
 const OP = require('../services/offline-payments');
+const CAT = require('../services/business-category');
 
 router.use(verifyToken);
 
@@ -48,7 +49,7 @@ router.get('/me', async (req, res) => {
     const out = { success: true, role: a.role, note: NOTE };
     if (a.business) {
         const b = a.business;
-        out.business = { businessId: b.businessId, legalName: b.legalName, businessName: b.businessName || '', workState: b.workState, businessType: b.businessType, serviceDescription: b.serviceDescription || '', idCheck: { status: (b.idCheck && b.idCheck.status) || 'not_started', method: (b.idCheck && b.idCheck.method) || null, checkedAt: (b.idCheck && b.idCheck.checkedAt) || null }, taxNumberOnFile: b.taxNumberOnFile === true, taxFormsAvailable: SE.canFileTaxForms(b) };
+        out.business = { businessId: b.businessId, legalName: b.legalName, businessName: b.businessName || '', workState: b.workState, businessType: b.businessType, serviceDescription: b.serviceDescription || '', category: b.category || null, categoryLabel: b.categoryLabel || null, idCheck: { status: (b.idCheck && b.idCheck.status) || 'not_started', method: (b.idCheck && b.idCheck.method) || null, checkedAt: (b.idCheck && b.idCheck.checkedAt) || null }, taxNumberOnFile: b.taxNumberOnFile === true, taxFormsAvailable: SE.canFileTaxForms(b) };
     }
     if (a.role === 'owner') {
         const hs = await rawCollection('se_handlers').where('businessId', '==', a.business.businessId).get();
@@ -58,12 +59,22 @@ router.get('/me', async (req, res) => {
     res.json(out);
 });
 
+/** Suggest categories from the owner's own description of the work. Nothing is saved. */
+router.post('/classify', (req, res) => {
+    const description = String((req.body && req.body.description) || '').slice(0, 300);
+    const out = CAT.suggestCategories(description);
+    res.json({ success: true, ...out, note: 'Suggestions only. Pick the one that fits, or the general option.' });
+});
+
 /** Create the business for this person (one per person). The business ID is random. */
 router.post('/business', async (req, res) => {
     const existing = await accessFor(req.user.id);
     if (existing.business) return res.status(409).json({ success: false, error: 'You already have a business set up' });
     const { errors, value } = SE.validateBusinessProfile(req.body);
+    if (!value.serviceDescription || value.serviceDescription.length < 3) errors.push('describe what you do (at least 3 characters) so we can suggest a category');
+    if (!value.category) errors.push('confirm a category from the suggestions');
     if (errors.length) return res.status(400).json({ success: false, errors });
+    value.categoryLabel = CAT.labelFor(value.category);
     let businessId = null;
     for (let i = 0; i < 5 && !businessId; i++) {
         const candidate = SE.generateBusinessId();

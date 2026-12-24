@@ -41,9 +41,11 @@ footer a{color:#fff}
       <label>Your legal name<input name="legalName" required minlength="2" maxlength="80"></label>
       <label>Business name (optional)<input name="businessName" maxlength="80"></label>
       <label>State you work in<input name="workState" required maxlength="2" placeholder="WI"></label>
-      <label>Business type<select name="businessType"><option value="food_truck">Food truck</option><option value="auto_repair">Mechanic or auto repair</option><option value="tire_shop">Tire shop</option><option value="sublease">Sublease or rental income</option><option value="sole_proprietor">Other small business (no EIN yet)</option><option value="single_member_llc">Single-member LLC</option></select></label>
-      <p class="hint" style="grid-column:1/-1">No bank account is needed. Payments by cash, check, Zelle, Venmo or Cash App are recorded here. Your business reference is made by the app, not a tax number.</p>
-      <label>What you do<input name="serviceDescription" maxlength="200" placeholder="Cleaning, repairs, delivery"></label>
+      <label>Legal setup<select name="businessType"><option value="sole_proprietor">Sole proprietor (no EIN yet)</option><option value="single_member_llc">Single-member LLC</option><option value="other">Other</option></select></label>
+      <p class="hint" style="grid-column:1/-1">No bank account is needed. Cash, check, Zelle, Venmo and Cash App payments are recorded here. Your business reference is made by the app, not a tax number.</p>
+      <label style="grid-column:1/-1">What you do, in your own words<input name="serviceDescription" maxlength="200" placeholder="For example: I run a taco truck at lunch, or I fix tires in my driveway"></label>
+      <div style="grid-column:1/-1"><button type="button" class="ghost" id="suggestBtn">Suggest my category</button></div>
+      <fieldset id="suggest" style="grid-column:1/-1;border:0;padding:0;display:grid;gap:6px" hidden></fieldset>
       <label>Phone (optional)<input name="phone" type="tel"></label>
       <label>Email (optional)<input name="email" type="email"></label>
       <button type="submit">Create my business</button>
@@ -160,6 +162,27 @@ async function loadMe() {
   }
 }
 
+// Suggest categories from the owner's own words. The owner picks one; nothing is decided for them.
+$('suggestBtn').addEventListener('click', async () => {
+  const description = document.querySelector('#setupForm [name=serviceDescription]').value.trim();
+  if (description.length < 3) { showErr({ errors: ['describe what you do (at least 3 characters)'] }); return; }
+  try {
+    const d = await api('POST', '/classify', { description });
+    const box = $('suggest'); box.replaceChildren();
+    const list = d.suggestions.length ? d.suggestions : [];
+    const add = (id, label, why) => {
+      const row = document.createElement('label'); row.style.cssText = 'display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-size:14px';
+      const r = document.createElement('input'); r.type = 'radio'; r.name = 'category'; r.value = id; r.required = true;
+      const t = document.createElement('span'); t.textContent = label; const w = document.createElement('span'); w.className = 'hint'; w.textContent = why || '';
+      row.append(r, t, w); box.append(row);
+    };
+    list.forEach((s) => add(s.id, s.label, `matched: ${s.matched.join(', ')}`));
+    if (!list.length) add(d.fallback, 'General small business', 'no specific match; you can change this later');
+    else add(d.fallback, 'None of these: general small business', '');
+    const p = document.createElement('p'); p.className = 'hint'; p.textContent = 'Pick the category that fits best. Your choice is saved with the business.'; box.append(p);
+    box.hidden = false;
+  } catch (e) { showErr(e); }
+});
 $('setupForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   try { const d = await api('POST', '/business', Object.fromEntries(new FormData(ev.target))); flash($('ok'), `Business created. Your reference is ${d.businessId}`); await loadMe(); } catch (e) { showErr(e); }
