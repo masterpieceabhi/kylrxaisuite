@@ -1,19 +1,284 @@
 {
   "_about": "Small-business categories used to suggest a category from what the owner writes. Each keyword is matched as a whole word or phrase, case-insensitively. Add a category or keyword here; no code change is needed. A category is a label for reports and suggestions only, not a tax status.",
   "categories": [
-    { "id": "mobile_food", "label": "Mobile food (food truck, cart, catering van)", "keywords": ["food truck", "food trailer", "food cart", "taco truck", "lunch truck", "catering van", "mobile food", "street food", "hot dog cart", "coffee cart", "ice cream truck", "snow cone", "concession"] },
-    { "id": "auto_repair", "label": "Auto repair and mechanics", "keywords": ["mechanic", "auto repair", "car repair", "oil change", "brake", "brakes", "transmission", "engine", "auto body", "body shop", "muffler", "car maintenance", "smog check"] },
-    { "id": "tire_wheel", "label": "Tires and wheels", "keywords": ["tire", "tires", "tyre", "tyres", "wheel alignment", "rim", "rims", "wheel balancing", "tire shop"] },
-    { "id": "property_income", "label": "Rent and property income", "keywords": ["sublease", "sublet", "subleasing", "rent out", "rental income", "room rental", "landlord", "airbnb", "rent a room", "property rental", "booking income"] },
-    { "id": "cleaning", "label": "Cleaning and janitorial", "keywords": ["cleaning", "cleaner", "janitorial", "maid", "housekeeping", "carpet cleaning", "window cleaning", "pressure washing"] },
-    { "id": "lawn_outdoor", "label": "Lawn, landscaping and outdoor work", "keywords": ["lawn", "landscaping", "landscaper", "yard work", "snow removal", "tree service", "mowing", "gardening", "hedge trimming"] },
-    { "id": "trades_construction", "label": "Trades and construction", "keywords": ["handyman", "plumber", "plumbing", "electrician", "electrical", "painter", "painting", "roofing", "roofer", "carpenter", "carpentry", "hvac", "contractor", "remodel", "drywall", "tile setter", "flooring"] },
-    { "id": "personal_services", "label": "Personal services (hair, beauty, tailoring)", "keywords": ["hair", "hairdresser", "barber", "salon", "nails", "nail tech", "beauty", "braiding", "lashes", "makeup", "tailor", "alterations", "seamstress"] },
-    { "id": "delivery_hauling", "label": "Delivery, hauling and moving", "keywords": ["delivery", "deliver", "delivers", "delivering", "courier", "errands", "hauling", "junk removal", "moving help", "mover", "moving", "run errands", "freight", "box truck", "own a truck", "truck driver", "trucking", "pickup and dropoff", "drop off", "driver", "driving", "rideshare", "doordash", "uber eats", "grubhub", "instacart", "amazon flex"] },
-    { "id": "childcare_tutoring", "label": "Childcare and tutoring", "keywords": ["babysitter", "babysitting", "childcare", "daycare", "tutor", "tutoring", "music lessons", "piano lessons", "after school", "nanny"] },
-    { "id": "retail_resale", "label": "Selling goods (market, online, resale)", "keywords": ["flea market", "craft fair", "handmade", "etsy", "selling online", "resale", "thrift", "vendor booth", "farmers market", "consignment", "ebay", "garage sale"] },
-    { "id": "home_food", "label": "Home food (baking, meal prep)", "keywords": ["baker", "baking", "cakes", "cakes and cookies", "cookies", "meal prep", "home cooking", "pies", "tamales", "cottage food"] },
-    { "id": "creative_freelance", "label": "Creative and freelance work", "keywords": ["photographer", "photography", "graphic design", "video editing", "freelance", "web design", "illustration", "music production", "dj", "event photography"] },
-    { "id": "general_small_business", "label": "General small business (none of the above)", "keywords": [] }
+    {
+      "id": "mobile_food",
+      "label": "Mobile food (food truck, cart, catering van)",
+      "keywords": [
+        "food truck",
+        "food trailer",
+        "food cart",
+        "taco truck",
+        "lunch truck",
+        "catering van",
+        "mobile food",
+        "street food",
+        "hot dog cart",
+        "coffee cart",
+        "ice cream truck",
+        "snow cone",
+        "concession"
+      ]
+    },
+    {
+      "id": "auto_repair",
+      "label": "Auto repair and mechanics",
+      "keywords": [
+        "mechanic",
+        "auto repair",
+        "car repair",
+        "oil change",
+        "brake",
+        "brakes",
+        "transmission",
+        "engine",
+        "auto body",
+        "body shop",
+        "muffler",
+        "car maintenance",
+        "smog check",
+        "oil changes"
+      ]
+    },
+    {
+      "id": "tire_wheel",
+      "label": "Tires and wheels",
+      "keywords": [
+        "tire",
+        "tires",
+        "tyre",
+        "tyres",
+        "wheel alignment",
+        "rim",
+        "rims",
+        "wheel balancing",
+        "tire shop"
+      ]
+    },
+    {
+      "id": "property_income",
+      "label": "Rent and property income",
+      "keywords": [
+        "sublease",
+        "sublet",
+        "subleasing",
+        "rent out",
+        "rental income",
+        "room rental",
+        "landlord",
+        "airbnb",
+        "rent a room",
+        "property rental",
+        "booking income"
+      ]
+    },
+    {
+      "id": "cleaning",
+      "label": "Cleaning and janitorial",
+      "keywords": [
+        "cleaning",
+        "cleaner",
+        "janitorial",
+        "maid",
+        "housekeeping",
+        "carpet cleaning",
+        "window cleaning",
+        "pressure washing",
+        "clean houses",
+        "clean house",
+        "house cleaning",
+        "cleaning houses",
+        "cleaning homes",
+        "clean homes"
+      ]
+    },
+    {
+      "id": "lawn_outdoor",
+      "label": "Lawn, landscaping and outdoor work",
+      "keywords": [
+        "lawn",
+        "landscaping",
+        "landscaper",
+        "yard work",
+        "snow removal",
+        "tree service",
+        "mowing",
+        "gardening",
+        "hedge trimming",
+        "mow lawns",
+        "lawns",
+        "lawn care",
+        "lawn mowing"
+      ]
+    },
+    {
+      "id": "trades_construction",
+      "label": "Trades and construction",
+      "keywords": [
+        "handyman",
+        "plumber",
+        "plumbing",
+        "electrician",
+        "electrical",
+        "painter",
+        "painting",
+        "roofing",
+        "roofer",
+        "carpenter",
+        "carpentry",
+        "hvac",
+        "contractor",
+        "remodel",
+        "drywall",
+        "tile setter",
+        "flooring",
+        "faucet",
+        "leaky faucet",
+        "water heater",
+        "drain",
+        "toilet",
+        "pipe",
+        "pipes",
+        "wiring",
+        "gutter",
+        "gutters",
+        "home repair",
+        "small repairs",
+        "small repair",
+        "sink",
+        "light fixture",
+        "ceiling fan",
+        "fence",
+        "drywall repair",
+        "drains",
+        "toilets",
+        "faucets",
+        "unclog",
+        "water heaters"
+      ]
+    },
+    {
+      "id": "personal_services",
+      "label": "Personal services (hair, beauty, tailoring)",
+      "keywords": [
+        "hair",
+        "hairdresser",
+        "barber",
+        "salon",
+        "nails",
+        "nail tech",
+        "beauty",
+        "braiding",
+        "lashes",
+        "makeup",
+        "tailor",
+        "alterations",
+        "seamstress"
+      ]
+    },
+    {
+      "id": "delivery_hauling",
+      "label": "Delivery, hauling and moving",
+      "keywords": [
+        "delivery",
+        "deliver",
+        "delivers",
+        "delivering",
+        "courier",
+        "errands",
+        "hauling",
+        "junk removal",
+        "moving help",
+        "mover",
+        "moving",
+        "run errands",
+        "freight",
+        "box truck",
+        "own a truck",
+        "truck driver",
+        "trucking",
+        "pickup and dropoff",
+        "drop off",
+        "driver",
+        "driving",
+        "rideshare",
+        "doordash",
+        "uber eats",
+        "grubhub",
+        "instacart",
+        "amazon flex"
+      ]
+    },
+    {
+      "id": "childcare_tutoring",
+      "label": "Childcare and tutoring",
+      "keywords": [
+        "babysitter",
+        "babysitting",
+        "childcare",
+        "daycare",
+        "tutor",
+        "tutoring",
+        "music lessons",
+        "piano lessons",
+        "after school",
+        "nanny"
+      ]
+    },
+    {
+      "id": "retail_resale",
+      "label": "Selling goods (market, online, resale)",
+      "keywords": [
+        "flea market",
+        "craft fair",
+        "handmade",
+        "etsy",
+        "selling online",
+        "resale",
+        "thrift",
+        "vendor booth",
+        "farmers market",
+        "consignment",
+        "ebay",
+        "garage sale"
+      ]
+    },
+    {
+      "id": "home_food",
+      "label": "Home food (baking, meal prep)",
+      "keywords": [
+        "baker",
+        "baking",
+        "cakes",
+        "cakes and cookies",
+        "cookies",
+        "meal prep",
+        "home cooking",
+        "pies",
+        "tamales",
+        "cottage food"
+      ]
+    },
+    {
+      "id": "creative_freelance",
+      "label": "Creative and freelance work",
+      "keywords": [
+        "photographer",
+        "photography",
+        "graphic design",
+        "video editing",
+        "freelance",
+        "web design",
+        "illustration",
+        "music production",
+        "dj",
+        "event photography"
+      ]
+    },
+    {
+      "id": "general_small_business",
+      "label": "General small business (none of the above)",
+      "keywords": []
+    }
   ]
 }
