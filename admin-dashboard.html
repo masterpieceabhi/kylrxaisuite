@@ -1106,6 +1106,19 @@
   <link rel="stylesheet" href="phone-tables.css">
 </head>
 <body class="admin-dashboard layout-grid">
+<script type="module">
+// A United States company never uses this India dashboard: send the person to its own home page.
+// Checked here too, because the sign-in page's own check can fail on a phone and fall back to this page.
+import { auth, onAuthStateChanged } from './firebase-config.js';
+onAuthStateChanged(auth, async (user) => {
+    if (!user) return;
+    try {
+        const res = await fetch('/api/time/status', { headers: { Authorization: `Bearer ${await user.getIdToken()}` }, cache: 'no-store' });
+        const data = await res.json();
+        if (res.ok && data.country === 'US') window.location.replace('us-home.html');
+    } catch (_) { /* stay on this page if the check fails */ }
+});
+</script>
 
     <!-- Toast Success Notification -->
     <div class="toast-notification" id="successToast">
