@@ -8,7 +8,7 @@
 <style>
 :root{--ink:#1e1b4b;--muted:#5b6785;--line:#dbe4ff;--blue:#2563eb;--sky:#e0f2fe;--purple:#7c3aed;--lilac:#f3e8ff;--bg:#f0f7ff}
 *{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:linear-gradient(180deg,#eaf4ff 0%,#f5f0ff 100%);min-height:100vh;display:flex;flex-direction:column}
-header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:linear-gradient(90deg,#bae6fd,#ddd6fe);border-bottom:1px solid var(--line);flex-wrap:wrap;gap:8px}
+header.hero{position:relative;overflow:hidden;background:linear-gradient(90deg,#bae6fd,#ddd6fe);border-bottom:1px solid var(--line);padding:0}
 h1{margin:0;font-size:20px;color:#3b0764}h2{margin:0 0 10px;font-size:16px;color:#4c1d95}.hint{color:var(--muted);font-size:13px}
 main{max-width:1100px;width:100%;margin:0 auto;padding:24px;display:grid;gap:22px;flex:1}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
@@ -28,10 +28,47 @@ button{padding:8px 14px;border:0;border-radius:8px;background:#e2e8f0;color:var(
 #msg{display:none;background:#fee2e2;color:#b91c1c;border-radius:8px;padding:10px 14px}
 .lang{display:flex;gap:6px}.lang button{background:#fff;border:2px solid #cbd5e1;padding:4px 10px;font-size:13px}.lang button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 </style>
+  <style>
+  /* Home header: company banner behind, company logo, your photo. One look for every screen size. */
+  header.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,23,42,.10),rgba(15,23,42,.55));opacity:0;pointer-events:none}
+  header.hero.has-banner::after{opacity:1}
+  header.hero.has-banner h1{color:#fff}header.hero.has-banner .hint{color:#e2e8f0}
+  .hero-banner{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .hero-inner{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:22px 24px;min-height:120px}
+  .hero-who{display:flex;align-items:center;gap:14px;min-width:0}
+  .hero-text{min-width:0}
+  .avatar{width:64px;height:64px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 2px 8px rgba(15,23,42,.2);display:grid;place-items:center;overflow:hidden;flex:none;font-weight:700;color:#3b0764;font-size:22px}
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  .hero-side{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .co-logo{height:44px;max-width:140px;object-fit:contain;background:#fff;border-radius:10px;padding:4px}
+  header.hero button#out{background:#fff;color:var(--ink)}
+  @media (max-width:640px){
+    main{padding:16px}
+    .hero-inner{padding:16px;min-height:0}
+    h1{font-size:18px}
+    .hero-side{width:100%;justify-content:space-between}
+    .cards{grid-template-columns:1fr}
+    button,a.tile,.find input{min-height:44px}
+    .lang button{min-width:44px}
+  }
+  </style>
   <link rel="stylesheet" href="phone-tables.css">
 </head>
 <body>
-<header><div><h1 id="hello">Home</h1><span class="hint" id="role"></span></div><div style="display:flex;gap:8px;align-items:center"><div class="lang"><button data-l="en">EN</button><button data-l="es">ES</button></div><button id="out">Sign out</button></div></header>
+<header class="hero" id="hero">
+  <img id="coBanner" class="hero-banner" alt="" hidden>
+  <div class="hero-inner">
+    <div class="hero-who">
+      <div class="avatar"><img id="meAvatar" alt="Your photo" hidden><span id="meInitials" aria-hidden="true"></span></div>
+      <div class="hero-text"><h1 id="hello">Home</h1><span class="hint" id="role"></span></div>
+    </div>
+    <div class="hero-side">
+      <img id="coLogo" class="co-logo" alt="Company logo" hidden>
+      <div class="lang"><button data-l="en">EN</button><button data-l="es">ES</button></div>
+      <button id="out">Sign out</button>
+    </div>
+  </div>
+</header>
 <main>
   <div id="msg" role="alert"></div>
   <label class="find"><span class="hint" id="findLbl">Find a page</span><input id="find" type="search" placeholder="For example: time off, I-9, payroll" autocomplete="off"></label>
@@ -188,11 +225,26 @@ $('find').addEventListener('input', () => {
 });
 const tile = ([href, name, text]) => { const a = document.createElement('a'); a.className = 'tile'; a.href = href; const b = document.createElement('b'); b.textContent = name; const s = document.createElement('span'); s.textContent = text; a.append(b, s); return a; };
 
+// Company banner and logo, and your photo: each shows only if it was saved, with your initials otherwise
+function initials(name) { return String(name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '?'; }
+async function loadPictures(user) {
+  try {
+    const H = { Authorization: `Bearer ${await user.getIdToken()}` };
+    const [me, co] = await Promise.all([
+      fetch('/api/profile/me', { headers: H }).then((r) => r.json()).catch(() => ({})),
+      fetch('/api/profile/company', { headers: H }).then((r) => r.json()).catch(() => ({}))
+    ]);
+    if (co.banner) { $('coBanner').src = co.banner; $('coBanner').hidden = false; $('hero').classList.add('has-banner'); }
+    if (co.logo) { $('coLogo').src = co.logo; $('coLogo').hidden = false; }
+    if (me.photo) { $('meAvatar').src = me.photo; $('meAvatar').hidden = false; } else { $('meInitials').textContent = initials(user.displayName || user.email); }
+  } catch (_) { /* the header still works without pictures */ }
+}
 $('out').addEventListener('click', async () => { try { await auth.signOut(); } catch (_) { /* go to login either way */ } window.location.replace('login.html'); });
 paint();
 onAuthStateChanged(auth, async (user) => {
   if (!user) { window.location.replace('login.html'); return; }
   currentUser = user;
+  loadPictures(user);
   renderMine(user);
   showRecent(user.uid);
   try {
