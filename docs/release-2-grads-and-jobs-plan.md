@@ -109,3 +109,49 @@ Needed when a graduate joins a customer company, or a self-employed person hires
 - **Data leaving Onn HR:** the BeatTheDoor feed is the only outbound path for job data. Its allowlist is tested in code.
 - **Fake job posts:** a company must be a paying customer and verified before its jobs go public. Report button for grads, reviewed by staff.
 - **Realtime cost:** live listeners are per screen. Keep each listener to one company's jobs.
+
+## 12. Addendum: job seekers, listing, and referrals (planned, not built)
+
+Business model as stated: companies pay (subscription). Job seekers are free.
+
+### How a seeker gets in
+- A seeker finds Onn HR through BeatTheDoor (a job listing links to the Onn HR app), or downloads the app directly.
+- They sign up with a verified email, then build a profile (section 3).
+- Nothing about them is visible to any company until they choose to list themselves.
+
+### Listing themselves
+- The seeker sets: categories (up to 3, from a fixed list), a pay range (hourly or yearly, in their currency), work type (on-site, hybrid, remote), preferred states or cities, and availability date.
+- A seeker can pause or delete the listing at any time. Pausing hides it at once.
+- The listing shows the headline, skills, years of experience band, categories, pay range, and location (state or city only). It does not show a full address, date of birth, phone, or email, unless the seeker chooses to share contact through the app.
+
+### Referrals to companies (consent)
+- A company that is a paying customer can search listings by category, pay range, and location. Search results show headline and skills only. Contact details are not visible.
+- A company can ask to refer a seeker to a job. The seeker is asked, in the app, to say yes to that one referral. Each referral shows the job title, company name, and what will be shared.
+- What is shared with the company on a yes: name, headline, skills, pay range, location (state or city), and any document the seeker attaches for that referral. Nothing else.
+- Consent is per referral. A yes for one company does not cover another. A seeker can withdraw consent at any time, which stops future referrals and removes the seeker from that company's search results.
+- Every referral, consent, and withdrawal is written to the audit log.
+- Onn HR never sells seeker data, and never sends a seeker to a company that has not paid.
+
+### Top-choice referral
+- The app may suggest the top choice (by category and pay range match) for the seeker to approve. The seeker sees why it was suggested and can say no.
+- Nothing is sent to a company until the seeker says yes.
+
+### BeatTheDoor
+- A seeker who finds a listing on BeatTheDoor can follow a link to Onn HR to list themselves. BeatTheDoor does not receive any seeker data (one-way job feed only, section 5).
+
+### Legal and wording (lawyer review before launch)
+- Job matching and referral may fall under state rules for employment agencies in some states. The lawyer needs to check this before referrals go live. Until then, seekers can list themselves, but referrals stay off.
+- Consent wording for each referral, withdrawal, and how long a listing stays up.
+- Pay range data: show what the seeker chooses, and nothing is inferred from earlier pay.
+- Canada: separate wording and rules by province.
+
+### Build order (added to section 7)
+- Step 1a: seeker sign-up and profile.
+- Step 1b: listing (categories, pay range, pause, delete). Search is for paying companies only, behind the company's own permission.
+- Step 1c: referral with per-referral consent and audit log. Off until the lawyer has reviewed.
+- Step 1d: top-choice suggestion, shown to the seeker only.
+
+### New decisions (add to section 10)
+8. Referral: which states and provinces go live first, given state rules on employment agencies?
+9. Can a company search by pay range before a seeker is referred, or only by category and location?
+10. Does a seeker's listing expire, and after how many days?
