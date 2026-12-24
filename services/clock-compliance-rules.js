@@ -106,6 +106,8 @@ function validatePolicy(body) {
     value.geofence = { mode: GEO_MODES.includes(mode) ? mode : 'off', accuracyMeters: acc };
     if (value.geofence.mode !== 'off' && !value.allowedMethods.includes('geofence')) value.allowedMethods.push('geofence');
     value.biometric = { enabled: Boolean(b.biometric && b.biometric.enabled) };
+    // Face and fingerprint clocking stay off until the lawyer signs off the wording. Set BIOMETRIC_CLOCK_ENABLED=1 only after that.
+    if (value.biometric.enabled && process.env.BIOMETRIC_CLOCK_ENABLED !== '1') errors.push('Fingerprint and face scanning are not available yet.');
     if (value.biometric.enabled && !value.allowedMethods.includes('biometric')) value.allowedMethods.push('biometric');
     const days = b.photoRetentionDays === undefined ? 90 : Number(b.photoRetentionDays);
     if (!Number.isInteger(days) || days < 1 || days > 365) errors.push('photoRetentionDays must be a whole number from 1 to 365'); else value.photoRetentionDays = days;
