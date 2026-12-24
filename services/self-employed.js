@@ -21,7 +21,7 @@ const ID_METHODS = ['in_person_license_check', 'verification_service', 'other'];
 // A handler (a team member the owner names) may add items and mark them paid or not paid. Nothing else.
 const HANDLER_SCOPES = ['record'];
 // Never accepted in a profile
-const FORBIDDEN_FIELDS = ['ssn', 'socialsecurity', 'socialsecuritynumber', 'dob', 'dateofbirth', 'birthdate', 'driverslicense', 'license', 'licensenumber', 'licensenum', 'bankaccount', 'accountnumber', 'routing', 'routingnumber', 'ein'];
+const FORBIDDEN_FIELDS = ['ssn', 'socialsecurity', 'socialsecuritynumber', 'dob', 'dateofbirth', 'birthdate', 'driverslicense', 'license', 'licensenumber', 'licensenum', 'bankaccount', 'accountnumber', 'routing', 'routingnumber'];
 // Letters and digits without the easily confused ones (0, O, 1, I, L)
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -60,6 +60,12 @@ function validateBusinessProfile(input) {
     if (b.category !== undefined && b.category !== null && b.category !== '') {
         if (!CATEGORY.isKnownCategory(b.category)) errors.push('category must be one of the suggested categories');
         else value.category = b.category;
+    }
+    // Optional business EIN (12-3456789). Dashes required so a Social Security number (123-45-6789) cannot be entered as one.
+    const einRaw = String(b.ein === undefined || b.ein === null ? '' : b.ein).trim();
+    if (einRaw !== '') {
+        if (!/^\d{2}-\d{7}$/.test(einRaw)) errors.push('EIN must look like 12-3456789. Leave it empty if you do not have one yet. Never enter a Social Security number here.');
+        else value.ein = einRaw;
     }
     const phone = String(b.phone || '').replace(/\D/g, '');
     if (phone && phone.length !== 10 && phone.length !== 11) errors.push('phone must be 10 digits');

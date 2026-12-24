@@ -27,10 +27,39 @@ test('business profile rejects personal ID, birth date, license and tax number f
     assert.deepEqual(ok.errors, []);
     assert.equal(ok.value.workState, 'WI');
     assert.equal(ok.value.phone, '4145550101');
-    for (const field of ['ssn', 'dob', 'driversLicense', 'ein', 'bankAccount']) {
+    for (const field of ['ssn', 'dob', 'driversLicense', 'bankAccount']) {
         const bad = SE.validateBusinessProfile({ ...good, [field]: 'x' });
         assert.ok(bad.errors.some((e) => e.includes(field)), `${field} must be refused`);
     }
+});
+
+test('EIN is optional and must be in EIN form; a Social Security number is refused', () => {
+    const base = { legalName: 'Ray Landscape', workState: 'WI', businessType: 'sole_proprietor', serviceDescription: 'lawn care', category: 'lawn_outdoor' };
+    assert.deepEqual(SE.validateBusinessProfile(base).errors, [], 'no EIN is fine');
+    assert.deepEqual(SE.validateBusinessProfile({ ...base, ein: '' }).errors, []);
+    const ok = SE.validateBusinessProfile({ ...base, ein: '12-3456789' });
+    assert.deepEqual(ok.errors, []);
+    assert.equal(ok.value.ein, '12-3456789');
+    assert.ok(SE.validateBusinessProfile({ ...base, ein: '123-45-6789' }).errors.length > 0, 'SSN shape refused');
+    assert.ok(SE.validateBusinessProfile({ ...base, ein: '123456789' }).errors.length > 0, 'no dash refused');
+});
+
+test('year-end: paid items only, grouped by customer, flagged at the threshold, W-9 shown', () => {
+    const items = [
+        { payerName: 'Acme Co', amount: 1500, date: '2026-03-01', status: 'paid' },
+        { payerName: 'acme  co', amount: 600, date: '2026-06-01', status: 'paid' },
+        { payerName: 'Bob', amount: 300, date: '2026-02-01', status: 'paid' },
+        { payerName: 'Bob', amount: 900, date: '2026-02-02', status: 'not_paid' },
+        { payerName: 'Old', amount: 5000, date: '2025-12-31', status: 'paid' }
+    ];
+    const r = OP.yearEndSummary(items, '2026', { 'acme co': true });
+    assert.equal(r.rows.length, 2);
+    assert.equal(r.rows[0].total, 2100);
+    assert.equal(r.rows[0].w9Received, true);
+    assert.equal(r.rows[0].needs1099, true);
+    assert.equal(r.rows[1].needs1099, false, 'Bob is under the threshold');
+    assert.equal(r.notPaidCount, 1, 'not-paid items are counted but not totalled');
+    assert.equal(r.flagged, 1);
 });
 
 test('identity check keeps only the result, never a license number', () => {

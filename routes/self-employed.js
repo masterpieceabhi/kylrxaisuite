@@ -200,4 +200,36 @@ router.put('/payments/:id', async (req, res) => {
     res.json({ success: true, payment: publicPayment({ ...item, ...patch }) });
 });
 
+
+/** Year-end totals per customer (owner only). Paid items only. The W-9 flag comes from se_w9. No tax number is stored. */
+router.get('/yearend', async (req, res) => {
+    const a = await accessFor(req.user.id);
+    if (!a.business) return res.status(404).json({ success: false, error: 'Set up your business first' });
+    if (a.role !== 'owner') return forbidden(res);
+    const year = /^\d{4}$/.test(String(req.query.year || '')) ? String(req.query.year) : String(new Date().getUTCFullYear());
+    const bid = a.business.businessId;
+    const [items, w9] = await Promise.all([
+        rawCollection('se_payments').where('businessId', '==', bid).get(),
+        rawCollection('se_w9').where('businessId', '==', bid).get()
+    ]);
+    const flags = {};
+    w9.docs.forEach((d) => { const x = d.data(); flags[x.payerKey] = x.received === true; });
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, ...OP.yearEndSummary(items.docs.map((d) => d.data()), year, flags) });
+});
+
+/** Mark that a customer's W-9 is on file (owner only). Only the yes or no is stored, never the tax number. */
+router.put('/yearend/w9', async (req, res) => {
+    const a = await accessFor(req.user.id);
+    if (!a.business) return res.status(404).json({ success: false, error: 'Set up your business first' });
+    if (a.role !== 'owner') return forbidden(res);
+    const name = String((req.body && req.body.payerName) || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+    if (name.length < 2) return res.status(400).json({ success: false, errors: ['payerName is required'] });
+    const key = name.toLowerCase();
+    const bid = a.business.businessId;
+    await rawCollection('se_w9').doc(`${bid}_${encodeURIComponent(key)}`).set({ businessId: bid, payerKey: key, payerName: name, received: req.body.received === true, updatedAt: now(), updatedBy: req.user.id });
+    await audit(bid, req.user.id, 'w9_flag', key, { received: req.body.received === true });
+    res.json({ success: true });
+});
+
 module.exports = router;

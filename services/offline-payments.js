@@ -47,4 +47,29 @@ function summarize(items, month) {
     return { month, count: mine.length, paidCount: paid.length, notPaidCount: notPaid.length, paidTotal: sum(paid), notPaidTotal: sum(notPaid) };
 }
 
-module.exports = { METHODS, STATUSES, FORBIDDEN_FIELDS, validateItem, summarize };
+
+/** Amount at which a payment to a sole proprietor must be reported on Form 1099-NEC. Set by the tax law; the lawyer and an
+ *  accountant should confirm it for each tax year before it is relied on. */
+const REPORT_THRESHOLD = 2000;
+
+/** Year-end totals per customer, PAID items only. w9 is a map of payerKey -> true/false (W-9 received). */
+function yearEndSummary(items, year, w9, threshold = REPORT_THRESHOLD) {
+    const key = (name) => String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    const byPayer = new Map();
+    let notPaidCount = 0;
+    for (const r of items || []) {
+        if (!String(r.date || '').startsWith(String(year))) continue;
+        if (r.status !== 'paid') { notPaidCount += 1; continue; }
+        const k = key(r.payerName);
+        if (!k) continue;
+        const cur = byPayer.get(k) || { payerKey: k, payerName: r.payerName, count: 0, total: 0 };
+        cur.count += 1;
+        cur.total = round2(cur.total + Number(r.amount || 0));
+        byPayer.set(k, cur);
+    }
+    const rows = [...byPayer.values()].map((p) => ({ ...p, w9Received: !!(w9 && w9[p.payerKey]), needs1099: p.total >= threshold }))
+        .sort((x, y) => y.total - x.total);
+    return { year: String(year), threshold, notPaidCount, rows, flagged: rows.filter((r) => r.needs1099).length };
+}
+
+module.exports = { METHODS, STATUSES, FORBIDDEN_FIELDS, validateItem, summarize, yearEndSummary, REPORT_THRESHOLD };

@@ -49,6 +49,8 @@ footer a{color:#fff}
       <div style="grid-column:1/-1"><button type="button" class="ghost" id="suggestBtn">Suggest my category</button></div>
       <fieldset id="suggest" style="grid-column:1/-1;border:0;padding:0;display:grid;gap:6px" hidden></fieldset>
       <label>Phone (optional)<input name="phone" type="tel"></label>
+      <label>EIN (optional)<input name="ein" placeholder="12-3456789" pattern="[0-9]{2}-[0-9]{7}"></label>
+      <p class="hint" style="grid-column:1/-1">Leave the EIN empty if you do not have one yet. You can add it later. Never enter a Social Security number here.</p>
       <label>Email (optional)<input name="email" type="email"></label>
       <div style="grid-column:1/-1;background:#fef9c3;border:1px solid #fde68a;border-radius:12px;padding:12px;color:#713f12;font-size:14px">
         <b>Important:</b> this app does not register your business name. Before you use a business name officially, check it with your state's business filing office (for example, the Secretary of State or business registration office). Until then, the name here is only for your records.
@@ -85,6 +87,14 @@ footer a{color:#fff}
     <div style="overflow:auto;margin-top:12px"><table><thead><tr><th>Date</th><th>Customer or job</th><th>Amount</th><th>Status</th><th>Note</th></tr></thead><tbody id="rows"></tbody></table></div>
   </section>
 
+  <section class="card g-confirm" id="yeCard" hidden>
+    <h2>5. Year-end summary (owner)</h2>
+    <p class="hint">Paid items per customer for the year. Only a yes or no is kept for each customer's W-9, never a tax number. Customers paid at or above the reporting amount need a Form 1099-NEC. Confirm the amount for the tax year with your tax preparer.</p>
+    <label>Year<input id="yeYear" type="number" min="2020" max="2100"></label>
+    <button type="button" id="yeLoad" class="ghost">Load</button>
+    <p id="yeSummary" class="hint"></p>
+    <table><thead><tr><th>Customer</th><th>Paid total</th><th>Items</th><th>W-9 on file</th><th>1099</th></tr></thead><tbody id="yeRows"></tbody></table>
+  </section>
   <section class="card g-team" id="teamCard" hidden>
     <h2>4. Payment handler (optional)</h2>
     <p class="hint">A handler can add items and mark them paid or not paid for you. They cannot change your business details or add other handlers. You can remove them at any time.</p>
@@ -141,6 +151,23 @@ async function loadPayments() {
   $('rows').replaceChildren(...(data.data.length ? data.data.map(rowFor) : [Object.assign(document.createElement('tr'), { innerHTML: '<td colspan="6" class="hint">No payments this month yet.</td>' })]));
 }
 
+async function loadYearEnd() {
+  const year = $('yeYear').value || String(new Date().getFullYear());
+  const d = await api('GET', `/yearend?year=${encodeURIComponent(year)}`);
+  $('yeSummary').textContent = `${d.rows.length} customers · ${d.flagged} at or over ${d.threshold} · ${d.notPaidCount} not-paid items left out`;
+  $('yeRows').replaceChildren(...d.rows.map((r) => {
+    const tr = document.createElement('tr');
+    [r.payerName, money(r.total), String(r.count)].forEach((c) => { const td = document.createElement('td'); td.textContent = c; tr.append(td); });
+    const w = document.createElement('td'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = r.w9Received; cb.setAttribute('aria-label', 'W-9 on file');
+    cb.onchange = async () => { try { await api('PUT', '/yearend/w9', { payerName: r.payerName, received: cb.checked }); flash($('ok'), 'Saved'); await loadYearEnd(); } catch (e) { cb.checked = !cb.checked; showErr(e); } };
+    w.append(cb); tr.append(w);
+    const f = document.createElement('td'); f.textContent = r.needs1099 ? (r.w9Received ? 'Needs 1099 · W-9 on file' : 'Needs 1099 · get W-9') : 'Under the amount';
+    tr.append(f);
+    return tr;
+  }));
+}
+$('yeLoad').addEventListener('click', () => loadYearEnd().catch(showErr));
+
 async function loadMe() {
   me = await api('GET', '/me');
   const hasBiz = Boolean(me.business);
@@ -152,6 +179,8 @@ async function loadMe() {
     $('bizLine').textContent = `${b.legalName} · ${b.workState} · ${b.businessType.replace(/_/g, ' ')} · ID check: ${b.idCheck.status.replace(/_/g, ' ')}`;
     $('taxLine').textContent = b.taxFormsAvailable ? 'Tax forms: on' : 'Tax forms: off until a tax number is added. Tracking still works.';
     $('teamCard').hidden = me.role !== 'owner';
+    $('yeCard').hidden = me.role !== 'owner';
+    if (me.role === 'owner') { $('yeYear').value = String(new Date().getFullYear()); await loadYearEnd(); }
     $('sub').textContent = me.role === 'owner' ? 'You are the owner of this business' : 'You are a payment handler for this business';
     $('month').value = new Date().toISOString().slice(0, 7);
     await loadPayments();
