@@ -9,6 +9,7 @@
  */
 const { admin, db, rawCollection } = require('../config/firebase');
 const billingService = require('./billing-service');
+const R = require('./billing-rules');
 
 const exists = (snap) => (typeof snap.exists === 'function' ? snap.exists() : snap.exists);
 
@@ -39,7 +40,11 @@ async function preview(orgId) {
     const { org, people, billing } = await loadState(orgId);
     const check = plan({ org, people, billing, keepIds: [] });
     if (!check.ok && check.code !== 'unknown_keep') return check;
-    return { ok: true, plan: billing ? billing.state : 'none', demoPeople: people.filter((p) => p.demoPerson).map((p) => ({ id: p.id, name: p.name, title: p.jobTitle || null, role: p.role })) };
+    const planRow = billing && billing.planId ? await billingService.planById(billing.planId) : null;
+    // Everyone who is not a demo person (the owner included) is billed no matter what the owner keeps.
+    const others = R.countBillable(people.filter((p) => !p.demoPerson), { includeContractors: Boolean(billing && billing.includeContractors) });
+    const pricing = planRow ? { planName: planRow.name, interval: billing.interval === 'annual' ? 'annual' : 'monthly', monthlyBaseCents: planRow.baseFeeCents, minimumCents: planRow.minimumCents || 0, annualPriceCents: planRow.annualPriceCents || null, includedPeople: planRow.includedEmployees || 0, perPersonCents: planRow.perEmployeeCents || 0, otherBillable: others.billable } : null;
+    return { ok: true, plan: billing ? billing.state : 'none', pricing, demoPeople: people.filter((p) => p.demoPerson).map((p) => ({ id: p.id, name: p.name, title: p.jobTitle || null, role: p.role })) };
 }
 
 async function goLive(orgId, { keepIds = [], actorId } = {}) {

@@ -54,6 +54,17 @@ button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
     <div id="msg" class="msg" role="status"></div>
   </div>
 
+  <div id="modal" hidden style="position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50">
+    <div role="dialog" aria-modal="true" aria-labelledby="modalTitle" style="background:#fff;border-radius:12px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.25)">
+      <h2 id="modalTitle">Go live now?</h2>
+      <div id="modalText" style="margin-top:8px;color:var(--ink)"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px">
+        <button id="modalCancel" class="ghost" type="button">Cancel</button>
+        <button id="modalOk" type="button">Go live</button>
+      </div>
+    </div>
+  </div>
+
   <div id="done" class="card" hidden>
     <h2 class="ok">You are live</h2>
     <p id="doneText"></p>
@@ -67,6 +78,28 @@ import { auth, onAuthStateChanged } from './firebase-config.js';
 const $ = (id) => document.getElementById(id);
 const show = (id) => { for (const k of ['notDemo', 'needPlan', 'main', 'done']) $(k).hidden = k !== id; };
 let people = [];
+let pricing = null;
+const money = (c) => '$' + (c / 100).toFixed(2);
+function estimate(n) {
+  if (!pricing) return '';
+  const extra = Math.max(0, n - pricing.includedPeople);
+  if (pricing.interval === 'annual' && pricing.annualPriceCents != null) return money(pricing.annualPriceCents + extra * pricing.perPersonCents * 12) + ' a year';
+  const monthly = Math.max(pricing.monthlyBaseCents + extra * pricing.perPersonCents, pricing.minimumCents || 0);
+  return money(monthly) + (pricing.interval === 'annual' ? ' a year' : ' a month');
+}
+function askModal(kept, off) {
+  const other = pricing ? pricing.otherBillable : 1;
+  const total = kept + other;
+  const plan = pricing ? pricing.planName : 'your plan';
+  $('modalText').innerHTML = '<p style="color:var(--ink)">Go live with <b>' + kept + '</b> kept demo people' + (other ? ' plus <b>' + other + '</b> other ' + (other === 1 ? 'person' : 'people') + ' (including the owner)' : '') + '.</p>' +
+    '<p style="color:var(--ink)">Billed people: <b>' + total + '</b>. Estimate: <b>' + estimate(total) + '</b> on ' + plan + ' (includes up to ' + (pricing ? pricing.includedPeople : 9) + ' people; each person after that adds ' + (pricing ? money(pricing.perPersonCents) : '$9.00') + ').</p>' +
+    '<p>' + off + ' ' + (off === 1 ? 'person' : 'people') + ' will be set to Inactive. You can ask an admin to reactivate them later.</p>';
+  $('modal').hidden = false;
+  return new Promise((resolve) => {
+    $('modalOk').onclick = () => { $('modal').hidden = true; resolve(true); };
+    $('modalCancel').onclick = () => { $('modal').hidden = true; resolve(false); };
+  });
+}
 
 function renderPeople() {
   const list = $('people');
@@ -117,12 +150,13 @@ onAuthStateChanged(auth, async (user) => {
   if (status === 402 || json.code === 'plan_required') { show('needPlan'); return; }
   if (!json.success) { show('main'); $('msg').className = 'msg bad'; $('msg').textContent = json.error || 'Could not load the demo.'; return; }
   people = json.demoPeople || [];
+  pricing = json.pricing || null;
   renderPeople();
   show('main');
   $('live').addEventListener('click', async () => {
     const kept = keptIds();
     const off = people.length - kept.length;
-    if (!window.confirm(`Go live with ${kept.length} people? ${off} will be set to Inactive. You can ask an admin to reactivate them later.`)) return;
+    if (!(await askModal(kept.length, off))) return;
     $('live').disabled = true;
     $('msg').textContent = 'Going live...';
     $('msg').className = 'msg';
