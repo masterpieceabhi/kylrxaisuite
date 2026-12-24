@@ -10,7 +10,7 @@ export async function prepareImage(file, width, height) {
     const url = URL.createObjectURL(file);
     const im = new Image();
     im.onload = () => { URL.revokeObjectURL(url); resolve(im); };
-    im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That picture could not be opened')); };
+    im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That picture could not be read. Save it as a JPG or PNG and try again (iPhone photos are HEIC by default: export or share them as JPG).')); };
     im.src = url;
   });
   const scale = Math.max(width / img.width, height / img.height);
