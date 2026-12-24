@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My business payments | Onn HR</title>
+<title>Offline payments | Onn HR</title>
 <style>
 :root{--ink:#1e1b4b;--muted:#5b6785;--line:#dbe4ff;--blue:#2563eb;--purple:#7c3aed;--bg:#f0f7ff}
 *{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:linear-gradient(180deg,#eaf4ff 0%,#f5f0ff 100%);min-height:100vh;display:flex;flex-direction:column}
@@ -29,7 +29,7 @@ footer a{color:#fff}
 </style>
 </head>
 <body>
-<header><div><h1>My business payments</h1><span class="hint" id="sub">Record money you receive outside the app</span></div><a href="us-home.html" style="font-weight:700;color:#3b0764">Home</a></header>
+<header><div><h1>Offline payments</h1><span class="hint" id="sub">Record money you receive outside the app</span></div><a href="us-home.html" style="font-weight:700;color:#3b0764">Home</a></header>
 <main>
   <div id="msg" role="alert"></div>
   <div id="ok" role="status"></div>
@@ -41,7 +41,8 @@ footer a{color:#fff}
       <label>Your legal name<input name="legalName" required minlength="2" maxlength="80"></label>
       <label>Business name (optional)<input name="businessName" maxlength="80"></label>
       <label>State you work in<input name="workState" required maxlength="2" placeholder="WI"></label>
-      <label>Business type<select name="businessType"><option value="sole_proprietor">Sole proprietor (no EIN yet)</option><option value="single_member_llc">Single-member LLC</option><option value="other">Other</option></select></label>
+      <label>Business type<select name="businessType"><option value="food_truck">Food truck</option><option value="auto_repair">Mechanic or auto repair</option><option value="tire_shop">Tire shop</option><option value="sublease">Sublease or rental income</option><option value="sole_proprietor">Other small business (no EIN yet)</option><option value="single_member_llc">Single-member LLC</option></select></label>
+      <p class="hint" style="grid-column:1/-1">No bank account is needed. Payments by cash, check, Zelle, Venmo or Cash App are recorded here. Your business reference is made by the app, not a tax number.</p>
       <label>What you do<input name="serviceDescription" maxlength="200" placeholder="Cleaning, repairs, delivery"></label>
       <label>Phone (optional)<input name="phone" type="tel"></label>
       <label>Email (optional)<input name="email" type="email"></label>

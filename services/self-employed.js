@@ -12,7 +12,8 @@
  */
 const crypto = require('crypto');
 
-const BUSINESS_TYPES = ['sole_proprietor', 'single_member_llc', 'other'];
+// Small businesses that often have no EIN and no bank account yet. A business type is a label, not a tax status.
+const BUSINESS_TYPES = ['food_truck', 'auto_repair', 'tire_shop', 'sublease', 'sole_proprietor', 'single_member_llc', 'other'];
 const ID_STATUSES = ['not_started', 'pending_review', 'verified', 'rejected'];
 const ID_METHODS = ['in_person_license_check', 'verification_service', 'other'];
 const HANDLER_SCOPES = ['record', 'confirm'];

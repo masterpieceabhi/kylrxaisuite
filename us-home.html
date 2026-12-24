@@ -61,7 +61,7 @@ const ES = {
   'my-profile.html': ['Mis datos', 'Teléfono, dirección, banco y contactos'], 'my-privacy.html': ['Mi privacidad', 'Pregunte sobre sus datos'],
   'leave-cases.html': ['Licencia por ausencia', 'Licencias familiares, médicas u otras largas'], 'report-injury.html': ['Reportar una lesión', 'Avise a RR. HH. de una lesión en el trabajo'],
   'self-id.html': ['Autoidentificación', 'Opcional: género, raza, veterano y discapacidad'], 'tips.html': ['Mis propinas', 'Reporte las propinas que recibió'],
-  'se-payments.html': ['Mis pagos del negocio', 'Registre pagos en efectivo, cheque y por aplicación']
+  'se-payments.html': ['Pagos sin banco', 'Efectivo, cheque, Zelle, Venmo, Cash App. No necesita banco']
 };
 const loc = (p) => (lang === 'es' && ES[p[0]]) ? [p[0], ...ES[p[0]]] : p;
 /** Paint the static words and redraw the lists in the chosen language */
@@ -99,7 +99,7 @@ async function renderMine(user) {
 }
 // Employee pages sorted by action: do it now, ask HR, see my information, learn and share
 const ACTIONS = [
-  ['do', ['punch.html', 'timesheet.html', 'my-schedule.html', 'se-payments.html']],
+  ['do', ['se-payments.html', 'punch.html', 'timesheet.html', 'my-schedule.html']],
   ['ask', ['leave.html', 'leave-cases.html', 'report-injury.html', 'tips.html', 'self-id.html']],
   ['info', ['my-pay.html', 'my-documents.html', 'my-profile.html', 'my-benefits.html', 'my-privacy.html', 'my-assets.html', 'set-password.html']],
   ['learn', ['my-policies.html', 'my-news.html', 'my-training.html', 'my-goals.html', 'my-reviews.html', 'my-surveys.html', 'my-exit-interview.html']]
@@ -152,7 +152,7 @@ const PAGES = [
   ['admin-us-security.html', 'Security and sign-in', 'Single sign-on and sign-in rules', ['security.manage']]
 ];
 const MINE = [
-  ['punch.html', 'Clock in and out', 'Start and end your day'], ['timesheet.html', 'My hours', 'Check and send your week'], ['se-payments.html', 'My business payments', 'Record cash, check and app payments'], ['my-schedule.html', 'My schedule', 'Shifts, swaps, availability'],
+  ['punch.html', 'Clock in and out', 'Start and end your day'], ['timesheet.html', 'My hours', 'Check and send your week'], ['se-payments.html', 'Offline payments', 'Cash, check, Zelle, Venmo, Cash App. No bank needed'],['my-schedule.html', 'My schedule', 'Shifts, swaps, availability'],
   ['leave.html', 'Time off', 'Ask for days off'], ['my-pay.html', 'My pay stubs', 'What you were paid'], ['my-goals.html', 'My goals', 'Goals and reviews'], ['my-surveys.html', 'Surveys', 'Short questions from the company'], ['my-assets.html', 'My equipment', 'Company items you have'], ['my-policies.html', 'Company policies', 'Read the rules and confirm you read them'], ['my-news.html', 'Company news', 'Announcements and thanks'], ['my-training.html', 'My trainings', 'Trainings to take and ones you finished'], ['set-password.html', 'Change password', 'Pick a new password'], ['my-reviews.html', 'My reviews', 'Your review and feedback for coworkers'], ['my-exit-interview.html', 'Exit interview', 'If you are leaving the company'], ['my-benefits.html', 'My benefits', 'Coverage and enrollment'],
   ['my-documents.html', 'My documents', 'Files and things to sign'], ['my-profile.html', 'My details', 'Phone, address, bank, contacts'], ['my-privacy.html', 'My privacy', 'Ask about your data'],
   ['leave-cases.html', 'Leave of absence', 'Family, medical and other longer leave'], ['report-injury.html', 'Report an injury', 'Tell HR about a work injury'], ['self-id.html', 'Self-identification', 'Optional: gender, race, veteran and disability'], ['tips.html', 'My tips', 'Report the tips you received']
