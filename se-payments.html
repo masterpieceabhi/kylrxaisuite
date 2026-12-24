@@ -204,5 +204,6 @@ onAuthStateChanged(auth, async (user) => {
   try { token = await user.getIdToken(); await loadMe(); } catch (e) { showErr(e); }
 });
 </script>
+<script src="self-i18n.js"></script>
 </body>
 </html>
