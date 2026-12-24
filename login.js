@@ -1006,7 +1006,14 @@ if (googleLoginBtn) {
                     googleLoginBtn.innerHTML = `<span>Redirecting to your workspace...</span>`;
                     googleLoginBtn.disabled = true;
                 }
-                processGoogleLoginUser(redirectResult.user);
+                // Not awaited before: an account with no Onn HR record throws here, and the error must reach the user
+                processGoogleLoginUser(redirectResult.user).catch((err) => {
+                    if (googleLoginBtn) {
+                        googleLoginBtn.disabled = false;
+                        googleLoginBtn.innerHTML = '<span>Continue with Google</span>';
+                    }
+                    handleGoogleAuthError(err);
+                });
             }
         }).catch((redirectErr) => {
             const isStoragePartitionErr = redirectErr && (
