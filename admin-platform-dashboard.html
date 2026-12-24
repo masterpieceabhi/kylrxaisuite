@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App owner dashboard | Onn HR</title>
+<style>
+:root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--blue:#2563eb;--bg:#f8fafc;--ok:#166534;--bad:#b91c1c;--warn:#92400e;--warnbg:#fef3c7}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:#fff;border-bottom:1px solid var(--line)}
+header a{color:var(--blue);text-decoration:none;font-weight:600}
+main{max-width:1100px;margin:24px auto;padding:0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+h1{font-size:18px;margin:0}h2{font-size:15px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat .n{font-size:22px;font-weight:700}.stat .l{color:var(--muted);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+.muted{color:var(--muted)}.warn{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:10px 12px;margin:8px 0}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+input,select{padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit;color:var(--ink)}
+button{padding:10px 16px;border:0;border-radius:8px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer}
+button.ghost{background:#fff;color:var(--bad);border:1px solid var(--line);padding:5px 10px;font-weight:500}
+.msg{margin-top:10px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;align-items:center;gap:12px"><img src="onnhr-logo.svg" alt="Onn HR" style="height:32px;object-fit:contain"><h1>App owner dashboard</h1></div>
+  <div><a href="index.html">Home</a></div>
+</header>
+<main>
+  <div id="denied" class="card" hidden>
+    <h2>Platform operators only</h2>
+    <p class="muted">This page is for the people who run Onn HR. Sign in with a platform operator account.</p>
+  </div>
+
+  <div id="loading" class="card"><p class="muted">Loading…</p></div>
+
+  <div id="content" hidden>
+    <div class="card">
+      <h2>Companies <span class="muted" id="asOf"></span></h2>
+      <div class="grid" id="companyStats"></div>
+    </div>
+
+    <div class="card">
+      <h2>Billing stages (live companies)</h2>
+      <div class="grid" id="stageStats"></div>
+    </div>
+
+    <div class="card">
+      <h2>People</h2>
+      <div class="grid" id="peopleStats"></div>
+    </div>
+
+    <div class="card">
+      <h2>Recurring revenue</h2>
+      <div class="grid" id="revenueStats"></div>
+      <p class="muted" style="margin-top:10px">App revenue comes from the app's own billing. Manual entries are deals or companies outside the app that you add below.</p>
+    </div>
+
+    <div class="card">
+      <h2>Needs attention</h2>
+      <div id="attention"></div>
+    </div>
+
+    <div class="card">
+      <h2>Recent companies</h2>
+      <table><thead><tr><th>Company</th><th>Stage</th><th>Created</th></tr></thead><tbody id="recent"></tbody></table>
+    </div>
+
+    <div class="card">
+      <h2>Manual entries (outside the app)</h2>
+      <form id="manualForm">
+        <label>Type
+          <select id="mKind"><option value="company">Company</option><option value="revenue">Revenue only</option></select>
+        </label>
+        <label>Name<input id="mName" maxlength="80" required></label>
+        <label>Stage
+          <select id="mStatus"><option value="active">Active</option><option value="trial">Trial</option><option value="cancelled">Cancelled</option></select>
+        </label>
+        <label>Monthly amount (USD)<input id="mMonthly" type="number" min="0" step="0.01" value="0"></label>
+        <label>Plan<input id="mPlan" maxlength="40" placeholder="Onn HR"></label>
+        <label>Country<select id="mCountry"><option value="">-</option><option value="US">US</option><option value="CA">Canada</option></select></label>
+        <label style="grid-column:span 2">Note<input id="mNote" maxlength="200"></label>
+        <div><button id="mSave" type="submit">Add entry</button></div>
+      </form>
+      <div id="mMsg" class="msg" role="status"></div>
+      <table style="margin-top:12px"><thead><tr><th>Name</th><th>Type</th><th>Stage</th><th>Monthly</th><th>Note</th><th></th></tr></thead><tbody id="manual"></tbody></table>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+import { auth, onAuthStateChanged } from './firebase-config.js';
+
+const $ = (id) => document.getElementById(id);
+const money = (c) => '$' + (Number(c || 0) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const label = { demo: 'Demo', noPlan: 'No plan', trial: 'Trial', active: 'Active', past_due: 'Payment failed', suspended: 'Read-only (suspended)', cancelled: 'Cancelled' };
+
+function stat(n, l) {
+  const d = document.createElement('div'); d.className = 'stat';
+  const a = document.createElement('div'); a.className = 'n'; a.textContent = String(n);
+  const b = document.createElement('div'); b.className = 'l'; b.textContent = l;
+  d.append(a, b); return d;
+}
+function fill(id, items) { const el = $(id); el.replaceChildren(...items.map(([n, l]) => stat(n, l))); }
+function cell(text) { const td = document.createElement('td'); td.textContent = text; return td; }
+
+async function call(method, token, path, body) {
+  const res = await fetch('/api/platform' + path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: body ? JSON.stringify(body) : undefined });
+  return { status: res.status, json: await res.json().catch(() => ({})) };
+}
+
+function render(d) {
+  $('asOf').textContent = 'as of ' + d.asOf;
+  fill('companyStats', [[d.companies.total, 'Companies in total'], [d.companies.live, 'Live (not a demo)'], [d.companies.demo, 'Demo (not yet live)'], [d.companies.newLast7, 'New in 7 days'], [d.companies.newLast30, 'New in 30 days']]);
+  fill('stageStats', [[d.stages.trial, 'On trial'], [d.stages.active, 'Active, paying'], [d.stages.past_due, 'Payment failed'], [d.stages.suspended, 'Read-only'], [d.stages.cancelled, 'Cancelled'], [d.stages.noPlan, 'Live, no plan yet']]);
+  fill('peopleStats', [[d.people.live, 'People in live companies'], [d.people.demo, 'People in demos']]);
+  fill('revenueStats', [[money(d.revenue.appMrrCents), 'App, per month'], [money(d.revenue.appArrCents), 'App, per year'], [money(d.revenue.manualMrrCents), 'Manual, per month'], [money(d.revenue.totalMrrCents), 'Total, per month'], [money(d.revenue.totalArrCents), 'Total, per year']]);
+
+  const att = $('attention'); att.replaceChildren();
+  if (!d.attention.trialsEndingSoon.length && !d.attention.atRisk) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Nothing needs attention right now.'; att.append(p); }
+  if (d.attention.atRisk) { const p = document.createElement('div'); p.className = 'warn'; p.textContent = d.attention.atRisk + ' compan' + (d.attention.atRisk === 1 ? 'y has' : 'ies have') + ' a failed payment or are read-only.'; att.append(p); }
+  for (const t of d.attention.trialsEndingSoon) { const p = document.createElement('div'); p.className = 'warn'; p.textContent = t.name + ': trial ends on ' + t.endsOn + ' (' + t.daysLeft + ' days).'; att.append(p); }
+
+  const rec = $('recent'); rec.replaceChildren();
+  for (const r of d.recent) {
+    const tr = document.createElement('tr');
+    tr.append(cell(r.name), cell(label[r.state] || r.state), cell(r.createdAt ? String(r.createdAt).slice(0, 10) : '-'));
+    rec.append(tr);
+  }
+  if (!d.recent.length) { const tr = document.createElement('tr'); tr.append(cell('No companies yet')); rec.append(tr); }
+
+  const man = $('manual'); man.replaceChildren();
+  for (const m of d.manual) {
+    const tr = document.createElement('tr');
+    const del = document.createElement('button'); del.className = 'ghost'; del.type = 'button'; del.textContent = 'Remove';
+    del.addEventListener('click', () => removeEntry(m.id, m.name));
+    tr.append(cell(m.name), cell(m.kind === 'revenue' ? 'Revenue only' : 'Company'), cell(label[m.status] || m.status), cell(money(m.monthlyCents)), cell(m.note || '-'));
+    const last = document.createElement('td'); last.append(del); tr.append(last);
+    man.append(tr);
+  }
+  if (!d.manual.length) { const tr = document.createElement('tr'); tr.append(cell('No manual entries yet')); man.append(tr); }
+}
+
+let token = null;
+async function load() {
+  const { status, json } = await call('GET', token, '/dashboard');
+  if (status === 401 || status === 403) { $('loading').hidden = true; $('denied').hidden = false; return; }
+  if (!json.success) { $('loading').textContent = json.error || 'Could not load the dashboard.'; return; }
+  $('loading').hidden = true; $('content').hidden = false; render(json);
+}
+
+$('manualForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('mSave').disabled = true; $('mMsg').textContent = ''; $('mMsg').className = 'msg';
+  const body = { kind: $('mKind').value, name: $('mName').value, status: $('mStatus').value, monthlyCents: Math.round(Number($('mMonthly').value || 0) * 100), plan: $('mPlan').value, country: $('mCountry').value, note: $('mNote').value };
+  const { status, json } = await call('POST', token, '/dashboard/manual', body);
+  $('mSave').disabled = false;
+  if (status === 201 && json.success) { $('manualForm').reset(); $('mMonthly').value = '0'; $('mMsg').className = 'msg ok'; $('mMsg').textContent = 'Saved.'; await load(); }
+  else { $('mMsg').className = 'msg bad'; $('mMsg').textContent = json.error || 'Could not save the entry.'; }
+});
+
+async function removeEntry(id, name) {
+  if (!window.confirm('Remove "' + name + '" from the dashboard? This does not change any company.')) return;
+  const { json } = await call('DELETE', token, '/dashboard/manual/' + encodeURIComponent(id));
+  if (json.success) await load(); else window.alert(json.error || 'Could not remove the entry.');
+}
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) { window.location.replace('login.html'); return; }
+  token = await user.getIdToken();
+  await load();
+});
+</script>
+</body>
+</html>

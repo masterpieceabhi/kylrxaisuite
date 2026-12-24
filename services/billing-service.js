@@ -147,6 +147,7 @@ async function subscribe(orgId, org, { planId, interval = 'monthly', includeCont
         creditCents: (existing && existing.creditCents) || 0, subscribedAt: nowIso(), subscribedBy: by || null, cancelledAt: null, firstFailedAt: null, graceEndsAt: null, dunningAttempts: 0
     };
     await saveAccount(orgId, acct);
+    await notifySubscribed(orgId, plan, interval, acct, trialEndsAt || today);
     await logEvent(orgId, 'subscribed', { planId, interval, state });
     // No trial and no payment method yet: bill immediately later via the cycle; the page asks for a payment method.
     return getAccount(orgId);
@@ -245,6 +246,26 @@ async function createInvoice(orgId, account, { kind = 'cycle', period, headcount
 }
 
 /** Attempts payment for an open invoice and moves the account state accordingly */
+/** Subscription started: plan, the first invoice date and amount. Never throws. */
+async function notifySubscribed(orgId, plan, interval, acct, firstChargeDate) {
+    try {
+        const count = await headcountFor(orgId, acct.includeContractors);
+        const cycle = R.priceCycle(plan, count.billable, interval);
+        const { org, people } = await mailContext(orgId);
+        const to = BE.recipientFor(org, people);
+        await BE.deliver(org, BE.subscribedMail({ to, org, plan, interval, firstChargeDate, amountCents: cycle.totalCents, isTrial: acct.state === 'trial', people: count.billable }));
+    } catch (e) { require('../utils/logger').warn('[BillingEmail] subscribed notice failed: ' + String(e.message).slice(0, 160)); }
+}
+
+/** The invoice itself, sent when an invoice is issued. Never throws. */
+async function notifyInvoice(orgId, inv, account, chargeDate) {
+    try {
+        const { org, people } = await mailContext(orgId);
+        const to = BE.recipientFor(org, people);
+        await BE.deliver(org, BE.invoiceMail({ to, org, invoice: inv, pm: account && account.paymentMethod, chargeDate }));
+    } catch (e) { require('../utils/logger').warn('[BillingEmail] invoice notice failed: ' + String(e.message).slice(0, 160)); }
+}
+
 /** Company and people for billing mail. Read-only. */
 async function mailContext(orgId) {
     const o = await rawCollection('organizations').doc(orgId).get();
@@ -424,6 +445,7 @@ async function runCycle(todayIso = todayUtc(), { dryRun = false } = {}) {
             await saveAccount(orgId, { interval, pendingInterval: null, currentPeriodStart: period.start, currentPeriodEnd: period.end, state: wasTrial ? 'active' : a.state });
             if (wasTrial) a = { ...a, ...(await getAccount(orgId)) };
             const inv = await createInvoice(orgId, await getAccount(orgId), { period, headcount: count, plan, interval, taxRatePct });
+            await notifyInvoice(orgId, inv, await getAccount(orgId), todayIso);
             if (inv.status !== 'paid') await chargeInvoice(orgId, inv.id, dunning, todayIso);
         } catch (e) { logger.error(`Billing cycle failed for ${orgId}: ${e.message}`); out.errors.push({ orgId, error: e.message }); }
     }

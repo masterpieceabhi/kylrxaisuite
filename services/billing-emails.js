@@ -86,4 +86,28 @@ function suspendedMail({ to, org, invoice }) {
     return { to, subject: 'Onn HR: your account is read-only', text: 'Hello,\n\n' + lines.join('\n\n') + '\n\nOnn HR\n' + who(org) };
 }
 
-module.exports = { setSenderForTests, recipientFor, deliver, daysBetween, upcomingMail, receiptMail, failedMail, reminderMail, suspendedMail };
+
+function subscribedMail({ to, org, plan, interval, firstChargeDate, amountCents, isTrial, people }) {
+    const cadence = interval === 'annual' ? 'yearly' : 'monthly';
+    const lines = [
+        'Thank you for choosing ' + plan.name + ' (' + cadence + ') for ' + who(org) + '.',
+        isTrial
+            ? 'Your free trial runs until ' + firstChargeDate + '. Your first invoice of ' + money(amountCents) + ' (before any tax) is issued that day and charged to your card on file.'
+            : 'Your first invoice of ' + money(amountCents) + ' (before any tax) is issued now and charged to your card on file.',
+        'The base price includes up to ' + plan.includedEmployees + ' people (' + people + ' billed now). Each person after that adds ' + money(plan.perEmployeeCents) + ' a month.',
+        'You will get an email before each charge, and an invoice and receipt for each payment.'
+    ];
+    return { to, subject: 'Onn HR: your subscription to ' + plan.name + ' has started', text: 'Hello,\n\n' + lines.join('\n\n') + '\n\nOnn HR\n' + who(org) };
+}
+
+function invoiceMail({ to, org, invoice, pm, chargeDate }) {
+    const p = invoice.period || {};
+    const lines = [
+        'Invoice ' + invoice.number + ' for ' + money(invoice.totalCents) + ' (' + invoice.planName + ', ' + (invoice.interval === 'annual' ? 'yearly' : 'monthly') + ').',
+        'Period: ' + p.start + ' to ' + p.end + '. Billed people: ' + (invoice.headcount && invoice.headcount.billable != null ? invoice.headcount.billable : 'n/a') + '.',
+        (invoice.totalCents > 0 ? 'We will charge ' + cardLine(pm) + (chargeDate ? ' on ' + chargeDate : ' now') + '.' : 'No charge is due for this period.')
+    ];
+    return { to, subject: 'Onn HR: invoice ' + invoice.number + ' for ' + money(invoice.totalCents), text: 'Hello,\n\n' + lines.join('\n\n') + '\n\nOnn HR\n' + who(org) };
+}
+
+module.exports = { setSenderForTests, recipientFor, deliver, daysBetween, upcomingMail, receiptMail, failedMail, reminderMail, suspendedMail, subscribedMail, invoiceMail };
