@@ -127,6 +127,11 @@ async function subscribe(orgId, org, { planId, interval = 'monthly', includeCont
         const cycle = R.priceCycle(plan, count.billable, interval);
         const quote = { orgId, planId, planName: plan.name, interval, includeContractors: Boolean(includeContractors), billable: count.billable, invoicePreview: cycle, providerCustomerId: customerId, createdAt: nowIso(), createdBy: by || null, stoppedBeforeCharge: true };
         await testQuotes().doc(orgId).set(quote);
+        // Start the trial record too (no provider subscription, no charge), so the company can use the app,
+        // see Activate now and go live exactly as it will once billing is on.
+        const today = todayUtc();
+        const trialEndsAt = plan.trialDays > 0 && !(existing && existing.trialUsed) ? R.trialEnd(today, plan.trialDays) : today;
+        await saveAccount(orgId, { planId, interval, state: 'trial', trialEndsAt, trialUsed: true, includeContractors: Boolean(includeContractors), providerSubscriptionId: null, stoppedBeforeCharge: true, anchorDate: trialEndsAt, currentPeriodStart: today, currentPeriodEnd: trialEndsAt, creditCents: (existing && existing.creditCents) || 0, subscribedAt: nowIso(), subscribedBy: by || null, cancelledAt: null, firstFailedAt: null, graceEndsAt: null, dunningAttempts: 0 });
         await logEvent(orgId, 'test_quote_stopped', { planId, interval, totalCents: cycle.totalCents });
         return { stopped: true, quote };
     }
