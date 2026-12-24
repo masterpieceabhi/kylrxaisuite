@@ -85,7 +85,7 @@ footer a{color:#fff}
 
   <section class="card g-team" id="teamCard" hidden>
     <h2>4. Payment handler (optional)</h2>
-    <p class="hint">A handler can add items and mark them paid payments for you. They cannot change your business details or add other handlers. You can remove them at any time.</p>
+    <p class="hint">A handler can add items and mark them paid or not paid for you. They cannot change your business details or add other handlers. You can remove them at any time.</p>
     <form id="handlerForm">
       <label>Their sign-in email<input name="email" type="email" required></label>
       <button type="submit">Add handler</button>
@@ -187,7 +187,7 @@ $('setupForm').addEventListener('submit', async (ev) => {
 $('payForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const body = Object.fromEntries(new FormData(ev.target)); body.amount = Number(body.amount); body.status = body.alreadyPaid === 'yes' ? 'paid' : 'not_paid'; delete body.alreadyPaid; if (!body.method) delete body.method;
-  try { await api('POST', '/payments', body); ev.target.reset(); flash($('ok'), 'Payment saved. Confirm it when you have proof.'); await loadPayments(); } catch (e) { showErr(e); }
+  try { await api('POST', '/payments', body); ev.target.reset(); flash($('ok'), 'Saved.'); await loadPayments(); } catch (e) { showErr(e); }
 });
 $('handlerForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
