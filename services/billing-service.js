@@ -421,7 +421,7 @@ async function summary(orgId) {
     const { plans } = await loadPlans();
     const tq = await testQuotes().doc(orgId).get();
     const testQuote = exists(tq) ? tq.data() : null;
-    if (!a) return { subscribed: false, plans, state: 'none', readOnly: false, stopBeforeCharge: stopBeforeCharge(), testQuote };
+    if (!a) return { subscribed: false, plans, state: 'none', readOnly: false, stopBeforeCharge: stopBeforeCharge(), testQuote, provider: getProvider().name };
     const plan = await planById(a.planId);
     const count = await headcountFor(orgId, a.includeContractors);
     const interval = a.pendingInterval || a.interval;
@@ -430,7 +430,7 @@ async function summary(orgId) {
         currentPeriodStart: a.currentPeriodStart, currentPeriodEnd: a.currentPeriodEnd, graceEndsAt: a.graceEndsAt || null, creditCents: a.creditCents || 0,
         paymentMethod: a.paymentMethod || null, includeContractors: Boolean(a.includeContractors),
         usage: { ...count, estimateNextCents: plan ? R.priceCycle(plan, count.billable, interval).totalCents : null },
-        plans, provider: getProvider().name
+        plans, provider: getProvider().name, stopBeforeCharge: stopBeforeCharge(), testQuote
     };
 }
 

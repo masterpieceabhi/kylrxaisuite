@@ -165,10 +165,10 @@ async function loadRoles() {
 // -------------------------------------------------------------------- billing
 function planPrice(p, interval) { const base = `${cents(p.baseFeeCents)} a month plus ${cents(p.perEmployeeCents)} for each person`; return interval === 'annual' ? `${base}, ${p.annualDiscountPct}% off when paid yearly` : base; }
 async function loadBilling() {
-  billing = (await req('GET', '/billing')).billing; const b = billing; const practice = !b.provider || b.provider === 'mock';
+  billing = (await req('GET', '/billing')).billing; const b = billing; const practice = b.provider === 'mock'; const live = b.provider === 'stripe';
   const liveSite = location.hostname === 'app.onnhr.com';
-  $('bMode').hidden = !practice; $('bTestRow').hidden = !practice || liveSite; $('bLive').hidden = practice || !b.subscribed;
-  if (liveSite && practice) { $('bMode').textContent = 'No card provider is connected yet. No real card is charged, and no test cards are offered here.'; }
+  $('bMode').hidden = !(practice || live); $('bTestRow').hidden = !practice || liveSite; $('bLive').hidden = practice || !b.subscribed;
+  if (live) { $('bMode').textContent = 'Billing is live (Stripe). Cards are saved to the live account.' + (b.stopBeforeCharge ? ' Test stop is on: choosing a plan or activating only saves a quote. Nothing is charged.' : ''); }
   const ST = { trial: ['free trial', 'blueTag'], active: ['active', 'good'], past_due: ['payment failed', 'badTag'], suspended: ['suspended: read-only', 'badTag'], cancelled: ['cancelled', 'grey'], none: ['no plan yet', 'grey'] };
   const [st, cls] = ST[b.state] || [b.state, 'grey'];
   $('bNow').innerHTML = b.subscribed ? `<p><b>${esc(b.plan ? b.plan.name : '')}</b> <span class="tag ${cls}">${esc(st)}</span> ${b.readOnly ? '<span class="tag badTag">the account is read-only</span>' : ''}</p><p>${b.trialEndsAt && b.state === 'trial' ? `Free trial until ${esc(when(b.trialEndsAt, false))}. ` : ''}Paid ${b.interval === 'annual' ? 'yearly' : 'monthly'}. Current period: ${esc(when(b.currentPeriodStart, false))} to ${esc(when(b.currentPeriodEnd, false))}.${b.graceEndsAt ? ` Pay by ${esc(when(b.graceEndsAt, false))} to keep full access.` : ''}</p><p>${esc(b.usage.billable ?? '')} people billed${b.usage.estimateNextCents !== null ? `. Next bill is about <b>${cents(b.usage.estimateNextCents)}</b> before tax` : ''}.${b.creditCents ? ` Credit on account: ${cents(b.creditCents)}.` : ''}</p>` : (b.testQuote ? '<p class="hint">Plan chosen: ' + esc(b.testQuote.planName) + ' (' + (b.testQuote.interval === 'annual' ? 'yearly' : 'monthly') + '). Nothing has started yet. The plan starts when billing is turned on.</p>' : '<p class="hint">You have not chosen a plan yet. Pick one below to start the free trial.</p>');
