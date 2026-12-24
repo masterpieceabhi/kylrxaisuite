@@ -30,6 +30,10 @@ router.get('/billing/plans', ...guard, async (req, res) => {
 router.post('/billing/subscribe', ...guard, async (req, res) => {
     try {
         const a = await S.subscribe(req.orgId, req.org, { planId: req.body.planId, interval: req.body.interval, includeContractors: req.body.includeContractors === true, by: req.user.id });
+        if (a && a.stopped) {
+            audit(req.orgId, req, 'billing_test_quote', req.orgId, { planId: a.quote.planId, interval: a.quote.interval });
+            return res.status(200).json({ success: true, stoppedBeforeCharge: true, quote: a.quote, billing: await S.summary(req.orgId) });
+        }
         audit(req.orgId, req, 'billing_subscribed', req.orgId, { planId: a.planId, interval: a.interval, state: a.state });
         res.status(201).json({ success: true, billing: await S.summary(req.orgId) });
     } catch (e) { fail(res, e); }

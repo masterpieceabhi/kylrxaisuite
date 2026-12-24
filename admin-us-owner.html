@@ -81,6 +81,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px
       <div class="row" style="margin-top:0"><label>Pay<select id="bInterval"><option value="monthly">Every month</option><option value="annual">Once a year (discount)</option></select></label></div>
       <div class="plans" id="bPlans" style="margin-top:12px"></div>
       <div id="goLiveBox" class="warn" hidden style="margin-top:14px">This company is a demo. <a href="admin-demo-go-live.html" style="font-weight:600">Go live</a> to keep the people you want and start using it for real.</div>
+      <div id="bQuote" class="warn" hidden style="margin-top:12px"></div>
       <p class="hint" id="bNote"></p>
     </section>
     <section class="card" id="bPayCard" hidden>
@@ -172,7 +173,9 @@ async function loadBilling() {
   if (b.subscribed) $('bInterval').value = b.interval;
   const interval = $('bInterval').value;
   $('bPlans').innerHTML = b.plans.filter((p) => p.active).map((p) => { const cur = b.subscribed && b.plan && b.plan.id === p.id; return `<div class="plan ${cur ? 'cur' : ''}"><b>${esc(p.name)}</b><b class="p">${cents(p.baseFeeCents)}<span class="hint"> a month</span></b><span class="hint">${esc(planPrice(p, interval))}. ${esc(p.trialDays)}-day free trial.</span><div class="row">${cur && b.interval === interval ? '<span class="tag good">your plan</span>' : `<button data-plan="${esc(p.id)}">${b.subscribed && b.state !== 'cancelled' ? (cur ? 'Switch how I pay' : 'Change to this plan') : 'Start free trial'}</button>`}</div></div>`; }).join('');
-  $('bPayCard').hidden = !b.subscribed; $('bCancelCard').hidden = !b.subscribed || b.state === 'cancelled';
+  $('bPayCard').hidden = !(b.subscribed || b.testQuote); $('bCancelCard').hidden = !b.subscribed || b.state === 'cancelled';
+  $('bQuote').hidden = !b.testQuote;
+  if (b.testQuote) { const q = b.testQuote; const iv = q.invoicePreview || {}; $('bQuote').textContent = `Stopped before payment. Nothing was charged. Plan: ${q.planName} (${q.interval === 'annual' ? 'yearly' : 'monthly'}), ${q.billable} people billed, estimated total ${cents(iv.totalCents)}.${q.paymentMethod ? ` Card saved: ${q.paymentMethod.brand || 'card'} ending ${q.paymentMethod.last4 || ''}.` : ''}`; }
   if (b.subscribed) { $('bCard').innerHTML = b.paymentMethod ? `<b>${esc(words(b.paymentMethod.brand || 'card'))}</b> ending ${esc(b.paymentMethod.last4 || '')}${b.paymentMethod.expMonth ? `, expires ${esc(b.paymentMethod.expMonth)}/${esc(b.paymentMethod.expYear)}` : ''}` : '<span class="tag warnTag">No payment method yet</span> Add one before the trial ends.'; $('bContractors').checked = b.includeContractors; }
   const inv = (await req('GET', '/billing/invoices')).data;
   const IS = { paid: 'good', open: 'warnTag', failed: 'badTag', void: 'grey', draft: 'grey' };
@@ -236,7 +239,7 @@ document.addEventListener('click', async (e) => {
       const r = await req('PUT', `/roles/users/${t.dataset.setrole}`, { role: to }); say(`${t.dataset.name} is now ${label}. ${r.note || ''}`); await loadRoles();
     } else if ((t = el('plan'))) {
       const interval = $('bInterval').value; const p = billing.plans.find((x) => x.id === t.dataset.plan);
-      if (billing.subscribed && billing.state !== 'cancelled') { if (!window.confirm(`Change to ${p.name}, paid ${interval === 'annual' ? 'yearly' : 'monthly'}? Any difference for the rest of this period is charged or credited.`)) return; const r = await req('PUT', '/billing/plan', { planId: p.id, interval }); say(`Plan changed to ${p.name}.${r.result && r.result.proration ? ` Adjustment: ${cents(r.result.proration.netCents)}.` : ''}`); } else { await req('POST', '/billing/subscribe', { planId: p.id, interval }); say(`${p.name} started with a ${p.trialDays}-day free trial.`); }
+      if (billing.subscribed && billing.state !== 'cancelled') { if (!window.confirm(`Change to ${p.name}, paid ${interval === 'annual' ? 'yearly' : 'monthly'}? Any difference for the rest of this period is charged or credited.`)) return; const r = await req('PUT', '/billing/plan', { planId: p.id, interval }); say(`Plan changed to ${p.name}.${r.result && r.result.proration ? ` Adjustment: ${cents(r.result.proration.netCents)}.` : ''}`); } else { const r = await req('POST', '/billing/subscribe', { planId: p.id, interval }); if (r.stoppedBeforeCharge) { say(`Stopped before payment. Nothing was charged. Estimated total ${cents(r.quote.invoicePreview.totalCents)}.`); } else { say(`${p.name} started with a ${p.trialDays}-day free trial.`); } }
       await loadBilling();
     } else if ((t = el('pm'))) { const r = await req('POST', '/billing/payment-method', { token: t.dataset.pm }); say(`Payment method saved: ${words(r.paymentMethod.brand || 'card')} ending ${r.paymentMethod.last4 || ''}.`); await loadBilling(); } else if ((t = el('invdl'))) await saveFile(await req('GET', `/billing/invoices/${t.dataset.invdl}/download`, null, true), `${t.dataset.num}.html`);
     else if ((t = el('invpay'))) { try { await req('POST', `/billing/invoices/${t.dataset.invpay}/pay`, {}); say('Paid. Thank you.'); } catch (err) { if (err.status !== 402) throw err; say(err.message, false); } await loadBilling(); }

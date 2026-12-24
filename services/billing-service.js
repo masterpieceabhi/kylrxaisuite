@@ -98,12 +98,38 @@ async function ensureCustomer(orgId, org) {
     return { ...(a || {}), providerCustomerId: c.id };
 }
 
+/* Test stop. With BILLING_STOP_BEFORE_CHARGE=1 on the server, choosing a plan works out the plan and the invoice that
+   would be made, saves that as a quote, and stops. No subscription is created and nothing is charged. The card page
+   still works, so the card can be saved (Stripe saves a card without charging it). */
+const testQuotes = () => rawCollection('billing_test_quotes');
+const stopBeforeCharge = () => process.env.BILLING_STOP_BEFORE_CHARGE === '1';
+
+async function customerIdOf(orgId) {
+    const a = await getAccount(orgId);
+    if (a && a.providerCustomerId) return a.providerCustomerId;
+    const q = await testQuotes().doc(orgId).get();
+    return exists(q) && q.data().providerCustomerId ? q.data().providerCustomerId : null;
+}
+
 async function subscribe(orgId, org, { planId, interval = 'monthly', includeContractors = false, by }) {
     const plan = await planById(planId);
     if (!plan || plan.active === false) throw Object.assign(new Error('Unknown or inactive plan'), { statusCode: 400 });
     if (!R.INTERVALS.includes(interval)) throw Object.assign(new Error('interval must be monthly or annual'), { statusCode: 400 });
     const existing = await getAccount(orgId);
     if (existing && existing.state !== 'cancelled') throw Object.assign(new Error('This company already has a subscription. Use change plan.'), { statusCode: 409 });
+    if (stopBeforeCharge()) {
+        let customerId = await customerIdOf(orgId);
+        if (!customerId) {
+            const c = await getProvider().createCustomer({ orgId, name: org.name || org.companyName || orgId, email: org.billingEmail || org.email || null });
+            customerId = c.id;
+        }
+        const count = await headcountFor(orgId, includeContractors);
+        const cycle = R.priceCycle(plan, count.billable, interval);
+        const quote = { orgId, planId, planName: plan.name, interval, includeContractors: Boolean(includeContractors), billable: count.billable, invoicePreview: cycle, providerCustomerId: customerId, createdAt: nowIso(), createdBy: by || null, stoppedBeforeCharge: true };
+        await testQuotes().doc(orgId).set(quote);
+        await logEvent(orgId, 'test_quote_stopped', { planId, interval, totalCents: cycle.totalCents });
+        return { stopped: true, quote };
+    }
     const base = await ensureCustomer(orgId, org);
     const sub = await getProvider().createSubscription({ customerId: base.providerCustomerId, planId, interval });
     const today = todayUtc();
@@ -135,18 +161,27 @@ async function setPaymentMethod(orgId, token) {
  * { url: null } in practice mode, where the page offers test cards instead.
  */
 async function startCardSession(orgId, { successUrl, cancelUrl }) {
-    const a = await getAccount(orgId);
-    if (!a || !a.providerCustomerId) throw Object.assign(new Error('Choose a plan first'), { statusCode: 409 });
-    const s = await getProvider().createCardSession({ customerId: a.providerCustomerId, orgId, successUrl, cancelUrl });
+    const customerId = await customerIdOf(orgId);
+    if (!customerId) throw Object.assign(new Error('Choose a plan first'), { statusCode: 409 });
+    const s = await getProvider().createCardSession({ customerId, orgId, successUrl, cancelUrl });
     if (s.id) await logEvent(orgId, 'card_page_opened', { sessionId: s.id });
     return { url: s.url || null };
 }
 
 /** After the hosted card page: saves the card it collected as this company's card. */
 async function finishCardSession(orgId, sessionId) {
-    const a = await getAccount(orgId);
-    if (!a || !a.providerCustomerId) throw Object.assign(new Error('Choose a plan first'), { statusCode: 409 });
-    const r = await getProvider().finishCardSession({ sessionId, customerId: a.providerCustomerId, orgId });
+    const customerId = await customerIdOf(orgId);
+    if (!customerId) throw Object.assign(new Error('Choose a plan first'), { statusCode: 409 });
+    const r = await getProvider().finishCardSession({ sessionId, customerId, orgId });
+    if (stopBeforeCharge()) {
+        // Test stop: the card is attached to the customer (no charge) and its details kept on the quote only
+        let pm;
+        try { pm = await getProvider().attachPaymentMethod(customerId, r.paymentMethodId); } catch (e) { throw Object.assign(new Error(e.message), { statusCode: 400 }); }
+        const card = { brand: pm.brand || null, last4: pm.last4 || null };
+        await testQuotes().doc(orgId).set({ paymentMethod: card, providerPaymentMethodId: pm.id || null, cardSavedAt: nowIso() }, { merge: true });
+        await logEvent(orgId, 'test_card_saved', card);
+        return card;
+    }
     return setPaymentMethod(orgId, r.paymentMethodId);
 }
 
@@ -357,7 +392,9 @@ async function handleWebhookEvent(evt) {
 async function summary(orgId) {
     const a = await getAccount(orgId);
     const { plans } = await loadPlans();
-    if (!a) return { subscribed: false, plans, state: 'none', readOnly: false };
+    const tq = await testQuotes().doc(orgId).get();
+    const testQuote = exists(tq) ? tq.data() : null;
+    if (!a) return { subscribed: false, plans, state: 'none', readOnly: false, stopBeforeCharge: stopBeforeCharge(), testQuote };
     const plan = await planById(a.planId);
     const count = await headcountFor(orgId, a.includeContractors);
     const interval = a.pendingInterval || a.interval;
@@ -416,7 +453,7 @@ async function platformSummary() {
 }
 
 module.exports = {
-    startCardSession, finishCardSession,
+    startCardSession, finishCardSession, stopBeforeCharge, testQuotes,
     loadPlans, savePlans, getAccount, saveAccount, getBillingState, readOnlyGuard, headcountFor, subscribe, setPaymentMethod, changePlan, cancel,
     createInvoice, chargeInvoice, runCycle, handleWebhookEvent, summary, renderInvoiceHtml, platformSummary, planById, logEvent, invoices, events, accounts
 };
