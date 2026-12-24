@@ -4,7 +4,7 @@
  * Returns a data URL under the server's 400 KB limit, or throws an Error with a plain message.
  */
 export async function prepareImage(file, width, height) {
-  if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Choose a JPEG, PNG or WebP picture');
+  if (!file) throw new Error('Choose a picture first');
   if (file.size > 15 * 1024 * 1024) throw new Error('That picture is too large. Choose one under 15 MB.');
   const img = await new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
