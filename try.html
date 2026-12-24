@@ -31,6 +31,24 @@
       <input id="email" type="email" autocomplete="email" required>
       <label for="company">Company name</label>
       <input id="company" autocomplete="organization" required>
+      <label for="businessType">What kind of business?</label>
+      <select id="businessType">
+        <option value="retail">Retail or café</option>
+        <option value="restaurant">Restaurant or bar</option>
+        <option value="trades">Trades or home services</option>
+        <option value="warehouse">Warehouse or delivery</option>
+        <option value="office">Office or professional</option>
+        <option value="care">Care or health</option>
+        <option value="other">Other</option>
+      </select>
+      <label for="headcountBand">How many people work for you?</label>
+      <select id="headcountBand">
+        <option value="1-5">1 to 5</option>
+        <option value="6-20" selected>6 to 20</option>
+        <option value="21-50">21 to 50</option>
+        <option value="51-100">51 to 100</option>
+        <option value="over-100">Over 100</option>
+      </select>
       <label for="country">Country</label>
       <select id="country">
         <option value="US">United States</option>
@@ -76,7 +94,9 @@
       name: document.getElementById('name').value,
       email: document.getElementById('email').value,
       company: document.getElementById('company').value,
-      country: document.getElementById('country').value
+      country: document.getElementById('country').value,
+      businessType: document.getElementById('businessType').value,
+      headcountBand: document.getElementById('headcountBand').value
     };
     if (!body.name.trim() || !body.email.trim() || !body.company.trim()) { show('Fill in your name, work email and company name.', false); return; }
     go.disabled = true;
