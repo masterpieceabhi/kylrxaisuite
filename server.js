@@ -310,6 +310,7 @@ app.use("/api/us", require("./routes/us-vault"));
 app.use("/api/us", require("./routes/us-compliance"));
 app.use("/api/us", require("./routes/us-billing"));
 app.use("/api/us", require("./routes/us-demo"));
+app.use("/api/profile", require("./routes/profile-images"));
 app.use("/api/us", require("./routes/us-company-data"));
 app.use("/api/us", require("./routes/us-privacy"));
 app.use("/api/us", require("./routes/us-audit"));

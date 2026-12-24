@@ -36,6 +36,19 @@ ul.tree li{padding:5px 0 0 8px}.node{display:inline-block;padding:6px 10px;borde
 <header><div style="display:flex;align-items:center;gap:12px"><img src="onnhr-logo.svg" alt="Onn HR" style="height:32px;object-fit:contain"><h1>Company structure</h1></div><div><a href="admin-us-payroll.html">Payroll</a> &nbsp;|&nbsp; <a href="admin-us-time.html">Time</a> &nbsp;|&nbsp; <a href="us-home.html">Home</a></div></header>
 <main>
   <div id="msg" role="status"></div>
+  <section class="card" id="brandCard">
+    <h2>Company banner and logo</h2>
+    <p class="hint">Shown to your people in the app. Only the owner can change these. Nobody's own photo is changed here.</p>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <img id="orgLogo" alt="Company logo" style="width:96px;height:96px;object-fit:contain;background:#e2e8f0;border-radius:10px">
+      <div><input type="file" id="orgLogoFile" accept="image/jpeg,image/png,image/webp"><div style="margin-top:8px"><button class="soft" type="button" id="orgLogoSave">Save logo</button></div></div>
+    </div>
+    <div style="margin-top:16px">
+      <img id="orgBanner" alt="Company banner" style="width:100%;height:120px;object-fit:cover;border-radius:10px;background:#e2e8f0">
+      <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input type="file" id="orgBannerFile" accept="image/jpeg,image/png,image/webp"><button class="soft" type="button" id="orgBannerSave">Save banner</button></div>
+    </div>
+    <div id="brandMsg" class="hint" role="status"></div>
+  </section>
   <div class="tabs">
     <button data-tab="locations" class="on">Locations</button>
     <button data-tab="departments">Departments</button>
@@ -157,6 +170,7 @@ ul.tree li{padding:5px 0 0 8px}.node{display:inline-block;padding:6px 10px;borde
 
 <script type="module">
 import { auth, onAuthStateChanged } from './firebase-config.js';
+import { prepareImage } from './picture-tools.js';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const say = (t, ok = true) => { const m = $('msg'); m.textContent = t; m.className = ok ? 'ok' : 'err'; window.scrollTo({ top: 0, behavior: 'smooth' }); };
@@ -382,8 +396,34 @@ document.addEventListener('click', async (e) => {
   } catch (err) { say(err.message, false); }
 });
 
+// Company branding: the owner changes it; everyone in the company sees it.
+async function brandCall(method, path, body) {
+  const token = await auth.currentUser.getIdToken();
+  const res = await fetch('/api/profile' + path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: body ? JSON.stringify(body) : undefined });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || 'Could not save');
+  return json;
+}
+function brandSay(text, ok) { const m = $('brandMsg'); m.textContent = text; m.style.color = ok ? '#166534' : '#b91c1c'; }
+function wireBrand(fileId, saveId, imgId, w, h, kind) {
+  $(saveId).addEventListener('click', async () => {
+    const file = $(fileId).files[0];
+    if (!file) { brandSay('Choose a picture first.', false); return; }
+    try {
+      brandSay('Saving...', true);
+      const dataUrl = await prepareImage(file, w, h);
+      await brandCall('PUT', '/company/' + kind, { dataUrl });
+      $(imgId).src = dataUrl;
+      $(fileId).value = '';
+      brandSay('Saved.', true);
+    } catch (e) { brandSay(e.message, false); }
+  });
+}
+wireBrand('orgLogoFile', 'orgLogoSave', 'orgLogo', 256, 256, 'logo');
+wireBrand('orgBannerFile', 'orgBannerSave', 'orgBanner', 1200, 400, 'banner');
 onAuthStateChanged(auth, async (user) => {
   if (!user) { window.location.replace('login.html'); return; }
+  brandCall('GET', '/company').then((p) => { if (p.logo) $('orgLogo').src = p.logo; if (p.banner) $('orgBanner').src = p.banner; }).catch(() => {});
   $('tzPick').innerHTML = TIME_ZONES.map(([v, l]) => `<option value="${v}"${v === 'America/Chicago' ? ' selected' : ''}>${l} (${v})</option>`).join('');
   $('holYear').value = new Date().getFullYear(); showFreqFields();
   // Each part loads on its own so one missing permission does not blank the page
