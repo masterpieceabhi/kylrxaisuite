@@ -29,6 +29,7 @@ a.back{display:block;text-align:center;color:var(--blue);font-weight:700;padding
 form[hidden]{display:none}
 </style>
   <link rel="stylesheet" href="phone-tables.css">
+  <link rel="stylesheet" href="app-shell.css">
 </head>
 <body>
 <header><h1 data-t="title"></h1><div class="lang"><button data-l="en">English</button> <button data-l="es">Español</button></div></header>
@@ -149,6 +150,24 @@ form[hidden]{display:none}
   </section>
   <a class="back" href="punch.html" data-t="back"></a>
 </main>
+<script>
+// Each card becomes a group that opens and closes. The first two open; the rest stay closed to save scrolling.
+(function () {
+  document.querySelectorAll("main > section.card").forEach(function (sec, i) {
+    var h = sec.querySelector(":scope > h2");
+    if (!h) return;
+    var d = document.createElement("details");
+    d.className = "grp";
+    d.open = i < 2;
+    var sum = document.createElement("summary");
+    sum.appendChild(h);
+    var body = document.createElement("div");
+    body.className = "grp-body";
+    while (sec.firstChild) body.appendChild(sec.firstChild);
+    d.appendChild(sum); d.appendChild(body); sec.appendChild(d);
+  });
+})();
+</script>
 <script type="module">
 import { auth, onAuthStateChanged } from './firebase-config.js';
 import { prepareImage } from './picture-tools.js';

@@ -1,0 +1,23 @@
+/* App shell: one look for every employee and admin page.
+   One container width, compact type, cards that open and close, and two columns on wide screens. */
+:root{--shell-max:1040px}
+body{font-size:16px;line-height:1.45}
+h1{font-size:20px}
+h2{font-size:17px}
+header{padding:12px 20px}
+main{max-width:var(--shell-max);margin:0 auto;padding:16px 20px 32px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;align-items:start}
+main > section.card{padding:0;overflow:hidden}
+main > section.card > details.grp{width:100%}
+main > section.card > details.grp > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;padding:14px 16px;user-select:none;min-height:48px}
+main > section.card > details.grp > summary::-webkit-details-marker{display:none}
+main > section.card > details.grp > summary h2{flex:1;margin:0}
+main > section.card > details.grp > summary::after{content:"";width:9px;height:9px;border-right:2px solid #64748b;border-bottom:2px solid #64748b;transform:rotate(45deg);transition:transform .2s;margin-right:4px;flex:none}
+main > section.card > details.grp[open] > summary::after{transform:rotate(-135deg)}
+main > section.card > details.grp > .grp-body{padding:0 16px 16px}
+main > section.card > details.grp > summary:focus-visible{outline:3px solid #93c5fd;outline-offset:-3px}
+#todoCard,#delCard{grid-column:1 / -1}
+@media (max-width:640px){
+  header{padding:10px 12px}
+  main{padding:12px;gap:10px}
+  button,a.back,.lang button{min-height:44px}
+}
