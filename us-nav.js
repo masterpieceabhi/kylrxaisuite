@@ -111,6 +111,12 @@ function build() {
     paintQuick(cachedPerms());
 
     if (!document.body.hasAttribute('data-no-onn-footer')) {
+        // Same gradient band as the home page, so every signed-in page ends the same way.
+        const band = document.createElement('div');
+        band.className = 'onn-band';
+        band.style.cssText = 'margin-top:24px;background:linear-gradient(90deg,#1e3a8a,#5b21b6);color:#e0e7ff;padding:16px 24px;font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px';
+        band.innerHTML = `<span>Onn HR · Prompt AI USA</span><span><a href="privacy.html" style="color:#fff">${t.privacy}</a> · <a href="terms.html" target="_blank" rel="noopener" style="color:#fff">Terms</a> · <a href="help.html" style="color:#fff">${t.help}</a></span>`;
+        document.body.appendChild(band);
         const foot = document.createElement('footer');
         foot.className = 'onn-foot';
         foot.innerHTML = `<div>${link('us-home.html', t.home)}${MINE.map(([h, x]) => link(h, x)).join('')}<a href="privacy.html">${t.privacy}</a><a href="terms.html" target="_blank" rel="noopener">Terms</a><a href="help.html">${t.help}</a><a href="#" data-onn="out">${t.out}</a></div>`
