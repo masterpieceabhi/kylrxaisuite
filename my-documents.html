@@ -18,8 +18,9 @@ button{border:0;border-radius:12px;background:var(--blue);color:#fff;font:700 16
 .back{display:block;text-align:center;color:var(--muted);padding:10px}
 </style>
   <link rel="stylesheet" href="phone-tables.css">
+  <link rel="stylesheet" href="app-shell.css">
 </head>
-<body>
+<body class="shell">
 <header><b id="title"></b><div class="lang"><button data-l="en">EN</button><button data-l="es">ES</button></div></header>
 <main><div id="msg" role="status"></div><section class="card" id="signCard" hidden><h2 id="hs"></h2><div id="signList"></div></section><section class="card"><h2 id="h"></h2><div id="list"></div></section><a class="back" href="#" id="back"></a></main>
 <script type="module">
