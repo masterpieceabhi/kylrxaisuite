@@ -166,6 +166,12 @@ form[hidden]{display:none}
     while (sec.firstChild) body.appendChild(sec.firstChild);
     d.appendChild(sum); d.appendChild(body); sec.appendChild(d);
   });
+  // A button inside a closed group (Ask to change, Add it) opens its group first, so the form is visible.
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-open]");
+    var d = b && b.closest("details");
+    if (d) d.open = true;
+  }, true);
 })();
 </script>
 <script type="module">
