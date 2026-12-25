@@ -115,12 +115,12 @@ function build() {
         const band = document.createElement('div');
         band.className = 'onn-band';
         band.style.cssText = 'margin-top:24px;background:linear-gradient(90deg,#1e3a8a,#5b21b6);color:#e0e7ff;padding:16px 24px;font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px';
-        band.innerHTML = `<span>Onn HR · Prompt AI USA</span><span><a href="privacy.html" style="color:#fff">${t.privacy}</a> · <a href="terms.html" target="_blank" rel="noopener" style="color:#fff">Terms</a> · <a href="help.html" style="color:#fff">${t.help}</a></span>`;
+        band.innerHTML = `<span>Onn HR · <a href="https://promptaiusa.com/" target="_blank" rel="noopener" style="color:#fff">Prompt AI USA</a></span><span><a href="privacy.html" style="color:#fff">${t.privacy}</a> · <a href="terms.html" target="_blank" rel="noopener" style="color:#fff">Terms</a> · <a href="help.html" style="color:#fff">${t.help}</a></span>`;
         document.body.appendChild(band);
         const foot = document.createElement('footer');
         foot.className = 'onn-foot';
         foot.innerHTML = `<div>${link('us-home.html', t.home)}${MINE.map(([h, x]) => link(h, x)).join('')}<a href="#" data-onn="out">${t.out}</a></div>`
-            + `<div>&copy; ${new Date().getFullYear()} Prompt AI Ethical Solutions USA LLC &middot; Onn HR</div>`;
+            + `<div>&copy; ${new Date().getFullYear()} <a href="https://promptaiusa.com/" target="_blank" rel="noopener">Prompt AI Ethical Solutions USA LLC</a> &middot; Onn HR</div>`;
         document.body.appendChild(foot);
     }
 
