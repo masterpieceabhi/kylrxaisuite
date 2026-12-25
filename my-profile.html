@@ -166,11 +166,15 @@ form[hidden]{display:none}
     while (sec.firstChild) body.appendChild(sec.firstChild);
     d.appendChild(sum); d.appendChild(body); sec.appendChild(d);
   });
-  // A button inside a closed group (Ask to change, Add it) opens its group first, so the form is visible.
+  // Any button that shows a form (Ask to change, Add it, Add contact, Edit) opens the group that holds that form.
   document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("[data-open]");
-    var d = b && b.closest("details");
-    if (d) d.open = true;
+    if (e.target.closest("summary")) return;
+    if (!e.target.closest("[data-open],[data-todo],[data-edit],#contactAdd,#todoList")) return;
+    setTimeout(function () {
+      document.querySelectorAll("details.grp").forEach(function (d) {
+        if (!d.open && d.querySelector("form:not([hidden])")) d.open = true;
+      });
+    }, 0);
   }, true);
 })();
 </script>
