@@ -44,7 +44,8 @@ body.shell button.go{background:var(--accent);color:#fff}
 body.shell main > section.card > details.grp > summary h2{color:var(--accent)}
 
 /* Spacing for sub-cards, headers and tables. */
-body.shell main section,body.shell main > div.card{padding:16px}
+body.shell section,body.shell .card{padding:16px 18px}
+body.shell main > section.card{padding:0}
 body.shell main section + section,body.shell main section + div.card{margin-top:0}
 body.shell section h2,body.shell .card h2{margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line,#e2e8f0)}
 body.shell section h3,body.shell .card h3{margin:14px 0 8px;font-size:15px;color:#334155}
