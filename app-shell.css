@@ -42,3 +42,28 @@ body.shell header{border-bottom:3px solid var(--accent)}
 body.shell a{color:var(--accent)}
 body.shell button.go{background:var(--accent);color:#fff}
 body.shell main > section.card > details.grp > summary h2{color:var(--accent)}
+
+/* Spacing for sub-cards, headers and tables. */
+body.shell main section,body.shell main > div.card{padding:16px}
+body.shell main section + section,body.shell main section + div.card{margin-top:0}
+body.shell section h2,body.shell .card h2{margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line,#e2e8f0)}
+body.shell section h3,body.shell .card h3{margin:14px 0 8px;font-size:15px;color:#334155}
+body.shell section > p:first-of-type,body.shell .card > p:first-of-type{margin-top:0}
+body.shell .card .card,body.shell section .card{background:#fff;border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:14px 16px;margin:10px 0}
+body.shell table{width:100%;border-collapse:separate;border-spacing:0;font-size:15px}
+body.shell th{text-align:left;font-size:13px;font-weight:700;color:#475569;background:#f8fafc;padding:10px 12px;border-bottom:1px solid var(--line,#e2e8f0);white-space:nowrap}
+body.shell td{padding:12px;border-bottom:1px solid #eef2f7;vertical-align:middle}
+body.shell tr:last-child td{border-bottom:0}
+body.shell tbody tr:hover td{background:#fafcff}
+
+/* Form fields and labels. */
+body.shell label{font-size:14px;font-weight:600;color:#475569;display:block;margin:0 0 6px}
+body.shell input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=hidden]),body.shell select,body.shell textarea{min-height:44px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font:inherit;font-size:16px;color:var(--ink,#0f172a);width:100%}
+body.shell textarea{min-height:88px}
+body.shell input:focus,body.shell select:focus,body.shell textarea:focus{border-color:var(--accent,#2563eb);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#2563eb) 22%,transparent);outline:none}
+
+/* File upload: one style everywhere, matches the buttons. */
+body.shell input[type=file]{display:block;width:100%;padding:12px;border:1.5px dashed #cbd5e1;border-radius:12px;background:#fff;font-size:15px;color:#475569;cursor:pointer}
+body.shell input[type=file]::file-selector-button{display:inline-flex;align-items:center;min-height:40px;margin-right:12px;padding:8px 14px;border:0;border-radius:10px;background:var(--accent-soft,#eff6ff);color:var(--accent,#2563eb);font:inherit;font-weight:700;cursor:pointer}
+body.shell input[type=file]:hover{border-color:var(--accent,#2563eb)}
+body.shell input[type=file]:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
