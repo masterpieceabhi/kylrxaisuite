@@ -39,7 +39,7 @@ body.shell[data-role="manager"]{--accent:#0d9488;--accent-soft:#f0fdfa}
 body.shell[data-role="admin"]{--accent:#7c3aed;--accent-soft:#f5f3ff}
 body.shell[data-role="super"]{--accent:#b45309;--accent-soft:#fffbeb}
 body.shell header{border-bottom:3px solid var(--accent)}
-body.shell a{color:var(--accent)}
+body.shell main a,body.shell header a{color:var(--accent)}
 body.shell button.go{background:var(--accent);color:#fff}
 body.shell main > section.card > details.grp > summary h2{color:var(--accent)}
 
@@ -67,3 +67,8 @@ body.shell input[type=file]{display:block;width:100%;padding:12px;border:1.5px d
 body.shell input[type=file]::file-selector-button{display:inline-flex;align-items:center;min-height:40px;margin-right:12px;padding:8px 14px;border:0;border-radius:10px;background:var(--accent-soft,#eff6ff);color:var(--accent,#2563eb);font:inherit;font-weight:700;cursor:pointer}
 body.shell input[type=file]:hover{border-color:var(--accent,#2563eb)}
 body.shell input[type=file]:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+
+/* Footer: same as home on every shell page. Links stay blue; copyright sits on the right. */
+body.shell .onn-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:14px 24px;font-size:14px;text-align:left}
+body.shell .onn-foot a{color:#2563eb}
+body.shell .onn-foot > div:first-child a{margin-right:12px}
