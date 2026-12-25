@@ -1,6 +1,6 @@
 /* Onn HR app shell. A page opts in with <body class="shell">; other pages are not affected.
    One width, compact type, clear focus rings, groups that open and close, icon-style actions, no sideways scroll. */
-body.shell{--shell-max:1040px;margin:0;font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink,#0f172a);background:var(--bg,#f8fafc);overflow-x:hidden}
+body.shell{--shell-max:1040px;margin:0;font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink,#0f172a);background:var(--bg,#f8fafc)}
 body.shell *{box-sizing:border-box}
 body.shell header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line,#e2e8f0)}
 body.shell header h1{margin:0;font-size:20px}
@@ -31,3 +31,14 @@ body.shell a.back{display:block;text-align:center;padding:14px}
   body.shell main{padding:12px;gap:10px}
   body.shell button,body.shell a.back,body.shell .lang button{min-height:44px}
 }
+
+/* Role colors. Each page sets its role with <body class="shell" data-role="…">. */
+body.shell{--accent:#2563eb;--accent-soft:#eff6ff}
+body.shell[data-role="employee"]{--accent:#2563eb;--accent-soft:#eff6ff}
+body.shell[data-role="manager"]{--accent:#0d9488;--accent-soft:#f0fdfa}
+body.shell[data-role="admin"]{--accent:#7c3aed;--accent-soft:#f5f3ff}
+body.shell[data-role="super"]{--accent:#b45309;--accent-soft:#fffbeb}
+body.shell header{border-bottom:3px solid var(--accent)}
+body.shell a{color:var(--accent)}
+body.shell button.go{background:var(--accent);color:#fff}
+body.shell main > section.card > details.grp > summary h2{color:var(--accent)}
