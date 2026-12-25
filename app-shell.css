@@ -21,3 +21,15 @@ main > section.card > details.grp > summary:focus-visible{outline:3px solid #93c
   main{padding:12px;gap:10px}
   button,a.back,.lang button{min-height:44px}
 }
+
+/* No sideways scrolling: nothing wider than the phone or the page. */
+html,body{max-width:100%;overflow-x:hidden}
+img,video,canvas,svg{max-width:100%;height:auto}
+input,select,textarea,button{max-width:100%}
+main > *{min-width:0}
+main > section.card > details.grp > .grp-body{overflow-wrap:anywhere}
+
+/* Action buttons: compact, with a small icon for the common ones. Labels stay, so nothing is hidden. */
+.row{gap:8px}
+button.soft,button.go,button.no{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 14px;font-size:15px;line-height:1.2;border-radius:10px}
+button.soft[data-open]::before{content:"";width:16px;height:16px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z'/></svg>") center/contain no-repeat;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z'/></svg>") center/contain no-repeat}
