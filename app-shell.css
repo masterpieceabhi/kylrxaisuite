@@ -9,7 +9,7 @@ body.shell main.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px)
 body.shell main > *{min-width:0}
 body.shell main.two > .wide,body.shell main.two > #todoCard,body.shell main.two > #delCard{grid-column:1 / -1}
 body.shell .card,body.shell main > section.card{background:#fff;border:1px solid var(--line,#e2e8f0);border-radius:14px;padding:16px}
-body.shell main > section.card{padding:0;overflow:hidden}
+body.shell section.card:has(> details.grp){padding:0;overflow:hidden}
 body.shell main > section.card > details.grp{width:100%}
 body.shell main > section.card > details.grp > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;padding:14px 16px;min-height:48px;user-select:none}
 body.shell main > section.card > details.grp > summary::-webkit-details-marker{display:none}
@@ -45,7 +45,7 @@ body.shell main > section.card > details.grp > summary h2{color:var(--accent)}
 
 /* Spacing for sub-cards, headers and tables. */
 body.shell section,body.shell .card{padding:16px 18px}
-body.shell main > section.card{padding:0}
+body.shell section.card:has(> details.grp){padding:0}
 body.shell main section + section,body.shell main section + div.card{margin-top:0}
 body.shell section h2,body.shell .card h2{margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line,#e2e8f0)}
 body.shell section h3,body.shell .card h3{margin:14px 0 8px;font-size:15px;color:#334155}
