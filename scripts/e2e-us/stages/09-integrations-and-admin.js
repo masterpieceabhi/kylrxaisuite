@@ -547,17 +547,30 @@ module.exports = {
             ctx.section('Billing in practice mode');
             check('only the owner opens billing: HR and employees are refused (403)', (await call('GET', `${U}/billing`, hr)).s === 403 && (await call('GET', `${U}/billing/invoices`, cashier)).s === 403 && (await call('GET', `${U}/billing`, null)).s === 401);
             const plansR = await call('GET', `${U}/billing/plans`, owner);
-            const plans = (plansR.b.data || []).slice().sort((a, b) => (a.baseFeeCents + a.perEmployeeCents) - (b.baseFeeCents + b.perEmployeeCents));
-            if (check('the plans are listed with a base fee and a price per employee', plansR.s === 200 && plans.length >= 2 && plans.every((p) => p.id && p.name && Number.isInteger(p.baseFeeCents) && Number.isInteger(p.perEmployeeCents)), plansR.b)) {
-                const cheap = plans[0]; const dear = plans[plans.length - 1];
+            const plans = (plansR.b.data || []).slice().sort((a, b) => a.locationCents - b.locationCents);
+            if (check('the plans are listed with a price per location (Starter, Growth, Multi-Site)', plansR.s === 200 && plans.length >= 3 && plans.every((p) => p.id && p.name && p.pricing === 'per_location' && Number.isInteger(p.locationCents)) && ['starter', 'growth', 'multisite'].every((id) => plans.some((p) => p.id === id)), plansR.b)) {
+                // The test company has two locations and about a dozen people: Starter fits (up to 15 people), Growth fits, Multi-Site needs 3 locations.
+                const starterPlan = plans.find((p) => p.id === 'starter'); const growthPlan = plans.find((p) => p.id === 'growth');
+                let cheap = starterPlan; let dear = growthPlan; // Starter for up to 15 people; a bigger company starts on Growth (see below)
                 let bill = await call('GET', `${U}/billing`, owner);
                 if (bill.b.billing && bill.b.billing.subscribed && bill.b.billing.state !== 'cancelled') await call('POST', `${U}/billing/cancel`, owner, { confirm: 'CANCEL' }); // left over from an interrupted earlier run
                 bill = await call('GET', `${U}/billing`, owner);
                 check('billing runs on the practice provider, not a real card processor', bill.s === 200 && (bill.b.billing.provider === undefined || bill.b.billing.provider === 'mock'), bill.b.billing && bill.b.billing.provider);
                 check('an unknown plan is refused (400)', (await call('POST', `${U}/billing/subscribe`, owner, { planId: 'platinum-unicorn' })).s === 400);
-                const sub = await call('POST', `${U}/billing/subscribe`, owner, { planId: cheap.id, interval: 'monthly' });
+                let sub = await call('POST', `${U}/billing/subscribe`, owner, { planId: cheap.id, interval: 'monthly' });
+                if (sub.s === 409 && /covers up to \d+ people/.test(String(sub.b.error || ''))) {
+                    // More people than Starter allows: the company starts on Growth, and there is no other plan to move to here.
+                    cheap = growthPlan; dear = null;
+                    sub = await call('POST', `${U}/billing/subscribe`, owner, { planId: cheap.id, interval: 'monthly' });
+                }
                 const b1 = sub.b.billing || {};
-                check(`the owner subscribes to ${cheap.name}: a free trial starts, with the headcount and next month's estimate`, sub.s === 201 && b1.subscribed === true && b1.state === 'trial' && b1.plan.id === cheap.id && b1.trialEndsAt && b1.usage && b1.usage.billable >= 10 && b1.usage.estimateNextCents === cheap.baseFeeCents + cheap.perEmployeeCents * b1.usage.billable, { s: sub.s, error: sub.b.error, state: b1.state, usage: b1.usage, plan: cheap });
+                check(`the owner subscribes to ${cheap.name}: a free trial starts, with the headcount, locations and next month's estimate`, sub.s === 201 && b1.subscribed === true && b1.state === 'trial' && b1.plan.id === cheap.id && b1.trialEndsAt && b1.usage && b1.usage.billable >= 10 && b1.usage.locations >= 2 && b1.usage.estimateNextCents === cheap.locationCents * Math.max(cheap.minLocations || 1, b1.usage.locations), { s: sub.s, error: sub.b.error, state: b1.state, usage: b1.usage, plan: cheap });
+                if (b1.usage && b1.usage.billable > starterPlan.maxEmployees && cheap.id === 'starter') {
+                    // Starter signs the company up during the trial, but it cannot renew for more people than it covers: the trial moves to Growth now (free during a trial).
+                    const toGrowth = await call('PUT', `${U}/billing/plan`, owner, { planId: growthPlan.id });
+                    check(`during the trial the company moves from Starter to Growth, which fits its ${b1.usage.billable} people`, toGrowth.s === 200 && toGrowth.b.billing && toGrowth.b.billing.plan.id === growthPlan.id, toGrowth.b);
+                    cheap = growthPlan; dear = null;
+                }
                 check('subscribing twice is refused (409)', (await call('POST', `${U}/billing/subscribe`, owner, { planId: cheap.id })).s === 409);
                 const status = await call('GET', `${U}/billing/status`, owner);
                 check('the billing status says the account is in good standing (not read-only)', status.s === 200 && status.b.state === 'trial' && status.b.readOnly === false, status.b);
@@ -577,8 +590,11 @@ module.exports = {
                 const dry = await call('POST', '/api/platform/billing/run', owner, { today: day, dryRun: true });
                 if (dry.s !== 200) {
                     ctx.skip('An invoice is issued, listed, downloaded and paid; a plan change mid-period is prorated', `invoices are made only by the platform's billing job (POST /api/platform/billing/run), which answered ${dry.s} for a company owner here`);
-                    const change = await call('PUT', `${U}/billing/plan`, owner, { planId: dear.id });
-                    check(`the plan is changed to ${dear.name} during the trial at no charge`, change.s === 200 && change.b.billing.plan.id === dear.id, change.b);
+                    if (!dear) ctx.skip(`The plan is changed to another plan during the trial`, 'the company has more people than Starter allows, so Growth is its only plan here');
+                    else {
+                        const change = await call('PUT', `${U}/billing/plan`, owner, { planId: dear.id });
+                        check(`the plan is changed to ${dear.name} during the trial at no charge`, change.s === 200 && change.b.billing.plan.id === dear.id, change.b);
+                    }
                 } else {
                     const mineDry = ((dry.b.result || {}).invoiced || []).find((i) => i.orgId === state.company.orgId);
                     check('the billing job, asked what it would do on the day the trial ends, lists an invoice for this company', Boolean(mineDry), dry.b.result);
@@ -586,8 +602,8 @@ module.exports = {
                     check('the billing job runs for that day without errors', cycle.s === 200 && ((cycle.b.result || {}).errors || []).length === 0, cycle.b);
                     const inv1 = await call('GET', `${U}/billing/invoices`, owner);
                     const invoice = (inv1.b.data || [])[0] || {};
-                    const expected = cheap.baseFeeCents + cheap.perEmployeeCents * b1.usage.billable;
-                    check('the first invoice appears: base fee plus a line per employee, paid with the practice card', (inv1.b.data || []).length === before + 1 && /^INV-/.test(String(invoice.number)) && invoice.status === 'paid' && invoice.subtotalCents === expected && (invoice.lines || []).length >= 2 && invoice.headcount, invoice);
+                    const expected = cheap.locationCents * Math.max(cheap.minLocations || 1, b1.usage.locations);
+                    check('the first invoice appears: the plan price for the locations, paid with the practice card', (inv1.b.data || []).length === before + 1 && /^INV-/.test(String(invoice.number)) && invoice.status === 'paid' && invoice.subtotalCents === expected && (invoice.lines || []).length >= 1 && invoice.headcount, invoice);
                     const afterCycle = await call('GET', `${U}/billing`, owner);
                     check('the account is now active with a current period', afterCycle.b.billing.state === 'active' && afterCycle.b.billing.currentPeriodStart && afterCycle.b.billing.currentPeriodEnd > afterCycle.b.billing.currentPeriodStart, afterCycle.b.billing);
                     if (invoice.id) {
@@ -598,6 +614,8 @@ module.exports = {
                         check('an invoice that is paid cannot be paid again (409)', (await call('POST', `${U}/billing/invoices/${invoice.id}/pay`, owner, {})).s === 409);
                         check('HR cannot download it (403); an invoice id that does not exist is not found (404)', (await call('GET', `${U}/billing/invoices/${invoice.id}/download`, hr)).s === 403 && (await call('GET', `${U}/billing/invoices/nope-${stamp}`, owner)).s === 404);
                     }
+                    if (!dear) ctx.skip('The plan is changed to another plan after the first invoice', 'the company has more people than Starter allows, so Growth is its only plan here');
+                    else {
                     const change = await call('PUT', `${U}/billing/plan`, owner, { planId: dear.id });
                     const res = change.b.result || {};
                     check(`the plan is changed to ${dear.name}: the rest of the period is charged pro rata`, change.s === 200 && res.planId === dear.id && res.previousPlanId === cheap.id && res.proration && res.proration.netCents > 0 && change.b.billing.plan.id === dear.id, change.b.result || change.b);
@@ -605,6 +623,7 @@ module.exports = {
                     const pro = (inv2.b.data || []).find((i) => i.kind === 'proration' && i.id === res.invoiceId) || {};
                     check('a second invoice shows the credit for the old plan and the charge for the new one', pro.totalCents === res.proration.netCents && (pro.lines || []).some((l) => l.amountCents < 0) && (pro.lines || []).some((l) => l.amountCents > 0) && pro.status === 'paid', pro);
                     check('changing to the plan already in use is refused (409)', (await call('PUT', `${U}/billing/plan`, owner, { planId: dear.id })).s === 409);
+                    }
                 }
                 const contractors = await call('PUT', `${U}/billing/settings`, owner, { includeContractors: true });
                 check('the owner chooses whether contractors count toward the bill', contractors.s === 200 && contractors.b.billing.includeContractors === true && (await call('PUT', `${U}/billing/settings`, owner, { includeContractors: 'yes' })).s === 400, contractors.b);
