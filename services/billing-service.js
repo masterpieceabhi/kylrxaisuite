@@ -78,7 +78,9 @@ function readOnlyGuard(req, res, next) {
 /* ----------------------------- metering ----------------------------- */
 async function headcountFor(orgId, includeContractors) {
     const snap = await rawCollection('users').where('orgId', '==', orgId).get();
-    return R.countBillable(snap.docs.map((d) => d.data()), { includeContractors });
+    const locs = await require('./people-data-store').listByOrg('locations', orgId);
+    const locations = Math.max(1, locs.filter((l) => l && l.active !== false).length);
+    return { ...R.countBillable(snap.docs.map((d) => d.data()), { includeContractors }), locations };
 }
 
 /* ----------------------------- events ----------------------------- */
@@ -125,7 +127,9 @@ async function subscribe(orgId, org, { planId, interval = 'monthly', includeCont
             customerId = c.id;
         }
         const count = await headcountFor(orgId, includeContractors);
-        const cycle = R.priceCycle(plan, count.billable, interval);
+        const fit = R.planFit(plan, count.billable, count.locations);
+        if (fit) throw Object.assign(new Error(fit), { statusCode: 409 });
+        const cycle = R.priceCycle(plan, count.billable, interval, count.locations);
         const quote = { orgId, planId, planName: plan.name, interval, includeContractors: Boolean(includeContractors), billable: count.billable, invoicePreview: cycle, providerCustomerId: customerId, createdAt: nowIso(), createdBy: by || null, stoppedBeforeCharge: true };
         await testQuotes().doc(orgId).set(quote);
         // Start the trial record too (no provider subscription, no charge), so the company can use the app,
@@ -161,7 +165,9 @@ async function activateTrial(orgId, { by } = {}) {
     const plan = await planById(a.planId);
     if (!plan) throw Object.assign(new Error('Your plan is no longer available. Choose another plan.'), { statusCode: 409 });
     const count = await headcountFor(orgId, a.includeContractors);
-    const cycle = R.priceCycle(plan, count.billable, a.interval);
+    const fit = R.planFit(plan, count.billable, count.locations);
+    if (fit) throw Object.assign(new Error(fit), { statusCode: 409 });
+    const cycle = R.priceCycle(plan, count.billable, a.interval, count.locations);
     if (stopBeforeCharge()) {
         const quote = { orgId, planId: a.planId, planName: plan.name, interval: a.interval, includeContractors: Boolean(a.includeContractors), billable: count.billable, invoicePreview: cycle, activation: true, createdAt: nowIso(), createdBy: by || null, stoppedBeforeCharge: true };
         await testQuotes().doc(orgId).set(quote, { merge: true });
@@ -227,7 +233,7 @@ async function nextInvoiceNumber(orgId) {
 /** Creates an invoice record (+ provider invoice) and applies credits. Does not charge. */
 async function createInvoice(orgId, account, { kind = 'cycle', period, headcount, adjustments = [], plan, interval, trial = false, taxRatePct = 0, fixedLines = null }) {
     const fixed = fixedLines ? fixedLines.reduce((t, l) => t + l.amountCents, 0) : null;
-    const built = fixedLines ? { lines: fixedLines, subtotalCents: fixed, taxCents: 0, taxRatePct: 0, taxNote: 'Tax is a placeholder. Confirm sales tax handling with a US tax advisor.', creditAppliedCents: 0, totalCents: Math.max(0, fixed), negativeCreditCents: 0 } : R.buildInvoice({ plan, interval, headcount: headcount.billable, period: { ...period, snapshotDate: todayUtc() }, adjustments, creditAvailableCents: account.creditCents || 0, taxRatePct, trial });
+    const built = fixedLines ? { lines: fixedLines, subtotalCents: fixed, taxCents: 0, taxRatePct: 0, taxNote: 'Tax is a placeholder. Confirm sales tax handling with a US tax advisor.', creditAppliedCents: 0, totalCents: Math.max(0, fixed), negativeCreditCents: 0 } : R.buildInvoice({ plan, interval, headcount: headcount.billable, locations: headcount.locations, period: { ...period, snapshotDate: todayUtc() }, adjustments, creditAvailableCents: account.creditCents || 0, taxRatePct, trial });
     const number = await nextInvoiceNumber(orgId);
     const ref = invoices().doc();
     let providerInvoiceId = null;
@@ -250,7 +256,7 @@ async function createInvoice(orgId, account, { kind = 'cycle', period, headcount
 async function notifySubscribed(orgId, plan, interval, acct, firstChargeDate) {
     try {
         const count = await headcountFor(orgId, acct.includeContractors);
-        const cycle = R.priceCycle(plan, count.billable, interval);
+        const cycle = R.priceCycle(plan, count.billable, interval, count.locations);
         const { org, people } = await mailContext(orgId);
         const to = BE.recipientFor(org, people);
         await BE.deliver(org, BE.subscribedMail({ to, org, plan, interval, firstChargeDate, amountCents: cycle.totalCents, isTrial: acct.state === 'trial', people: count.billable }));
@@ -301,7 +307,7 @@ async function notifyUpcoming(orgId, a, plan, dueIso) {
     try {
         const interval = a.pendingInterval || a.interval;
         const count = await headcountFor(orgId, a.includeContractors);
-        const cycle = R.priceCycle(plan, count.billable, interval);
+        const cycle = R.priceCycle(plan, count.billable, interval, count.locations);
         const period = R.periodFor(dueIso, interval, dueIso);
         const { org, people } = await mailContext(orgId);
         const to = BE.recipientFor(org, people);
@@ -346,14 +352,16 @@ async function changePlan(orgId, { planId, interval, by }) {
     if (next.id === a.planId && (!interval || interval === a.interval)) throw Object.assign(new Error('Already on that plan'), { statusCode: 409 });
     const old = await planById(a.planId);
     const count = await headcountFor(orgId, a.includeContractors);
+    const fit = R.planFit(next, count.billable, count.locations);
+    if (fit) throw Object.assign(new Error(fit), { statusCode: 409 });
     const today = todayUtc();
     const result = { planId: next.id, previousPlanId: old && old.id };
     if (interval && interval !== a.interval) await saveAccount(orgId, { pendingInterval: interval }); // applies at the next renewal
     if (a.state === 'trial') {
         await saveAccount(orgId, { planId: next.id });
     } else if (a.currentPeriodStart && a.currentPeriodEnd && today < a.currentPeriodEnd) {
-        const oldTotal = R.priceCycle(old, count.billable, a.interval).totalCents;
-        const newTotal = R.priceCycle(next, count.billable, a.interval).totalCents;
+        const oldTotal = R.priceCycle(old, count.billable, a.interval, count.locations).totalCents;
+        const newTotal = R.priceCycle(next, count.billable, a.interval, count.locations).totalCents;
         const pr = R.prorate(oldTotal, newTotal, a.currentPeriodStart, a.currentPeriodEnd, today);
         result.proration = pr;
         await saveAccount(orgId, { planId: next.id });
@@ -438,7 +446,7 @@ async function runCycle(todayIso = todayUtc(), { dryRun = false } = {}) {
             const interval = a.pendingInterval || a.interval;
             const period = R.periodFor(a.anchorDate || todayIso, interval, todayIso);
             const count = await headcountFor(orgId, a.includeContractors);
-            out.invoiced.push({ orgId, planId: plan.id, headcount: count.billable, wasTrial, totalCents: R.buildInvoice({ plan, interval, headcount: count.billable, period, creditAvailableCents: a.creditCents || 0 }).totalCents });
+            out.invoiced.push({ orgId, planId: plan.id, headcount: count.billable, wasTrial, totalCents: R.buildInvoice({ plan, interval, headcount: count.billable, locations: count.locations, period, creditAvailableCents: a.creditCents || 0 }).totalCents });
             if (dryRun) continue;
             const org = await rawCollection('organizations').doc(orgId).get();
             const taxRatePct = exists(org) ? Number((org.data().billingTaxRatePct) || 0) : 0;
@@ -520,7 +528,7 @@ async function summary(orgId) {
         subscribed: true, state: a.state, readOnly: R.isReadOnly(a.state), plan, interval, pendingInterval: a.pendingInterval || null, trialEndsAt: a.trialEndsAt || null,
         currentPeriodStart: a.currentPeriodStart, currentPeriodEnd: a.currentPeriodEnd, graceEndsAt: a.graceEndsAt || null, creditCents: a.creditCents || 0,
         paymentMethod: a.paymentMethod || null, includeContractors: Boolean(a.includeContractors),
-        usage: { ...count, estimateNextCents: plan ? R.priceCycle(plan, count.billable, interval).totalCents : null },
+        usage: { ...count, estimateNextCents: plan ? R.priceCycle(plan, count.billable, interval, count.locations).totalCents : null },
         plans, provider: getProvider().name, stopBeforeCharge: stopBeforeCharge(), testQuote
     };
 }
@@ -562,7 +570,7 @@ async function platformSummary() {
         let monthly = 0;
         if (plan && ['active', 'past_due'].includes(a.state)) {
             const count = await headcountFor(a.orgId || d.id, a.includeContractors);
-            const price = R.priceCycle(plan, count.billable, a.interval).totalCents;
+            const price = R.priceCycle(plan, count.billable, a.interval, count.locations).totalCents;
             monthly = a.interval === 'annual' ? Math.round(price / 12) : price; mrrCents += monthly;
             rows.push({ orgId: a.orgId || d.id, planId: a.planId, state: a.state, headcount: count.billable, monthlyCents: monthly, creditCents: a.creditCents || 0, graceEndsAt: a.graceEndsAt || null });
         } else rows.push({ orgId: a.orgId || d.id, planId: a.planId, state: a.state, headcount: null, monthlyCents: 0, creditCents: a.creditCents || 0, graceEndsAt: a.graceEndsAt || null });

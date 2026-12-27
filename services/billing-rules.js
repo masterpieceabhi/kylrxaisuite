@@ -14,7 +14,10 @@ const DAY = 86400000;
  * above 9 are still billed monthly at $9 each, times 12.
  */
 const DEFAULT_PLANS = [
-    { id: 'onnhr', name: 'Onn HR', baseFeeCents: 9900, includedEmployees: 9, perEmployeeCents: 900, minimumCents: 9900, annualPriceCents: 99900, trialDays: 14, annualDiscountPct: 0, active: true }
+    { id: 'onnhr', name: 'Onn HR', baseFeeCents: 9900, includedEmployees: 9, perEmployeeCents: 900, minimumCents: 9900, annualPriceCents: 99900, trialDays: 14, annualDiscountPct: 0, active: false },
+    { id: 'starter', name: 'Starter', pricing: 'per_location', locationCents: 2900, maxEmployees: 15, minLocations: 1, baseFeeCents: 0, includedEmployees: 0, perEmployeeCents: 0, minimumCents: 0, annualPriceCents: null, annualDiscountPct: 0, trialDays: 14, active: true },
+    { id: 'growth', name: 'Growth', pricing: 'per_location', locationCents: 5900, maxEmployees: null, minLocations: 1, baseFeeCents: 0, includedEmployees: 0, perEmployeeCents: 0, minimumCents: 0, annualPriceCents: null, annualDiscountPct: 0, trialDays: 14, active: true },
+    { id: 'multisite', name: 'Multi-Site', pricing: 'per_location', locationCents: 4900, maxEmployees: null, minLocations: 3, baseFeeCents: 0, includedEmployees: 0, perEmployeeCents: 0, minimumCents: 0, annualPriceCents: null, annualDiscountPct: 0, trialDays: 14, active: true }
 ];
 
 /** Dunning: days after the first failed payment on which a retry runs, and when the account goes read-only */
@@ -37,8 +40,9 @@ function validatePlan(input) {
         if (!isInt(v) || v < 0 || v > 100000000) { errors.push(`${k} must be a whole number of cents, 0 or more`); return 0; }
         return v;
     };
-    const baseFeeCents = money('baseFeeCents');
-    const perEmployeeCents = money('perEmployeeCents');
+    const perLocation = b.pricing === 'per_location';
+    const baseFeeCents = (perLocation && b.baseFeeCents === undefined) ? 0 : money('baseFeeCents');
+    const perEmployeeCents = (perLocation && b.perEmployeeCents === undefined) ? 0 : money('perEmployeeCents');
     const minimumCents = b.minimumCents === undefined ? 0 : money('minimumCents');
     const includedEmployees = b.includedEmployees === undefined ? 0 : Number(b.includedEmployees);
     if (!isInt(includedEmployees) || includedEmployees < 0 || includedEmployees > 100000) errors.push('includedEmployees must be a whole number, 0 or more');
@@ -47,7 +51,14 @@ function validatePlan(input) {
     if (!isInt(trialDays) || trialDays < 0 || trialDays > 120) errors.push('trialDays must be a whole number from 0 to 120');
     const annualDiscountPct = b.annualDiscountPct === undefined ? 0 : Number(b.annualDiscountPct);
     if (!(annualDiscountPct >= 0 && annualDiscountPct <= 60)) errors.push('annualDiscountPct must be between 0 and 60');
-    return { errors, value: errors.length ? null : { id, name: name.slice(0, 60), baseFeeCents, includedEmployees, perEmployeeCents, minimumCents, annualPriceCents, trialDays, annualDiscountPct, active: b.active !== false } };
+    const pricing = b.pricing === 'per_location' ? 'per_location' : 'flat';
+    const locationCents = b.locationCents === undefined ? 0 : money('locationCents');
+    const maxEmployees = (b.maxEmployees === undefined || b.maxEmployees === null) ? null : Number(b.maxEmployees);
+    if (maxEmployees !== null && (!isInt(maxEmployees) || maxEmployees < 1)) errors.push('maxEmployees must be a whole number of 1 or more, or empty for unlimited');
+    const minLocations = b.minLocations === undefined ? 1 : Number(b.minLocations);
+    if (!isInt(minLocations) || minLocations < 1 || minLocations > 1000) errors.push('minLocations must be a whole number from 1 to 1000');
+    if (pricing === 'per_location' && locationCents <= 0) errors.push('locationCents is required for per-location plans');
+    return { errors, value: errors.length ? null : { id, name: name.slice(0, 60), baseFeeCents, includedEmployees, perEmployeeCents, minimumCents, annualPriceCents, trialDays, annualDiscountPct, active: b.active !== false, pricing, locationCents, maxEmployees, minLocations } };
 }
 
 /** Who counts as billable headcount on the billing-day snapshot */
@@ -64,7 +75,17 @@ function countBillable(people, opts = {}) {
 }
 
 /** One month at a given headcount. Annual: 12 months with the annual discount, charged up front. */
-function priceCycle(plan, headcount, interval = 'monthly') {
+function priceCycle(plan, headcount, interval = 'monthly', locations = 1) {
+    if (plan.pricing === 'per_location') {
+        const sites = Math.max(plan.minLocations || 1, Math.floor(locations || 1));
+        const monthly = plan.locationCents * sites;
+        if (interval === 'annual') {
+            const gross = monthly * 12;
+            const discount = Math.round(gross * (plan.annualDiscountPct || 0) / 100);
+            return { baseCents: gross, usageCents: 0, minimumTopUpCents: 0, discountCents: discount, totalCents: gross - discount, extraEmployees: 0, locations: sites };
+        }
+        return { baseCents: monthly, usageCents: 0, minimumTopUpCents: 0, discountCents: 0, totalCents: monthly, extraEmployees: 0, locations: sites };
+    }
     const extra = Math.max(0, Math.floor(headcount || 0) - (plan.includedEmployees || 0));
     const usage = extra * plan.perEmployeeCents;
     const monthly = Math.max(plan.baseFeeCents + usage, plan.minimumCents || 0);
@@ -77,6 +98,14 @@ function priceCycle(plan, headcount, interval = 'monthly') {
         return { baseCents: plan.baseFeeCents * 12, usageCents: usage * 12, minimumTopUpCents: Math.max(0, (monthly - plan.baseFeeCents - usage)) * 12, discountCents: discount, totalCents: gross - discount, extraEmployees: extra };
     }
     return { baseCents: plan.baseFeeCents, usageCents: usage, minimumTopUpCents: Math.max(0, monthly - plan.baseFeeCents - usage), discountCents: 0, totalCents: monthly, extraEmployees: extra };
+}
+
+/** Null when the company fits the plan; otherwise the reason it does not, shown to the owner. */
+function planFit(plan, headcount, locations) {
+    if (!plan || plan.pricing !== 'per_location') return null;
+    if (plan.maxEmployees != null && headcount > plan.maxEmployees) return `${plan.name} covers up to ${plan.maxEmployees} people. Choose Growth for unlimited staff.`;
+    if ((locations || 1) < (plan.minLocations || 1)) return `${plan.name} needs at least ${plan.minLocations} locations.`;
+    return null;
 }
 
 const iso = (d) => d.toISOString().slice(0, 10);
@@ -120,9 +149,9 @@ function prorate(oldTotalCents, newTotalCents, periodStartIso, periodEndIso, cha
  * Builds invoice lines and totals. `credits` are account credits applied (never below zero total).
  * Tax is a PLACEHOLDER: pass taxRatePct (default 0) once a tax service/advisor says what applies.
  */
-function buildInvoice({ plan, interval = 'monthly', headcount, period, adjustments = [], creditAvailableCents = 0, taxRatePct = 0, trial = false }) {
+function buildInvoice({ plan, interval = 'monthly', headcount, locations = 1, period, adjustments = [], creditAvailableCents = 0, taxRatePct = 0, trial = false }) {
     const lines = [];
-    const price = priceCycle(plan, headcount, interval);
+    const price = priceCycle(plan, headcount, interval, locations);
     const unit = interval === 'annual' ? 'year' : 'month';
     if (trial) {
         lines.push({ key: 'trial', description: `${plan.name} plan trial (${period.start} to ${period.end})`, quantity: 1, unitCents: 0, amountCents: 0 });
@@ -130,6 +159,7 @@ function buildInvoice({ plan, interval = 'monthly', headcount, period, adjustmen
         const yearlyFlat = interval === 'annual' && plan.annualPriceCents != null;
         const included = plan.includedEmployees || 0;
         if (yearlyFlat) lines.push({ key: 'base', description: `${plan.name} plan yearly price (up to ${included} employees)`, quantity: 1, unitCents: plan.annualPriceCents, amountCents: price.baseCents });
+        else if (plan.pricing === 'per_location') lines.push({ key: 'base', description: `${plan.name} plan: ${price.locations} location${price.locations === 1 ? '' : 's'} at $${(plan.locationCents / 100).toFixed(2)} per location per ${unit}`, quantity: price.locations * (interval === 'annual' ? 12 : 1), unitCents: plan.locationCents, amountCents: price.baseCents });
         else lines.push({ key: 'base', description: included ? `${plan.name} plan base fee per ${unit} (up to ${included} employees)` : `${plan.name} plan base fee per ${unit}`, quantity: interval === 'annual' ? 12 : 1, unitCents: plan.baseFeeCents, amountCents: price.baseCents });
         if (price.usageCents > 0) lines.push({ key: 'usage', description: `Employees above ${included} (${price.extraEmployees} on ${period.snapshotDate || period.start}) at ${(plan.perEmployeeCents / 100).toFixed(2)} per employee per month`, quantity: price.extraEmployees * (interval === 'annual' ? 12 : 1), unitCents: plan.perEmployeeCents, amountCents: price.usageCents });
         if (price.minimumTopUpCents > 0) lines.push({ key: 'minimum', description: `Minimum charge top-up (minimum ${(plan.minimumCents / 100).toFixed(2)} per month)`, quantity: 1, unitCents: price.minimumTopUpCents, amountCents: price.minimumTopUpCents });
@@ -209,4 +239,4 @@ function money(cents, cur = 'USD') {
     return `${sign}$${(Math.abs(cents) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${cur === 'USD' ? '' : ' ' + cur}`;
 }
 
-module.exports = { DEFAULT_PLANS, DEFAULT_DUNNING, STATES, INTERVALS, validatePlan, countBillable, priceCycle, periodFor, addMonths, prorate, buildInvoice, isReadOnly, trialEnd, nextState, dunningAction, invoiceDue, money, iso, parse, addDays };
+module.exports = { DEFAULT_PLANS, planFit, DEFAULT_DUNNING, STATES, INTERVALS, validatePlan, countBillable, priceCycle, periodFor, addMonths, prorate, buildInvoice, isReadOnly, trialEnd, nextState, dunningAction, invoiceDue, money, iso, parse, addDays };
