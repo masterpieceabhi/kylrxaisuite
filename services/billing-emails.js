@@ -43,7 +43,7 @@ function upcomingMail({ to, org, plan, interval, chargeDate, amountCents, period
     const lines = [
         isTrial ? 'Your free trial of ' + plan.name + ' ends on ' + chargeDate + '.' : 'Your ' + plan.name + ' plan renews on ' + chargeDate + '.',
         'On ' + chargeDate + ' we will charge ' + money(amountCents) + ' (' + cadence + ', before any tax) to ' + cardLine(pm) + '.',
-        'It covers ' + periodStart + ' to ' + periodEnd + ' for ' + people + ' billed ' + (people === 1 ? 'person' : 'people') + '. The base price includes up to ' + plan.includedEmployees + ' people, and each person after that adds ' + money(plan.perEmployeeCents) + '.',
+        'It covers ' + periodStart + ' to ' + periodEnd + ' for ' + people + ' billed ' + (people === 1 ? 'person' : 'people') + '. ' + (plan.pricing === 'per_location' ? 'The price is ' + money(plan.locationCents) + ' per location a month, with ' + (plan.maxEmployees ? 'up to ' + plan.maxEmployees + ' people' : 'unlimited staff') : 'The base price includes up to ' + plan.includedEmployees + ' people, and each person after that adds ' + money(plan.perEmployeeCents)) + '.',
         'To change the plan or the card, open Owner settings in Onn HR before that date.'
     ];
     return { to, subject: 'Onn HR: your charge of ' + money(amountCents) + ' on ' + chargeDate, text: 'Hello,\n\n' + lines.join('\n\n') + '\n\nOnn HR\n' + who(org) };
@@ -94,7 +94,7 @@ function subscribedMail({ to, org, plan, interval, firstChargeDate, amountCents,
         isTrial
             ? 'Your free trial runs until ' + firstChargeDate + '. Your first invoice of ' + money(amountCents) + ' (before any tax) is issued that day and charged to your card on file.'
             : 'Your first invoice of ' + money(amountCents) + ' (before any tax) is issued now and charged to your card on file.',
-        'The base price includes up to ' + plan.includedEmployees + ' people (' + people + ' billed now). Each person after that adds ' + money(plan.perEmployeeCents) + ' a month.',
+        (plan.pricing === 'per_location' ? 'The price is ' + money(plan.locationCents) + ' per location a month, with ' + (plan.maxEmployees ? 'up to ' + plan.maxEmployees + ' people' : 'unlimited staff') + ' (' + people + ' billed now).' : 'The base price includes up to ' + plan.includedEmployees + ' people (' + people + ' billed now). Each person after that adds ' + money(plan.perEmployeeCents) + ' a month.'),
         'You will get an email before each charge, and an invoice and receipt for each payment.'
     ];
     return { to, subject: 'Onn HR: your subscription to ' + plan.name + ' has started', text: 'Hello,\n\n' + lines.join('\n\n') + '\n\nOnn HR\n' + who(org) };

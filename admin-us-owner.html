@@ -164,7 +164,7 @@ async function loadRoles() {
 }
 
 // -------------------------------------------------------------------- billing
-function planPrice(p, interval) { const base = `${cents(p.baseFeeCents)} a month plus ${cents(p.perEmployeeCents)} for each person`; return interval === 'annual' ? `${base}, ${p.annualDiscountPct}% off when paid yearly` : base; }
+function planPrice(p, interval) { const base = p.pricing === 'per_location' ? `${cents(p.locationCents)} per location a month, ${p.maxEmployees ? 'up to ' + p.maxEmployees + ' people' : 'unlimited staff'}${p.minLocations > 1 ? ', ' + p.minLocations + '+ locations' : ''}` : `${cents(p.baseFeeCents)} a month plus ${cents(p.perEmployeeCents)} for each person`; return interval === 'annual' ? `${base}, ${p.annualDiscountPct}% off when paid yearly` : base; }
 async function loadBilling() {
   billing = (await req('GET', '/billing')).billing; const b = billing; const practice = b.provider === 'mock'; const live = b.provider === 'stripe';
   const liveSite = location.hostname === 'app.onnhr.com';

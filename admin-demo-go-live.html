@@ -83,6 +83,11 @@ let pricing = null;
 const money = (c) => '$' + (c / 100).toFixed(2);
 function estimate(n) {
   if (!pricing) return '';
+  if (pricing.pricingModel === 'per_location') {
+    const sites = Math.max(pricing.minLocations || 1, pricing.locations || 1);
+    const price = pricing.perLocationCents * sites;
+    return money(pricing.interval === 'annual' ? price * 12 : price) + (pricing.interval === 'annual' ? ' a year' : ' a month');
+  }
   const extra = Math.max(0, n - pricing.includedPeople);
   if (pricing.interval === 'annual' && pricing.annualPriceCents != null) return money(pricing.annualPriceCents + extra * pricing.perPersonCents * 12) + ' a year';
   const monthly = Math.max(pricing.monthlyBaseCents + extra * pricing.perPersonCents, pricing.minimumCents || 0);
