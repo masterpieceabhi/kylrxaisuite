@@ -331,7 +331,10 @@ router.post('/corrections', requireOrg, async (req, res) => {
         // A clock-out on a shift that is already closed is not refused here: it goes to the manager (selfFixBlocked 'closed'),
         // and the manager's approval runs the order check again before anything is saved.
         const base = b.type === 'out' ? (await punchesSince(req.orgId, req.user.id, sinceIso)).slice().sort((x, y) => String(x.at).localeCompare(String(y.at))) : null;
-        const shiftClosed = b.type === 'out' && rules.stateOf(base) === 'out';
+        // A shift counts as closed only when the same day has a clock-in before this clock-out. Otherwise the clock-out has no
+        // clock-in before it and goes through the order check, which refuses it.
+        const sameDayIn = base ? base.some((p) => p.type === 'in' && rules.localDate(p.at, info.tz) === b.localDate && new Date(p.at) < new Date(at)) : false;
+        const shiftClosed = b.type === 'out' && sameDayIn && rules.stateOf(base) === 'out';
         if (!shiftClosed && !(await sequenceOk(req.orgId, req.user.id, sinceIso, (p) => [...p, { type: b.type, at }]))) {
             return res.status(400).json({ success: false, error: 'That would break the order of your punches (in, break, out). Check the time or ask your manager.' });
         }
