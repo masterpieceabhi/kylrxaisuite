@@ -110,4 +110,13 @@ function invoiceMail({ to, org, invoice, pm, chargeDate }) {
     return { to, subject: 'Onn HR: invoice ' + invoice.number + ' for ' + money(invoice.totalCents), text: 'Hello,\n\n' + lines.join('\n\n') + '\n\nOnn HR\n' + who(org) };
 }
 
-module.exports = { setSenderForTests, recipientFor, deliver, daysBetween, upcomingMail, receiptMail, failedMail, reminderMail, suspendedMail, subscribedMail, invoiceMail };
+function upgradeMail({ to, org, plan, people, locations, reason }) {
+    const lines = [
+        'Your renewal date has arrived, but ' + who(org) + ' no longer fits the ' + plan.name + ' plan (' + people + ' people, ' + locations + (locations === 1 ? ' location' : ' locations') + ').',
+        reason + ' No invoice was issued and nothing was charged.',
+        'Open Owner settings and choose Growth (unlimited staff) to renew. Renewal runs again once the plan changes.'
+    ];
+    return { to, subject: 'Onn HR: upgrade needed to renew', text: 'Hello,\n\n' + lines.join('\n\n') + '\n\nOnn HR\n' + who(org) };
+}
+
+module.exports = { upgradeMail, setSenderForTests, recipientFor, deliver, daysBetween, upcomingMail, receiptMail, failedMail, reminderMail, suspendedMail, subscribedMail, invoiceMail };

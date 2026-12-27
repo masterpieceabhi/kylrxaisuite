@@ -399,7 +399,7 @@ async function cancel(orgId, by) {
 async function runCycle(todayIso = todayUtc(), { dryRun = false } = {}) {
     const { plans, dunning } = await loadPlans({ includeInactive: true });
     const snap = await accounts().get();
-    const out = { today: todayIso, dryRun, invoiced: [], retried: [], suspended: [], reminded: [], errors: [] };
+    const out = { today: todayIso, dryRun, invoiced: [], retried: [], suspended: [], reminded: [], upgradeRequired: [], errors: [] };
     for (const d of snap.docs) {
         let a = { id: d.id, ...d.data() };
         const orgId = a.orgId || d.id;
@@ -446,6 +446,20 @@ async function runCycle(todayIso = todayUtc(), { dryRun = false } = {}) {
             const interval = a.pendingInterval || a.interval;
             const period = R.periodFor(a.anchorDate || todayIso, interval, todayIso);
             const count = await headcountFor(orgId, a.includeContractors);
+            const misfit = R.planFit(plan, count.billable, count.locations);
+            if (misfit) {
+                out.upgradeRequired.push({ orgId, reason: misfit });
+                if (!dryRun) {
+                    await logEvent(orgId, 'upgrade_required', { reason: misfit });
+                    const noticeKey = a.currentPeriodEnd || a.trialEndsAt || todayIso;
+                    if ((a.billingNotices || {}).upgrade !== noticeKey) {
+                        const { org, people } = await mailContext(orgId);
+                        const sent = await BE.deliver(org, BE.upgradeMail({ to: BE.recipientFor(org, people), org, plan, people: count.billable, locations: count.locations, reason: misfit }));
+                        if (sent) await saveAccount(orgId, { billingNotices: { ...(a.billingNotices || {}), upgrade: noticeKey } });
+                    }
+                }
+                continue;
+            }
             out.invoiced.push({ orgId, planId: plan.id, headcount: count.billable, wasTrial, totalCents: R.buildInvoice({ plan, interval, headcount: count.billable, locations: count.locations, period, creditAvailableCents: a.creditCents || 0 }).totalCents });
             if (dryRun) continue;
             const org = await rawCollection('organizations').doc(orgId).get();
