@@ -89,10 +89,20 @@ function summary(run) {
 function create(deps) {
     async function runOnce(now = new Date(), env = process.env) {
         const s = settings(env);
-        const run = { day: dayOf(now), startedAt: now.toISOString(), retention: null, backup: null };
+        const run = { day: dayOf(now), startedAt: now.toISOString(), retention: null, backup: null, seconds: {} };
+        // each step is logged when it starts and when it ends, so a slow or stuck step shows in the logs
+        const step = async (name, work) => {
+            const t = Date.now();
+            deps.log('info', `[DailyJobs] ${run.day} ${name} started`);
+            try { return await work(); } finally {
+                const sec = Math.round((Date.now() - t) / 1000);
+                run.seconds[name] = sec;
+                deps.log('info', `[DailyJobs] ${run.day} ${name} finished in ${sec}s`);
+            }
+        };
 
         try {
-            const rows = await deps.retention({ dryRun: !s.retentionReal });
+            const rows = await step('retention', () => deps.retention({ dryRun: !s.retentionReal }));
             run.retention = {
                 real: s.retentionReal,
                 eligible: rows.reduce((n, r) => n + (r.eligible || 0), 0),
@@ -106,7 +116,7 @@ function create(deps) {
         else {
             try {
                 await deps.ensureDir(s.backupDir);
-                const made = await deps.backup({ outRoot: s.backupDir, now });
+                const made = await step('backup', () => deps.backup({ outRoot: s.backupDir, now }));
                 // old folders go only after today's backup exists
                 const prune = foldersToPrune(await deps.listDir(s.backupDir), now, s.keepDays);
                 let pruned = 0;
@@ -117,18 +127,18 @@ function create(deps) {
 
         // reminder emails (services/email-reminders.js); their failure is reported but never blocks the rest
         if (deps.reminders) {
-            try { const m = await deps.reminders(); run.reminders = { emails: m.emails || 0, companies: m.companies || 0, errors: (m.errors || []).slice(0, 10), ...(m.skipped ? { skipped: m.skipped } : {}) }; } catch (e) { run.reminders = { error: String((e && e.message) || e).slice(0, 200) }; }
+            try { const m = await step('reminders', () => deps.reminders()); run.reminders = { emails: m.emails || 0, companies: m.companies || 0, errors: (m.errors || []).slice(0, 10), ...(m.skipped ? { skipped: m.skipped } : {}) }; } catch (e) { run.reminders = { error: String((e && e.message) || e).slice(0, 200) }; }
         }
 
         // closed companies: the reminder 3 days before, then deletion and the written confirmation (services/company-data.js)
         if (deps.closures) {
-            try { const c = await deps.closures(); run.closures = { reminded: c.reminded || 0, deleted: c.deleted || 0, errors: (c.errors || []).slice(0, 10), ...(c.skipped ? { skipped: c.skipped } : {}) }; } catch (e) { run.closures = { error: String((e && e.message) || e).slice(0, 200) }; }
+            try { const c = await step('closures', () => deps.closures()); run.closures = { reminded: c.reminded || 0, deleted: c.deleted || 0, errors: (c.errors || []).slice(0, 10), ...(c.skipped ? { skipped: c.skipped } : {}) }; } catch (e) { run.closures = { error: String((e && e.message) || e).slice(0, 200) }; }
         }
 
         // billing: counts only (no company names in the run record); the dry run is the first week's check
         if (deps.billing) {
             try {
-                const b = await deps.billing({ dryRun: !s.billingLive, today: run.day });
+                const b = await step('billing', () => deps.billing({ dryRun: !s.billingLive, today: run.day }));
                 run.billing = { live: s.billingLive, invoiced: b.invoiced.length, retried: b.retried.length, suspended: b.suspended.length, reminded: b.reminded.length, upgradeRequired: b.upgradeRequired.length, errors: b.errors.length };
             } catch (e) { run.billing = { live: s.billingLive, error: String((e && e.message) || e).slice(0, 200) }; }
         }
@@ -165,7 +175,7 @@ function realDeps() {
             return db.runTransaction(async (tx) => {
                 const snap = await tx.get(ref);
                 const had = (typeof snap.exists === 'function' ? snap.exists() : snap.exists) ? snap.data() : {};
-                if (had.claimedDay === day) return false;
+                if (!claimAllowed(had, day, Date.now())) return false;
                 tx.set(ref, { claimedDay: day, claimedAt: new Date().toISOString() }, { merge: true });
                 return true;
             });
@@ -209,6 +219,18 @@ async function status(env = process.env) {
     };
 }
 
+/**
+ * May this copy of the server take the day's run? Not when the day already finished. Not while another copy's claim
+ * is still fresh. A claim older than CLAIM_LEASE_MS belonged to a run that was stopped (for example by a restart),
+ * so the day is taken again.
+ */
+const CLAIM_LEASE_MS = 2 * 60 * 60 * 1000;
+function claimAllowed(had, day, nowMs = Date.now()) {
+    if (had && had.last && had.last.day === day && had.last.finishedAt) return false;
+    if (had && had.claimedDay === day && nowMs - Date.parse(had.claimedAt) < CLAIM_LEASE_MS) return false;
+    return true;
+}
+
 let timer = null;
 function startJobs() {
     if (timer || settings().off) return false;
@@ -219,4 +241,4 @@ function startJobs() {
     return true;
 }
 
-module.exports = { create, settings, isDue, foldersToPrune, summary, status, startJobs, realDeps, DEFAULT_KEEP_DAYS, DEFAULT_HOUR_UTC };
+module.exports = { create, settings, isDue, foldersToPrune, summary, status, startJobs, realDeps, claimAllowed, CLAIM_LEASE_MS, DEFAULT_KEEP_DAYS, DEFAULT_HOUR_UTC };

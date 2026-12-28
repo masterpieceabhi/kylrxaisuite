@@ -177,3 +177,34 @@ test('without a billing step the run is unchanged', async () => {
     assert.equal(run.billing, undefined);
     assert.doesNotMatch(run.summary, /billing/);
 });
+
+/* ------------------------- a stopped run does not block the day ------------------------- */
+
+test('a day that finished is not run again; a fresh claim blocks others; a stale claim is taken again', () => {
+    const now = Date.parse('2026-12-28T16:00:00Z');
+    const fresh = new Date(now - 10 * 60 * 1000).toISOString();   // 10 minutes ago
+    const stale = new Date(now - 3 * 60 * 60 * 1000).toISOString(); // 3 hours ago
+    assert.equal(D.claimAllowed({}, '2026-12-28', now), true, 'nothing claimed yet');
+    assert.equal(D.claimAllowed({ claimedDay: '2026-12-28', claimedAt: fresh }, '2026-12-28', now), false, 'another copy is running');
+    assert.equal(D.claimAllowed({ claimedDay: '2026-12-28', claimedAt: stale }, '2026-12-28', now), true, 'the run was stopped: take the day again');
+    assert.equal(D.claimAllowed({ claimedDay: '2026-12-28', claimedAt: fresh, last: { day: '2026-12-28', finishedAt: fresh } }, '2026-12-28', now), false, 'finished today');
+    assert.equal(D.claimAllowed({ claimedDay: '2026-12-27', claimedAt: stale, last: { day: '2026-12-27', finishedAt: stale } }, '2026-12-28', now), true, 'yesterday does not block today');
+    assert.equal(D.claimAllowed({ claimedDay: '2026-12-28', claimedAt: undefined }, '2026-12-28', now), true, 'a claim with no time is not trusted to block');
+});
+
+test('each step is timed in the run record and logged when it starts and ends', async () => {
+    const calls = { logs: [] };
+    const jobs = D.create({
+        claimDay: async () => true,
+        saveRun: async () => {},
+        retention: async () => { await new Promise((r) => setTimeout(r, 5)); return []; },
+        reminders: async () => ({ emails: 0, companies: 0, errors: [] }),
+        closures: async () => ({ reminded: 0, deleted: 0, errors: [] }),
+        log: (level, message) => calls.logs.push(message)
+    });
+    const run = await jobs.runOnce(at('2026-12-28T16:00:00Z'), {});
+    assert.equal(typeof run.seconds.retention, 'number');
+    assert.equal(typeof run.seconds.reminders, 'number');
+    assert.ok(calls.logs.some((m) => /retention started/.test(m)));
+    assert.ok(calls.logs.some((m) => /retention finished in \d+s/.test(m)));
+});
