@@ -120,15 +120,16 @@ async function subscribe(orgId, org, { planId, interval = 'monthly', includeCont
     if (!R.INTERVALS.includes(interval)) throw Object.assign(new Error('interval must be monthly or annual'), { statusCode: 400 });
     const existing = await getAccount(orgId);
     if (existing && existing.state !== 'cancelled') throw Object.assign(new Error('This company already has a subscription. Use change plan.'), { statusCode: 409 });
+    // Sign-up must fit the plan on both paths (stop-before-charge and live): Starter stops at 15 people.
+    const count = await headcountFor(orgId, includeContractors);
+    const fit = R.planFit(plan, count.billable, count.locations);
+    if (fit) throw Object.assign(new Error(fit), { statusCode: 409 });
     if (stopBeforeCharge()) {
         let customerId = await customerIdOf(orgId);
         if (!customerId) {
             const c = await getProvider().createCustomer({ orgId, name: org.name || org.companyName || orgId, email: org.billingEmail || org.email || null });
             customerId = c.id;
         }
-        const count = await headcountFor(orgId, includeContractors);
-        const fit = R.planFit(plan, count.billable, count.locations);
-        if (fit) throw Object.assign(new Error(fit), { statusCode: 409 });
         const cycle = R.priceCycle(plan, count.billable, interval, count.locations);
         const quote = { orgId, planId, planName: plan.name, interval, includeContractors: Boolean(includeContractors), billable: count.billable, invoicePreview: cycle, providerCustomerId: customerId, createdAt: nowIso(), createdBy: by || null, stoppedBeforeCharge: true };
         await testQuotes().doc(orgId).set(quote);
