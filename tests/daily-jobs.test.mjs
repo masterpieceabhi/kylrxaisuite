@@ -33,13 +33,15 @@ function world({ retentionRows = [], folders = [], backupFails = false, retentio
 }
 
 test('settings: safe defaults, and odd values are ignored', () => {
-    assert.deepEqual(D.settings({}), { off: false, hourUtc: 8, retentionReal: false, backupDir: null, keepDays: 35 });
+    assert.deepEqual(D.settings({}), { off: false, hourUtc: 8, retentionReal: false, billingLive: false, backupDir: null, keepDays: 35 });
     const s = D.settings({ DAILY_JOBS: 'off', DAILY_JOBS_HOUR_UTC: '3', RETENTION_AUTO: 'on', BACKUP_DIR: 'backups', BACKUP_KEEP_DAYS: '90' });
     assert.equal(s.off, true); assert.equal(s.hourUtc, 3); assert.equal(s.retentionReal, true); assert.equal(s.keepDays, 90);
     assert.equal(path.isAbsolute(s.backupDir), true);
     assert.equal(D.settings({ RETENTION_AUTO: 'yes' }).retentionReal, false, 'only the exact word turns deleting on');
     assert.equal(D.settings({ BACKUP_KEEP_DAYS: '1' }).keepDays, 35, 'never fewer than a week of backups');
     assert.equal(D.settings({ DAILY_JOBS_HOUR_UTC: '25' }).hourUtc, 8);
+    assert.equal(D.settings({ BILLING_AUTO: 'on' }).billingLive, true);
+    assert.equal(D.settings({ BILLING_AUTO: 'yes' }).billingLive, false, 'only the exact word turns billing on');
 });
 
 test('a run is due once a day, and not before the chosen hour', () => {
@@ -119,4 +121,59 @@ test('the check runs the work once a day, not before the hour, and not at all wh
     const off = world();
     assert.equal(await off.jobs.tick(at('2026-11-18T12:00:00Z'), { DAILY_JOBS: 'off' }), null);
     assert.equal(off.calls.retention.length, 0);
+});
+
+/* ------------------------- billing cycle in the daily run ------------------------- */
+
+function billingWorld({ result = { invoiced: [{}, {}], retried: [], suspended: [], reminded: [], upgradeRequired: [{}], errors: [] }, fails = false } = {}) {
+    const calls = { billing: [], saved: [], logs: [] };
+    const jobs = D.create({
+        claimDay: async () => true,
+        saveRun: async (run) => { calls.saved.push(run); },
+        retention: async () => [],
+        ensureDir: async () => {},
+        listDir: async () => [],
+        removeDir: async () => {},
+        log: (level, message) => calls.logs.push([level, message]),
+        billing: async (opts) => { calls.billing.push(opts); if (fails) throw new Error('billing store unavailable'); return result; }
+    });
+    return { jobs, calls };
+}
+
+test('the billing cycle runs as a dry run by default, and only acts with BILLING_AUTO=on', async () => {
+    const dry = billingWorld();
+    const run = await dry.jobs.runOnce(at('2026-12-28T08:00:00Z'), {});
+    assert.deepEqual(dry.calls.billing, [{ dryRun: true, today: '2026-12-28' }]);
+    assert.equal(run.billing.live, false);
+    assert.equal(run.billing.invoiced, 2);
+    assert.equal(run.billing.upgradeRequired, 1);
+    assert.match(run.summary, /billing dry run, nothing changed: 2 to invoice, 0 to retry, 0 to suspend, 1 need an upgrade/);
+    assert.equal(run.ok, true);
+
+    const live = billingWorld();
+    const run2 = await live.jobs.runOnce(at('2026-12-28T08:00:00Z'), { BILLING_AUTO: 'on' });
+    assert.deepEqual(live.calls.billing, [{ dryRun: false, today: '2026-12-28' }]);
+    assert.equal(run2.billing.live, true);
+    assert.match(run2.summary, /billing: 2 to invoice/);
+});
+
+test('a billing failure or a company the cycle could not handle marks the run as not ok, without stopping the rest', async () => {
+    const broke = billingWorld({ fails: true });
+    const run = await broke.jobs.runOnce(at('2026-12-28T08:00:00Z'), {});
+    assert.match(run.billing.error, /billing store unavailable/);
+    assert.match(run.summary, /billing failed \(billing store unavailable\)/);
+    assert.equal(run.ok, false);
+
+    const stuck = billingWorld({ result: { invoiced: [], retried: [], suspended: [], reminded: [], upgradeRequired: [], errors: [{ orgId: 'x', error: 'plan missing' }] } });
+    const run2 = await stuck.jobs.runOnce(at('2026-12-28T08:00:00Z'), {});
+    assert.equal(run2.billing.errors, 1);
+    assert.match(run2.summary, /1 could not be handled/);
+    assert.equal(run2.ok, false);
+});
+
+test('without a billing step the run is unchanged', async () => {
+    const w = world();
+    const run = await w.jobs.runOnce(at('2026-11-18T08:00:00Z'), {});
+    assert.equal(run.billing, undefined);
+    assert.doesNotMatch(run.summary, /billing/);
 });

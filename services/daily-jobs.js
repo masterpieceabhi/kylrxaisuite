@@ -8,6 +8,10 @@
  *
  *   Reminders  services/email-reminders.js: open checklist tasks, unread policies, unsigned documents (REMINDERS_EMAIL=off stops them).
  *
+ *   Billing    services/billing-service.js runCycle: renewals, retries, suspensions, upgrade notices.
+ *              BILLING_AUTO=on -> acts. Anything else -> a dry run: counts what WOULD happen, writes and sends nothing.
+ *              With BILLING_STOP_BEFORE_CHARGE=1 (production) it records invoices but never charges a card.
+ *
  * It runs once per calendar day (UTC), at or after DAILY_JOBS_HOUR_UTC (default 8, about 2-3 am US Central). The day is
  * claimed in the database first, inside a transaction, so a restart does not run it twice and two copies of the server
  * do not both run it. What happened is kept in `platform_jobs/daily` and the last 60 runs in its `runs` list.
@@ -32,6 +36,7 @@ function settings(env = process.env) {
         off: env.DAILY_JOBS === 'off',
         hourUtc: hour,
         retentionReal: env.RETENTION_AUTO === 'on',
+        billingLive: env.BILLING_AUTO === 'on',
         backupDir: env.BACKUP_DIR ? path.resolve(env.BACKUP_DIR) : null,
         keepDays: Number.isFinite(keep) && keep >= 7 && keep <= 3650 ? Math.floor(keep) : DEFAULT_KEEP_DAYS // never fewer than a week
     };
@@ -66,6 +71,8 @@ function summary(run) {
     const m = run.reminders;
     if (m) parts.push(m.skipped ? `no reminders (${m.skipped})` : m.error ? `reminders failed (${m.error})` : `${m.emails} reminder ${m.emails === 1 ? 'email' : 'emails'} sent${m.errors && m.errors.length ? `, ${m.errors.length} ${m.errors.length === 1 ? 'company' : 'companies'} failed` : ''}`);
     const c = run.closures;
+    const g = run.billing;
+    if (g) parts.push(g.error ? `billing failed (${g.error})` : `${g.live ? 'billing' : 'billing dry run, nothing changed'}: ${g.invoiced} to invoice, ${g.retried} to retry, ${g.suspended} to suspend, ${g.upgradeRequired} need an upgrade${g.errors ? `, ${g.errors} could not be handled` : ''}`);
     if (c && (c.error || c.deleted || c.reminded || (c.errors && c.errors.length) || c.skipped)) parts.push(c.error ? `closed-company step failed (${c.error})` : `${c.deleted} closed ${c.deleted === 1 ? 'company' : 'companies'} deleted, ${c.reminded} reminded${c.skipped ? ` (${c.skipped})` : ''}${c.errors && c.errors.length ? `, ${c.errors.length} failed` : ''}`);
     return parts.join('; ');
 }
@@ -118,8 +125,16 @@ function create(deps) {
             try { const c = await deps.closures(); run.closures = { reminded: c.reminded || 0, deleted: c.deleted || 0, errors: (c.errors || []).slice(0, 10), ...(c.skipped ? { skipped: c.skipped } : {}) }; } catch (e) { run.closures = { error: String((e && e.message) || e).slice(0, 200) }; }
         }
 
+        // billing: counts only (no company names in the run record); the dry run is the first week's check
+        if (deps.billing) {
+            try {
+                const b = await deps.billing({ dryRun: !s.billingLive, today: run.day });
+                run.billing = { live: s.billingLive, invoiced: b.invoiced.length, retried: b.retried.length, suspended: b.suspended.length, reminded: b.reminded.length, upgradeRequired: b.upgradeRequired.length, errors: b.errors.length };
+            } catch (e) { run.billing = { live: s.billingLive, error: String((e && e.message) || e).slice(0, 200) }; }
+        }
+
         run.finishedAt = new Date().toISOString();
-        run.ok = !(run.retention && run.retention.error) && !(run.backup && run.backup.error) && !(run.retention && run.retention.failed) && !(run.closures && (run.closures.error || (run.closures.errors && run.closures.errors.length)));
+        run.ok = !(run.retention && run.retention.error) && !(run.backup && run.backup.error) && !(run.retention && run.retention.failed) && !(run.closures && (run.closures.error || (run.closures.errors && run.closures.errors.length))) && !(run.billing && (run.billing.error || run.billing.errors));
         run.summary = summary(run);
         deps.log(run.ok ? 'info' : 'error', `[DailyJobs] ${run.day}: ${run.summary}`);
         try { await deps.saveRun(run); } catch (e) { deps.log('error', `[DailyJobs] could not record the run: ${e.message}`); }
@@ -166,6 +181,7 @@ function realDeps() {
         reminders: () => require('./email-reminders').runAll(),
         closures: () => require('./company-data').runDue(),
         people: () => require('./person-deletion').live().runDue(),
+        billing: ({ dryRun, today }) => require('./billing-service').runCycle(today, { dryRun }),
         async backup({ outRoot, now }) {
             const B = require('../scripts/backup');
             const c = B.connect();
