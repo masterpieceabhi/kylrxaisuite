@@ -454,13 +454,20 @@ router.get('/taxes', ...VIEW, run(async (req, res) => {
 }));
 
 // Each person may read their own pay stubs; payroll roles may read anyone's in their company.
+// A saved Gusto connection that this server cannot decrypt (for example after the server secret changed) is shown
+// as "not available", not as a 500. The server logs it so an operator can fix the secret.
+const undecryptable = (e) => /unable to authenticate data|unsupported state/i.test(String(e && e.message));
+const UNAVAILABLE_NOTE = 'Pay stubs are not available right now. Ask your admin.';
+
 router.get('/my/pay-stubs', requireUsOrg, run(async (req, res) => {
-    const ctx = await ctxFor(req);
-    try { res.json({ success: true, data: await payroll.payStubs(ctx, actorOf(req)) }); } catch (e) {
+    try {
+        const ctx = await ctxFor(req);
+        return res.json({ success: true, data: await payroll.payStubs(ctx, actorOf(req)) });
+    } catch (e) {
         if (e.code === 'not_linked' || e.code === 'not_connected') return res.json({ success: true, data: [], note: 'No pay stubs yet.' });
+        if (undecryptable(e)) { console.error('[gusto] saved connection cannot be decrypted; check the server secret (pay stubs)'); return res.json({ success: true, data: [], note: UNAVAILABLE_NOTE }); }
         throw e;
     }
-    return undefined;
 }));
 
 router.get('/pay-stubs/:userId', ...VIEW, requirePermission('people.read_pay'), run(async (req, res) => {
@@ -558,9 +565,12 @@ router.get('/tax-forms', ...VIEW, run(async (req, res) => {
 
 // Each person may read their own W-2 list and files. The form id is checked against that person's own list.
 router.get('/my/tax-forms', requireUsOrg, run(async (req, res) => {
-    const ctx = await ctxFor(req);
-    try { return res.json({ success: true, data: await taxForms.formsFor(ctx, 'employee', actorOf(req)) }); } catch (e) {
+    try {
+        const ctx = await ctxFor(req);
+        return res.json({ success: true, data: await taxForms.formsFor(ctx, 'employee', actorOf(req)) });
+    } catch (e) {
         if (e.code === 'not_connected') return res.json({ success: true, data: [] });
+        if (undecryptable(e)) { console.error('[gusto] saved connection cannot be decrypted; check the server secret (tax forms)'); return res.json({ success: true, data: [], note: UNAVAILABLE_NOTE }); }
         throw e;
     }
 }));
