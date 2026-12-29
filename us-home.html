@@ -13,12 +13,12 @@ html,body{margin:0}
 body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;color:var(--ink);background:var(--bg);min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 button{font:inherit;cursor:pointer}
 a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #bfdbfe;outline-offset:2px}
-.top{display:flex;align-items:center;gap:12px;padding:18px 16px 2px;max-width:720px;margin:0 auto}
+.top{display:flex;align-items:center;gap:12px;padding:18px 16px 2px;max-width:1100px;margin:0 auto}
 .avatar{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#2f5bea,#6d3fd1);color:#fff;font-weight:700;display:grid;place-items:center;overflow:hidden;flex:none;font-size:16px}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .who b{display:block;font-size:17px;font-weight:600}
 .role{display:inline-block;margin-top:2px;padding:2px 9px;border-radius:999px;background:#eef2ff;color:var(--blue);font-size:12px;font-weight:600}
-.view{padding:0 16px 24px;max-width:720px;margin:0 auto}
+.view{padding:0 16px 24px;max-width:1100px;margin:0 auto}
 h1.large{font-size:30px;font-weight:700;letter-spacing:-.3px;margin:12px 0 14px}
 #msg{background:#fee2e2;color:#b91c1c;border-radius:12px;padding:12px 14px;margin:0 0 14px}
 #msg a{color:#b91c1c;font-weight:700}
@@ -29,20 +29,32 @@ h1.large{font-size:30px;font-weight:700;letter-spacing:-.3px;margin:12px 0 14px}
 .clockbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px;min-height:56px;border-radius:16px;color:#fff;text-decoration:none;font-size:17px;font-weight:700;background:linear-gradient(135deg,#16a34a,#22c55e);box-shadow:0 8px 20px rgba(22,163,74,.3)}
 .clockbtn.out{background:linear-gradient(135deg,#dc2626,#f43f5e);box-shadow:0 8px 20px rgba(220,38,38,.3)}
 .clockbtn svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,130px));justify-content:start;gap:8px;margin-bottom:14px}
 .qt{background:#fff;border-radius:16px;padding:12px 4px 10px;text-align:center;text-decoration:none;color:var(--ink);font-size:12px;font-weight:500;line-height:1.25;min-height:44px}
 .ic{width:38px;height:38px;border-radius:10px;margin:0 auto 6px;display:grid;place-items:center;flex:none}
 .qt .ic{margin-bottom:6px}
 .ic svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.list{background:#fff;border-radius:16px;overflow:hidden;margin-bottom:14px}
-a.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);min-height:56px}
-.list a.row:first-child{border-top:0}
-.row .ic{width:30px;height:30px;border-radius:8px;margin:0}
-.row .ic svg{width:18px;height:18px}
-.rt{flex:1;min-width:0}
-.rt b{display:block;font-weight:500;font-size:16px}
-.rt small{color:var(--muted);font-size:13px}
-.chev{color:#c4c7cf;font-size:20px}
+/* item grids: 4 per row on phones, more on wider screens (auto-fill) */
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,130px));justify-content:start;gap:8px;margin-bottom:14px}
+a.row{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:12px 4px 10px;background:#fff;border-radius:16px;text-decoration:none;color:var(--ink);min-height:44px;text-align:center}
+.row .ic{width:40px;height:40px;border-radius:12px;margin:0}
+.row .ic svg{width:22px;height:22px}
+.rt{min-width:0;width:100%}
+.rt b{display:block;font-weight:500;font-size:12px;line-height:1.25}
+.rt small{display:none}
+.chev{display:none}
+/* list rows (Settings): one column with a line between rows */
+.list.rows{display:block;background:#fff;border-radius:16px;overflow:hidden}
+.list.rows a.row{flex-direction:row;align-items:center;gap:12px;padding:12px 14px;border-radius:0;border-top:1px solid var(--line);text-align:left;min-height:56px}
+.list.rows a.row:first-child{border-top:0}
+.list.rows .row .ic{width:30px;height:30px;border-radius:8px}
+.list.rows .row .ic svg{width:18px;height:18px}
+.list.rows .rt{text-align:left;width:auto;flex:1}
+.list.rows .rt b{font-size:16px}
+.list.rows .chev{display:block;color:#c4c7cf;font-size:20px}
+/* section heading icon */
+.gti{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;margin-right:7px;vertical-align:-5px;color:#fff}
+.gti svg{width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:18px 4px 6px;font-weight:600}
 .lang{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-top:1px solid var(--line);font-size:16px}
 .lang .seg{display:flex;gap:6px}
@@ -67,8 +79,8 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
 .tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tab.on{color:var(--blue);font-weight:600}
 @media (max-width:420px){
-  .quick{gap:8px}
-  .qt{font-size:11px}
+  .quick,.list{gap:6px}
+  .qt,a.row{font-size:11px}
 }
 </style>
 </head>
@@ -99,8 +111,8 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
     <a class="qt" href="my-benefits.html"><span class="ic" style="background:#6d3fd1"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span><span data-tx="benefits">Benefits</span></a>
   </div>
 
-  <section id="setupSec" class="setup" hidden><h2 class="gt" id="setupTitle" style="margin-top:0">Getting started</h2><p class="hint" id="setupHint"></p><ol id="setupList"></ol></section>
-  <section id="recentSec" hidden><h2 class="gt" data-tx="recent">Recently used</h2><div class="list" id="recent"></div></section>
+  <section id="setupSec" class="setup" hidden><h2 class="gt" style="margin-top:0"><span class="gti" style="background:#f59e0b"><svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 2.9 1-6.2-4.5-4.4 6.2-.9z"/></svg></span><span id="setupTitle">Getting started</span></h2><p class="hint" id="setupHint"></p><ol id="setupList"></ol></section>
+  <section id="recentSec" hidden><h2 class="gt"><span class="gti" style="background:#2f5bea"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span data-tx="recent">Recently used</span></h2><div class="list" id="recent"></div></section>
   <div id="workSec" hidden></div>
 </section>
 
@@ -122,8 +134,8 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
   <label class="find"><span class="hint" data-tx="find">Find a page</span><input id="find" type="search" autocomplete="off" data-tx-ph="findPh" placeholder="For example: time off, I-9, payroll"></label>
   <div id="g-me"></div>
 
-  <h2 class="gt" data-tx="settings">Settings</h2>
-  <div class="list">
+  <h2 class="gt"><span class="gti" style="background:#64748b"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span data-tx="settings">Settings</span></h2>
+  <div class="list rows">
     <div class="lang"><span data-tx="language">Language</span><span class="seg"><button type="button" data-l="en">EN</button><button type="button" data-l="es">ES</button></span></div>
     <a class="row" href="set-password.html"><span class="ic" style="background:#64748b"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span class="rt"><b data-tx="password">Change password</b></span><span class="chev">›</span></a>
     <a class="row" href="help.html"><span class="ic" style="background:#64748b"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6M12 17h.01"/></svg></span><span class="rt"><b data-tx="help">Help</b></span><span class="chev">›</span></a>
@@ -209,6 +221,19 @@ const PAGE_ICON = {
   'my-policies.html': ['doc', '#f59e0b'], 'my-news.html': ['news', '#ef4444'], 'my-training.html': ['book', '#6d3fd1'],
   'my-goals.html': ['star', '#f59e0b'], 'my-reviews.html': ['chat', '#6d3fd1'], 'my-surveys.html': ['chat', '#0ea5e9'],
   'my-exit-interview.html': ['exit', '#64748b'], 'set-password.html': ['lock', '#64748b']
+};
+// Icon chip for each section heading
+const GT_ICON = {
+  'Work time': ['clock', '#2f5bea'], 'Money': ['card', '#16a34a'], 'My information': ['user', '#6d3fd1'], 'Company': ['news', '#f59e0b'],
+  'Settings': ['lock', '#64748b'], 'Recently used': ['clock', '#2f5bea'], 'Getting started': ['star', '#f59e0b'], 'Manage': ['list', '#6d3fd1'],
+  'Every day': ['cal', '#0ea5e9'], 'Time and pay': ['card', '#16a34a'], 'Hiring and new hires': ['user', '#6d3fd1'], 'People and culture': ['book', '#f59e0b'],
+  'Compliance and reports': ['shield', '#ef4444'], 'More': ['list', '#64748b']
+};
+const gtHead = (text, key) => {
+  const [k, c] = GT_ICON[key] || ['list', '#6d3fd1'];
+  const h = document.createElement('h2'); h.className = 'gt';
+  h.innerHTML = `<span class="gti" style="background:${c}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg></span>`;
+  h.append(text); return h;
 };
 const iconHtml = (href) => { const [k, c] = PAGE_ICON[href] || ['list', '#6d3fd1']; return `<span class="ic" style="background:${c}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg></span>`; };
 
@@ -333,7 +358,7 @@ async function renderMine(user) {
     groups.forEach(([[en, es], hrefs]) => {
       const rows = hrefs.map((h) => shown.get(h)).filter(Boolean).map((p) => row(loc(p)));
       if (!rows.length) return;
-      const h = document.createElement('h2'); h.className = 'gt'; h.textContent = lang === 'es' ? es : en;
+      const h = gtHead(lang === 'es' ? es : en, en);
       const l = document.createElement('div'); l.className = 'list group'; l.append(...rows);
       parts.push(h, l);
     });
@@ -348,14 +373,14 @@ function row([href, name, text]) {
   return a;
 }
 function section(title, rows) {
-  const s = document.createElement('section'); const h = document.createElement('h2'); h.className = 'gt'; h.textContent = title;
+  const s = document.createElement('section'); const h = gtHead(title, title);
   const d = document.createElement('div'); d.className = 'list'; d.append(...rows); s.append(h, d); return s;
 }
 // company pages (for the people who run the company), shown on Home
 function showWork(open) {
   lastOpen = open;
   const placed = new Set(); const parts = [];
-  const h = document.createElement('h2'); h.className = 'gt'; h.textContent = TX[lang].manage;
+  const h = gtHead(TX[lang].manage, 'Manage');
   GROUPS.forEach(([name, hrefs]) => { const rows = open.filter((p) => hrefs.includes(p[0])); rows.forEach((p) => placed.add(p[0])); if (rows.length) parts.push(section(name, rows.map((p) => row(loc(p))))); });
   const rest = open.filter((p) => !placed.has(p[0])); if (rest.length) parts.push(section('More', rest.map((p) => row(loc(p)))));
   $('workSec').replaceChildren(...(parts.length ? [h, ...parts] : []));

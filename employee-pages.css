@@ -1,0 +1,14 @@
+/* Employee inner pages. Linked only from pages whose <body> has class "emp" (not the shared shell, so admin pages are unchanged).
+   Same look as the home screen: an icon on each section title, and buttons that line up in rows that wrap on phones. */
+body.emp{--ic:"•"}
+body.emp h2{display:flex;align-items:center;gap:10px}
+body.emp h2::before{content:var(--ic);display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;border-radius:10px;background:var(--accent-soft,#eff6ff);color:var(--accent,#2563eb);font-size:15px;line-height:1}
+body.emp details h2{display:block}
+body.emp details h2::before{display:none}
+
+/* Two or more buttons next to each other sit in one row: same height, same width, wrapping on small screens. */
+body.emp div:not(.lang):has(> button + button){display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+body.emp div:not(.lang):has(> button + button) > button{flex:1 1 160px;min-height:46px;margin:0}
+body.emp .row{flex-wrap:wrap}
+body.emp .row > button{flex:0 0 auto;min-height:44px}
+body.emp button.go{min-height:50px;font-size:16px;font-weight:700}
