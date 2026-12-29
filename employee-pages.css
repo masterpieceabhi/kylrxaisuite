@@ -12,3 +12,18 @@ body.emp div:not(.lang):has(> button + button) > button{flex:1 1 160px;min-heigh
 body.emp .row{flex-wrap:wrap}
 body.emp .row > button{flex:0 0 auto;min-height:44px}
 body.emp button.go{min-height:50px;font-size:16px;font-weight:700}
+
+/* One width and one header on every inner page. Pages set their own widths (520px to 720px); this makes them match. */
+body.emp main{max-width:960px!important;padding:16px 20px 32px!important;margin-left:auto!important;margin-right:auto!important}
+body.emp header{padding:12px 20px!important}
+body.emp header > div{max-width:960px;margin:0 auto;padding:0}
+@media (max-width:640px){
+  body.emp main{padding:12px!important}
+  body.emp header{padding:10px 12px!important}
+}
+
+/* Action buttons: pill shape with a small icon chip (icon comes from employee-pages.js). */
+body.emp button[data-ic]:not([data-open]){display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;font-weight:600}
+body.emp button[data-ic]:not([data-open])::before{content:attr(data-ic);display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;border-radius:50%;background:rgba(15,23,42,.07);font-size:13px;line-height:1}
+body.emp button.go[data-ic]::before{background:rgba(255,255,255,.22)}
+body.emp div:not(.lang):has(> button + button) > button{border-radius:999px}
