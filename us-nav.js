@@ -92,6 +92,8 @@ async function signOut() {
 let quickHolder = null;
 function build() {
     if (document.querySelector('.onn-bar')) return;
+    // Home has its own header and bottom tabs (data-shell-tabs), so it gets no injected bar
+    if (document.body.hasAttribute('data-shell-tabs')) return;
     const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
 
     const main = document.querySelector('main') || document.body.firstElementChild;

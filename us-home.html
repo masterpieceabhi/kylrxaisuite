@@ -2,91 +2,170 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-    <style>/* no-zoom */ input, select, textarea { font-size: 16px !important; }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>/* no-zoom */ input, select, textarea { font-size: 16px !important; }</style>
 <title>Home | Onn HR</title>
 <style>
-:root{--ink:#1e1b4b;--muted:#5b6785;--line:#dbe4ff;--blue:#2563eb;--sky:#e0f2fe;--purple:#7c3aed;--lilac:#f3e8ff;--bg:#f0f7ff}
-*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:linear-gradient(180deg,#eaf4ff 0%,#f5f0ff 100%);min-height:100vh;display:flex;flex-direction:column}
-header.hero{position:relative;overflow:hidden;background:linear-gradient(90deg,#bae6fd,#ddd6fe);border-bottom:1px solid var(--line);padding:0}
-h1{margin:0;font-size:20px;color:#3b0764}h2{margin:0 0 10px;font-size:16px;color:#4c1d95}.hint{color:var(--muted);font-size:13px}
-main{max-width:1100px;width:100%;margin:0 auto;padding:24px;display:grid;gap:22px;flex:1}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-a.tile{display:block;background:#fff;border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:14px;padding:14px;text-decoration:none;color:var(--ink);box-shadow:0 1px 3px rgba(79,70,229,.08)}a.tile:hover,a.tile:focus{border-color:var(--purple);outline:none;box-shadow:0 0 0 3px #ddd6fe}
-a.tile b{display:block;font-size:15px;color:#1e3a8a}a.tile span{color:var(--muted);font-size:13px}
-/* action groups: each group has its own tint, so a person can scan by what they want to do */
-.grp{background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:16px;padding:14px}
-.grp.g-do{border-top:4px solid #0ea5e9}.grp.g-ask{border-top:4px solid #7c3aed}.grp.g-info{border-top:4px solid #2563eb}.grp.g-learn{border-top:4px solid #a855f7}
-.grp.g-do a.tile{border-left-color:#0ea5e9}.grp.g-ask a.tile{border-left-color:#7c3aed}.grp.g-info a.tile{border-left-color:#2563eb}.grp.g-learn a.tile{border-left-color:#a855f7}
-#mine{display:grid;grid-template-columns:1fr;gap:14px}
-footer{margin-top:auto;background:linear-gradient(90deg,#1e3a8a,#5b21b6);color:#e0e7ff;padding:16px 24px;font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
-footer a{color:#fff}
-a.tile[hidden],main section[hidden]{display:none}
-.setup{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}.setup ol{margin:8px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px}.setup li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}.setup li.done{opacity:.6}.setup li b{display:block}.setup li span{color:var(--muted);font-size:13px}.setup li a{white-space:nowrap;background:var(--blue);color:#fff;text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:600}.setup .ok{color:#166534;font-weight:700;white-space:nowrap}.find{display:grid;gap:4px;max-width:420px}.find input{padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}
-#workSec{display:grid;gap:22px}#workSec h2,#recentSec h2,#mineSec h2{margin:0 0 10px;font-size:16px}
-button{padding:8px 14px;border:0;border-radius:8px;background:#e2e8f0;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
-#msg{display:none;background:#fee2e2;color:#b91c1c;border-radius:8px;padding:10px 14px}
-.lang{display:flex;gap:6px}.lang button{background:#fff;border:2px solid #cbd5e1;padding:4px 10px;font-size:13px}.lang button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+:root{--blue:#2f5bea;--purple:#6d3fd1;--ink:#111827;--muted:#6b7280;--line:#e5e7eb;--bg:#f2f2f7;--card:#fff;--green:#16a34a;--red:#dc2626}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;color:var(--ink);background:var(--bg);min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button{font:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #bfdbfe;outline-offset:2px}
+.top{display:flex;align-items:center;gap:12px;padding:18px 16px 2px;max-width:720px;margin:0 auto}
+.avatar{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#2f5bea,#6d3fd1);color:#fff;font-weight:700;display:grid;place-items:center;overflow:hidden;flex:none;font-size:16px}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.who b{display:block;font-size:17px;font-weight:600}
+.role{display:inline-block;margin-top:2px;padding:2px 9px;border-radius:999px;background:#eef2ff;color:var(--blue);font-size:12px;font-weight:600}
+.view{padding:0 16px 24px;max-width:720px;margin:0 auto}
+h1.large{font-size:30px;font-weight:700;letter-spacing:-.3px;margin:12px 0 14px}
+#msg{background:#fee2e2;color:#b91c1c;border-radius:12px;padding:12px 14px;margin:0 0 14px}
+#msg a{color:#b91c1c;font-weight:700}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px}
+.clock-status{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:#9ca3af;flex:none}
+.dot.live{background:var(--green);box-shadow:0 0 0 4px rgba(22,163,74,.18)}
+.clockbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px;min-height:56px;border-radius:16px;color:#fff;text-decoration:none;font-size:17px;font-weight:700;background:linear-gradient(135deg,#16a34a,#22c55e);box-shadow:0 8px 20px rgba(22,163,74,.3)}
+.clockbtn.out{background:linear-gradient(135deg,#dc2626,#f43f5e);box-shadow:0 8px 20px rgba(220,38,38,.3)}
+.clockbtn svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.qt{background:#fff;border-radius:16px;padding:12px 4px 10px;text-align:center;text-decoration:none;color:var(--ink);font-size:12px;font-weight:500;line-height:1.25;min-height:44px}
+.ic{width:38px;height:38px;border-radius:10px;margin:0 auto 6px;display:grid;place-items:center;flex:none}
+.qt .ic{margin-bottom:6px}
+.ic svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.list{background:#fff;border-radius:16px;overflow:hidden;margin-bottom:14px}
+a.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);min-height:56px}
+.list a.row:first-child{border-top:0}
+.row .ic{width:30px;height:30px;border-radius:8px;margin:0}
+.row .ic svg{width:18px;height:18px}
+.rt{flex:1;min-width:0}
+.rt b{display:block;font-weight:500;font-size:16px}
+.rt small{color:var(--muted);font-size:13px}
+.chev{color:#c4c7cf;font-size:20px}
+h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:18px 4px 6px;font-weight:600}
+.lang{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-top:1px solid var(--line);font-size:16px}
+.lang .seg{display:flex;gap:6px}
+.lang button{background:#f2f2f7;color:var(--ink);border:0;border-radius:9px;padding:8px 12px;font-weight:600;min-width:52px;min-height:40px}
+.lang button.on{background:var(--blue);color:#fff}
+.find{display:block;margin:4px 0 12px}
+.find input{width:100%;padding:11px 14px;border:0;border-radius:12px;background:#e9e9ee;font:inherit;color:var(--ink)}
+.setup{background:#fff;border-radius:16px;padding:14px 16px;margin-bottom:14px}
+.setup ol{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.setup li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.setup li.done{opacity:.6}
+.setup li b{display:block}
+.setup li span.why{color:var(--muted);font-size:13px}
+.setup li a{white-space:nowrap;background:var(--blue);color:#fff;text-decoration:none;padding:8px 12px;border-radius:9px;font-weight:600}
+.setup .ok{color:#166534;font-weight:700;white-space:nowrap}
+.hint{color:var(--muted);font-size:13px}
+.signout{display:block;width:100%;margin:16px 0 6px;padding:14px;border:0;border-radius:16px;background:#fff;color:var(--red);font-weight:600;font-size:16px;min-height:52px}
+.legal{text-align:center;font-size:12px;color:var(--muted);line-height:1.7;padding:8px 8px 0}
+.legal a{color:var(--blue);text-decoration:none}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:space-around;padding:6px 6px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+.tab{background:none;border:0;padding:4px 0;min-width:72px;min-height:48px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#8e8e93;font-size:11px}
+.tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--blue);font-weight:600}
+@media (max-width:420px){
+  .quick{gap:8px}
+  .qt{font-size:11px}
+}
 </style>
-  <style>
-  /* Home header: company banner behind, company logo, your photo. One look for every screen size. */
-  header.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,23,42,.10),rgba(15,23,42,.55));opacity:0;pointer-events:none}
-  header.hero.has-banner::after{opacity:1}
-  header.hero.has-banner h1{color:#fff}header.hero.has-banner .hint{color:#e2e8f0}
-  .hero-banner{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-  .hero-inner{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:22px 24px;min-height:120px}
-  .hero-who{display:flex;align-items:center;gap:14px;min-width:0}
-  .hero-text{min-width:0}
-  .avatar{width:64px;height:64px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 2px 8px rgba(15,23,42,.2);display:grid;place-items:center;overflow:hidden;flex:none;font-weight:700;color:#3b0764;font-size:22px}
-  .avatar img{width:100%;height:100%;object-fit:cover}
-  .hero-side{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .co-logo{height:44px;max-width:140px;object-fit:contain;background:#fff;border-radius:10px;padding:4px}
-  header.hero button#out{background:#fff;color:var(--ink)}
-  @media (max-width:640px){
-    main{padding:16px}
-    .hero-inner{padding:16px;min-height:0}
-    h1{font-size:18px}
-    .hero-side{width:100%;justify-content:space-between}
-    .cards{grid-template-columns:1fr}
-    button,a.tile,.find input{min-height:44px}
-    .lang button{min-width:44px}
-  }
-  </style>
-  <link rel="stylesheet" href="phone-tables.css">
 </head>
-<body>
-<header class="hero" id="hero">
-  <img id="coBanner" class="hero-banner" alt="" hidden>
-  <div class="hero-inner">
-    <div class="hero-who">
-      <div class="avatar"><img id="meAvatar" alt="Your photo" hidden><span id="meInitials" aria-hidden="true"></span></div>
-      <div class="hero-text"><h1 id="hello">Home</h1><span class="hint" id="role"></span></div>
-    </div>
-    <div class="hero-side">
-      <img id="coLogo" class="co-logo" alt="Company logo" hidden>
-      <div class="lang"><button data-l="en">EN</button><button data-l="es">ES</button></div>
-      <button id="out">Sign out</button>
-    </div>
-  </div>
+<body data-no-onn-footer data-shell-tabs>
+
+<header class="top">
+  <div class="avatar"><img id="meAvatar" alt="" hidden><span id="meInitials" aria-hidden="true">?</span></div>
+  <div class="who"><b id="hello">Hello</b><span class="role" id="role" hidden></span></div>
 </header>
-<main>
-  <div id="msg" role="alert"></div>
-  <label class="find"><span class="hint" id="findLbl">Find a page</span><input id="find" type="search" placeholder="For example: time off, I-9, payroll" autocomplete="off"></label>
-  <section id="setupSec" class="setup" hidden><h2 id="setupTitle">Getting started</h2><p class="hint" id="setupHint"></p><ol id="setupList"></ol></section>
-  <section id="recentSec" hidden><h2 id="recentTitle">Recently used</h2><div class="cards" id="recent"></div></section>
+
+<!-- ============ HOME ============ -->
+<section class="view" id="v-home">
+  <h1 class="large" data-tx="home">Home</h1>
+  <div id="msg" role="alert" hidden></div>
+
+  <div class="card">
+    <div class="clock-status"><span class="dot" id="dot"></span><span id="state" data-tx="outState">Clocked out · not on shift</span></div>
+    <a class="clockbtn" id="clockBtn" href="punch.html">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span id="clockLabel" data-tx="clockIn">Clock in</span>
+    </a>
+  </div>
+
+  <div class="quick">
+    <a class="qt" href="punch.html"><span class="ic" style="background:#2f5bea"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span data-tx="clockIn">Clock in</span></a>
+    <a class="qt" href="leave.html"><span class="ic" style="background:#0ea5e9"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span data-tx="timeOff">Time off</span></a>
+    <a class="qt" href="my-pay.html"><span class="ic" style="background:#16a34a"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20"/></svg></span><span data-tx="pays">Pay stubs</span></a>
+    <a class="qt" href="my-benefits.html"><span class="ic" style="background:#6d3fd1"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span><span data-tx="benefits">Benefits</span></a>
+  </div>
+
+  <section id="setupSec" class="setup" hidden><h2 class="gt" id="setupTitle" style="margin-top:0">Getting started</h2><p class="hint" id="setupHint"></p><ol id="setupList"></ol></section>
+  <section id="recentSec" hidden><h2 class="gt" data-tx="recent">Recently used</h2><div class="list" id="recent"></div></section>
   <div id="workSec" hidden></div>
-  <section id="mineSec"><h2 id="mineTitle">My own</h2><div class="cards" id="mine"></div></section>
-</main>
+</section>
+
+<!-- ============ TIME ============ -->
+<section class="view" id="v-time" hidden>
+  <h1 class="large" data-tx="timeTitle">Time</h1>
+  <div id="g-time"></div>
+</section>
+
+<!-- ============ PAY ============ -->
+<section class="view" id="v-pay" hidden>
+  <h1 class="large" data-tx="payTitle">Pay</h1>
+  <div id="g-pay"></div>
+</section>
+
+<!-- ============ ME ============ -->
+<section class="view" id="v-me" hidden>
+  <h1 class="large" data-tx="meTitle">Me</h1>
+  <label class="find"><span class="hint" data-tx="find">Find a page</span><input id="find" type="search" autocomplete="off" data-tx-ph="findPh" placeholder="For example: time off, I-9, payroll"></label>
+  <div id="g-me"></div>
+
+  <h2 class="gt" data-tx="settings">Settings</h2>
+  <div class="list">
+    <div class="lang"><span data-tx="language">Language</span><span class="seg"><button type="button" data-l="en">EN</button><button type="button" data-l="es">ES</button></span></div>
+    <a class="row" href="set-password.html"><span class="ic" style="background:#64748b"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span class="rt"><b data-tx="password">Change password</b></span><span class="chev">›</span></a>
+    <a class="row" href="help.html"><span class="ic" style="background:#64748b"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6M12 17h.01"/></svg></span><span class="rt"><b data-tx="help">Help</b></span><span class="chev">›</span></a>
+  </div>
+
+  <button class="signout" id="out" type="button" data-tx="out">Sign out</button>
+  <p class="legal">
+    <a href="privacy.html" data-tx="privacy">Privacy</a> · <a href="terms.html" target="_blank" rel="noopener" data-tx="terms">Terms</a><br>
+    Onn HR · <a href="https://promptaiusa.com/" target="_blank" rel="noopener">Prompt AI USA</a>
+  </p>
+</section>
+
+<nav class="tabbar" aria-label="Main">
+  <button class="tab on" type="button" data-tab="home" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span data-tx="home">Home</span></button>
+  <button class="tab" type="button" data-tab="time" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-tx="time">Time</span></button>
+  <button class="tab" type="button" data-tab="pay" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20"/></svg><span data-tx="pay">Pay</span></button>
+  <button class="tab" type="button" data-tab="me" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span data-tx="me">Me</span></button>
+</nav>
+
 <script type="module">
 import { auth, onAuthStateChanged } from './firebase-config.js';
-// Language: the choice made on any employee page (kylrx_lang), else Spanish only if the device is set to Spanish
+const $ = (id) => document.getElementById(id);
+
+// Words on this page. English or Spanish, from the choice made here (kept on this device), else the phone's language
 const TX = {
-  en: { hello: 'Hello', home: 'Home', out: 'Sign out', find: 'Find a page', findPh: 'For example: time off, I-9, payroll', recent: 'Recently used', mine: 'My own', waiting: 'Waiting for you:' },
-  es: { hello: 'Hola', home: 'Inicio', out: 'Cerrar sesión', find: 'Buscar una página', findPh: 'Por ejemplo: tiempo libre, I-9, nómina', recent: 'Usadas recientemente', mine: 'Mis cosas', waiting: 'Esperando por usted:' }
+  en: { home: 'Home', time: 'Time', timeTitle: 'Time', pay: 'Pay', payTitle: 'Pay', me: 'Me', meTitle: 'Me',
+    hello: 'Hello', out: 'Sign out', find: 'Find a page', findPh: 'For example: time off, I-9, payroll',
+    recent: 'Recently used', manage: 'Manage', waiting: 'Waiting for you:', settings: 'Settings', language: 'Language',
+    password: 'Change password', help: 'Help', privacy: 'Privacy', terms: 'Terms', timeOff: 'Time off', pays: 'Pay stubs', benefits: 'Benefits',
+    clockIn: 'Clock in', clockOut: 'Clock out', outState: 'Clocked out · not on shift', inState: 'Clocked in', breakState: 'On a break',
+    msgLoad: 'Could not load your menu. Your own pages below still work.', tipsHint: '' },
+  es: { home: 'Inicio', time: 'Tiempo', timeTitle: 'Tiempo', pay: 'Pago', payTitle: 'Pago', me: 'Yo', meTitle: 'Yo',
+    hello: 'Hola', out: 'Cerrar sesión', find: 'Buscar una página', findPh: 'Por ejemplo: tiempo libre, I-9, nómina',
+    recent: 'Usadas recientemente', manage: 'Administrar', waiting: 'Esperando por usted:', settings: 'Configuración', language: 'Idioma',
+    password: 'Cambiar contraseña', help: 'Ayuda', privacy: 'Privacidad', terms: 'Términos', timeOff: 'Tiempo libre', pays: 'Talones de pago', benefits: 'Beneficios',
+    clockIn: 'Marcar entrada', clockOut: 'Marcar salida', outState: 'Salida registrada · fuera de turno', inState: 'Entrada registrada', breakState: 'En descanso',
+    msgLoad: 'No se pudo cargar el menú. Sus páginas abajo siguen funcionando.', tipsHint: '' }
 };
 let lang = 'en';
 try { const s = localStorage.getItem('kylrx_lang'); lang = s === 'es' || s === 'en' ? s : ((navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en'); } catch (_) { /* English */ }
-// Spanish names for the employee pages (the company's admin pages stay in English for now)
+
+// Spanish names for the employee pages (company admin pages stay in English for now)
 const ES = {
   'punch.html': ['Marcar entrada y salida', 'Inicie y termine su día'], 'timesheet.html': ['Mis horas', 'Revise y envíe su semana'],
   'my-schedule.html': ['Mi horario', 'Turnos, cambios y disponibilidad'], 'leave.html': ['Tiempo libre', 'Pida días libres'],
@@ -102,52 +181,38 @@ const ES = {
   'se-payments.html': ['Pagos sin banco', 'Efectivo, cheque, Zelle, Venmo, Cash App. No necesita banco']
 };
 const loc = (p) => (lang === 'es' && ES[p[0]]) ? [p[0], ...ES[p[0]]] : p;
-/** Paint the static words and redraw the lists in the chosen language */
-function paint() {
-  document.documentElement.lang = lang;
-  const w = TX[lang];
-  $('out').textContent = w.out; $('findLbl').textContent = w.find; $('find').placeholder = w.findPh;
-  $('recentTitle').textContent = w.recent; $('mineTitle').textContent = w.mine;
-  document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('on', b.dataset.l === lang));
-  if (currentUser) { renderMine(currentUser); showRecent(currentUser.uid); }
-}
-document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.l; try { localStorage.setItem('kylrx_lang', lang); } catch (_) { /* not saved */ } paint(); }));
-let currentUser = null;
-/** "My tips" shows only to people set up as tipped employees; the server enforces the same rule */
-async function renderMine(user) {
-  let tipped = false;
-  try {
-    const r = await fetch('/api/us/tips/me', { headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
-    const b = await r.json(); tipped = r.ok && b.tipped === true;
-  } catch (_) { /* no tips card if the check fails */ }
-  const shown = MINE.filter((p) => p[0] !== 'tips.html' || tipped);
-  // grouped by what the person wants to do, in the chosen language
-  const groups = ACTIONS.map(([key, hrefs]) => {
-    const items = shown.filter((p) => hrefs.includes(p[0]));
-    if (!items.length) return null;
-    const g = document.createElement('div'); g.className = `grp g-${key}`;
-    const h = document.createElement('h2'); h.textContent = ACTION_TITLES[lang][key];
-    const d = document.createElement('div'); d.className = 'cards'; d.append(...items.map((p) => tile(loc(p))));
-    g.append(h, d); return g;
-  }).filter(Boolean);
-  const placed = new Set(ACTIONS.flatMap(([, hrefs]) => hrefs));
-  const rest = shown.filter((p) => !placed.has(p[0]));
-  if (rest.length) { const g = document.createElement('div'); g.className = 'grp'; const h = document.createElement('h2'); h.textContent = ACTION_TITLES[lang].more; const d = document.createElement('div'); d.className = 'cards'; d.append(...rest.map((p) => tile(loc(p)))); g.append(h, d); groups.push(g); }
-  $('mine').replaceChildren(...groups);
-}
-// Employee pages sorted by action: do it now, ask HR, see my information, learn and share
-const ACTIONS = [
-  ['do', ['se-payments.html', 'punch.html', 'timesheet.html', 'my-schedule.html']],
-  ['ask', ['leave.html', 'leave-cases.html', 'report-injury.html', 'tips.html', 'self-id.html']],
-  ['info', ['my-pay.html', 'my-documents.html', 'my-profile.html', 'my-benefits.html', 'my-privacy.html', 'my-assets.html', 'set-password.html']],
-  ['learn', ['my-policies.html', 'my-news.html', 'my-training.html', 'my-goals.html', 'my-reviews.html', 'my-surveys.html', 'my-exit-interview.html']]
-];
-const ACTION_TITLES = {
-  en: { do: 'Do now', ask: 'Ask HR', info: 'My information', learn: 'Learn and share', more: 'More' },
-  es: { do: 'Hacer ahora', ask: 'Pedir a RR. HH.', info: 'Mi información', learn: 'Aprender y compartir', more: 'Más' }
+
+// Icon and colour for each page, so every row is recognisable at a glance
+const ICONS = {
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  card: '<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  doc: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h6"/>',
+  book: '<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>',
+  star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 2.9 1-6.2-4.5-4.4 6.2-.9z"/>',
+  news: '<path d="M4 11v2h4l7 4V7L8 11z"/>',
+  chat: '<path d="M4 5h16v11H8l-4 4z"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  box: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V5h8v3"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+  tips: '<path d="M12 3v18M16 7H10a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8"/>',
+  exit: '<path d="M14 4h5v16h-5M10 17l5-5-5-5M15 12H3"/>'
 };
-const $ = (id) => document.getElementById(id);
-// Each company page with the permissions that open it (any one is enough), matching the server routes
+const PAGE_ICON = {
+  'punch.html': ['clock', '#2f5bea'], 'timesheet.html': ['list', '#0ea5e9'], 'my-schedule.html': ['cal', '#0ea5e9'],
+  'leave.html': ['cal', '#16a34a'], 'leave-cases.html': ['shield', '#16a34a'], 'my-pay.html': ['card', '#16a34a'],
+  'my-benefits.html': ['shield', '#6d3fd1'], 'se-payments.html': ['card', '#64748b'], 'tips.html': ['tips', '#f59e0b'],
+  'my-profile.html': ['user', '#2f5bea'], 'my-documents.html': ['doc', '#0ea5e9'], 'my-assets.html': ['box', '#16a34a'],
+  'my-privacy.html': ['lock', '#64748b'], 'report-injury.html': ['shield', '#ef4444'], 'self-id.html': ['user', '#64748b'],
+  'my-policies.html': ['doc', '#f59e0b'], 'my-news.html': ['news', '#ef4444'], 'my-training.html': ['book', '#6d3fd1'],
+  'my-goals.html': ['star', '#f59e0b'], 'my-reviews.html': ['chat', '#6d3fd1'], 'my-surveys.html': ['chat', '#0ea5e9'],
+  'my-exit-interview.html': ['exit', '#64748b'], 'set-password.html': ['lock', '#64748b']
+};
+const iconHtml = (href) => { const [k, c] = PAGE_ICON[href] || ['list', '#6d3fd1']; return `<span class="ic" style="background:${c}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg></span>`; };
+
+// Each page with the permissions that open it (any one is enough), matching the server routes
 const PAGES = [
   ['admin-us-people.html', 'People', 'Add people, profiles, tax and pay forms', ['people.read']],
   ['admin-us-org.html', 'Company structure', 'Locations, departments, pay schedules, holidays', ['people.read', 'org.settings']],
@@ -189,13 +254,22 @@ const PAGES = [
   ['admin-us-owner.html', 'Owner settings', 'Activity log, roles, billing', ['security.manage', 'audit.view', 'billing.manage']],
   ['admin-us-security.html', 'Security and sign-in', 'Single sign-on and sign-in rules', ['security.manage']]
 ];
+// Employee pages, and the tab each one lives on
 const MINE = [
-  ['punch.html', 'Clock in and out', 'Start and end your day'], ['timesheet.html', 'My hours', 'Check and send your week'], ['se-payments.html', 'Offline payments', 'Cash, check, Zelle, Venmo, Cash App. No bank needed'],['my-schedule.html', 'My schedule', 'Shifts, swaps, availability'],
+  ['punch.html', 'Clock in and out', 'Start and end your day'], ['timesheet.html', 'My hours', 'Check and send your week'], ['se-payments.html', 'Offline payments', 'Cash, check, Zelle, Venmo, Cash App. No bank needed'], ['my-schedule.html', 'My schedule', 'Shifts, swaps, availability'],
   ['leave.html', 'Time off', 'Ask for days off'], ['my-pay.html', 'My pay stubs', 'What you were paid'], ['my-goals.html', 'My goals', 'Goals and reviews'], ['my-surveys.html', 'Surveys', 'Short questions from the company'], ['my-assets.html', 'My equipment', 'Company items you have'], ['my-policies.html', 'Company policies', 'Read the rules and confirm you read them'], ['my-news.html', 'Company news', 'Announcements and thanks'], ['my-training.html', 'My trainings', 'Trainings to take and ones you finished'], ['set-password.html', 'Change password', 'Pick a new password'], ['my-reviews.html', 'My reviews', 'Your review and feedback for coworkers'], ['my-exit-interview.html', 'Exit interview', 'If you are leaving the company'], ['my-benefits.html', 'My benefits', 'Coverage and enrollment'],
   ['my-documents.html', 'My documents', 'Files and things to sign'], ['my-profile.html', 'My details', 'Phone, address, bank, contacts'], ['my-privacy.html', 'My privacy', 'Ask about your data'],
   ['leave-cases.html', 'Leave of absence', 'Family, medical and other longer leave'], ['report-injury.html', 'Report an injury', 'Tell HR about a work injury'], ['self-id.html', 'Self-identification', 'Optional: gender, race, veteran and disability'], ['tips.html', 'My tips', 'Report the tips you received']
 ];
-// Sections of the company pages, so a person scans a few short lists instead of one long one
+const TAB_GROUPS = {
+  time: [[['Work time', 'Tiempo de trabajo'], ['punch.html', 'timesheet.html', 'my-schedule.html', 'leave.html', 'leave-cases.html']]],
+  pay: [[['Money', 'Dinero'], ['my-pay.html', 'my-benefits.html', 'se-payments.html', 'tips.html']]],
+  me: [
+    [['My information', 'Mi información'], ['my-profile.html', 'my-documents.html', 'my-assets.html', 'my-privacy.html', 'report-injury.html', 'self-id.html']],
+    [['Company', 'Empresa'], ['my-policies.html', 'my-news.html', 'my-training.html', 'my-goals.html', 'my-reviews.html', 'my-surveys.html', 'my-exit-interview.html']]
+  ]
+};
+// Sections of the company (manager and HR) pages
 const GROUPS = [
   ['Every day', ['admin-us-people.html', 'admin-us-time.html', 'admin-us-leave.html', 'admin-us-checklists.html', 'admin-us-assistant.html', 'admin-us-team-import.html']],
   ['Time and pay', ['admin-us-schedule.html', 'admin-us-payroll.html', 'admin-us-pay.html', 'admin-us-pay-schedule.html', 'admin-us-wages.html', 'admin-us-benefits.html', 'admin-us-clock.html', 'admin-us-payroll-import.html']],
@@ -204,57 +278,135 @@ const GROUPS = [
   ['Compliance and reports', ['admin-us-reports.html', 'admin-us-report-builder.html', 'admin-us-compliance.html', 'admin-us-calendar.html', 'admin-us-i9-report.html', 'admin-us-leave-cases.html', 'admin-us-privacy.html']],
   ['Settings', ['admin-us-integrations.html', 'admin-us-owner.html', 'admin-us-security.html']]
 ];
-function section(title, tiles) { const s = document.createElement('section'); const h = document.createElement('h2'); h.textContent = title; const d = document.createElement('div'); d.className = 'cards'; d.append(...tiles); s.append(h, d); return s; }
+
+// Words on the page, painted again whenever the language changes
+function paint() {
+  document.documentElement.lang = lang;
+  const w = TX[lang];
+  document.querySelectorAll('[data-tx]').forEach((el) => { const k = el.dataset.tx; if (w[k]) el.textContent = w[k]; });
+  document.querySelectorAll('[data-tx-ph]').forEach((el) => { el.placeholder = w[el.dataset.txPh] || el.placeholder; });
+  document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('on', b.dataset.l === lang));
+  renderClock();
+  if (currentUser) { renderMine(currentUser); showRecent(currentUser.uid); showWork(lastOpen); }
+}
+document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.l; try { localStorage.setItem('kylrx_lang', lang); } catch (_) { /* not saved */ } paint(); }));
+
+// Tabs: Home, Time, Pay, Me
+function showTab(name) {
+  document.querySelectorAll('.view').forEach((v) => { v.hidden = v.id !== `v-${name}`; });
+  document.querySelectorAll('.tab').forEach((t) => { const on = t.dataset.tab === name; t.classList.toggle('on', on); t.setAttribute('aria-selected', String(on)); });
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
+
+// Clock: the button opens the clock page, where the location, photo and notice steps happen
+let clockState = null;
+function renderClock() {
+  const w = TX[lang];
+  const on = clockState === 'in' || clockState === 'break';
+  $('dot').classList.toggle('live', on);
+  $('state').textContent = clockState === 'break' ? w.breakState : on ? w.inState : w.outState;
+  $('clockBtn').classList.toggle('out', on);
+  $('clockLabel').textContent = on ? w.clockOut : w.clockIn;
+}
+async function loadClock(user) {
+  try {
+    const r = await fetch('/api/time/status', { headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
+    const b = await r.json();
+    if (r.ok && b.status) { clockState = b.status.state || 'out'; renderClock(); }
+  } catch (_) { /* the button still opens the clock page */ }
+}
+
+let currentUser = null;
+let lastOpen = [];
+
+// Rows for each tab, filled from the employee page list ("tips" only for tipped employees; the server checks too)
+async function renderMine(user) {
+  let tipped = false;
+  try {
+    const r = await fetch('/api/us/tips/me', { headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
+    const b = await r.json(); tipped = r.ok && b.tipped === true;
+  } catch (_) { /* no tips row if the check fails */ }
+  const shown = new Map(MINE.filter((p) => p[0] !== 'tips.html' || tipped).map((p) => [p[0], p]));
+  for (const [tab, groups] of Object.entries(TAB_GROUPS)) {
+    const box = $(`g-${tab}`); const parts = [];
+    groups.forEach(([[en, es], hrefs]) => {
+      const rows = hrefs.map((h) => shown.get(h)).filter(Boolean).map((p) => row(loc(p)));
+      if (!rows.length) return;
+      const h = document.createElement('h2'); h.className = 'gt'; h.textContent = lang === 'es' ? es : en;
+      const l = document.createElement('div'); l.className = 'list group'; l.append(...rows);
+      parts.push(h, l);
+    });
+    box.replaceChildren(...parts);
+  }
+  // rows that are only for the people who run the company stay out of the employee tabs
+}
+function row([href, name, text]) {
+  const a = document.createElement('a'); a.className = 'row'; a.href = href;
+  a.innerHTML = `${iconHtml(href)}<span class="rt"><b></b><small></small></span><span class="chev" aria-hidden="true">›</span>`;
+  a.querySelector('b').textContent = name; a.querySelector('small').textContent = text;
+  return a;
+}
+function section(title, rows) {
+  const s = document.createElement('section'); const h = document.createElement('h2'); h.className = 'gt'; h.textContent = title;
+  const d = document.createElement('div'); d.className = 'list'; d.append(...rows); s.append(h, d); return s;
+}
+// company pages (for the people who run the company), shown on Home
 function showWork(open) {
+  lastOpen = open;
   const placed = new Set(); const parts = [];
-  GROUPS.forEach(([name, hrefs]) => { const tiles = open.filter((p) => hrefs.includes(p[0])); tiles.forEach((p) => placed.add(p[0])); if (tiles.length) parts.push(section(name, tiles.map(tile))); });
-  const rest = open.filter((p) => !placed.has(p[0])); if (rest.length) parts.push(section('More', rest.map(tile)));
-  $('workSec').replaceChildren(...parts);
+  const h = document.createElement('h2'); h.className = 'gt'; h.textContent = TX[lang].manage;
+  GROUPS.forEach(([name, hrefs]) => { const rows = open.filter((p) => hrefs.includes(p[0])); rows.forEach((p) => placed.add(p[0])); if (rows.length) parts.push(section(name, rows.map((p) => row(loc(p))))); });
+  const rest = open.filter((p) => !placed.has(p[0])); if (rest.length) parts.push(section('More', rest.map((p) => row(loc(p)))));
+  $('workSec').replaceChildren(...(parts.length ? [h, ...parts] : []));
+  $('workSec').hidden = !parts.length;
 }
 function showRecent(uid) {
   let list = []; try { list = JSON.parse(localStorage.getItem(`onn_recent:${uid}`) || '[]'); } catch (_) { list = []; }
   const known = new Map([...PAGES, ...MINE].map((p) => [p[0], p]));
-  const tiles = list.filter((x) => x && known.has(x.href)).slice(0, 6).map((x) => tile(loc(known.get(x.href))));
-  $('recentSec').hidden = !tiles.length; $('recent').replaceChildren(...tiles);
+  const rows = list.filter((x) => x && known.has(x.href)).slice(0, 6).map((x) => row(loc(known.get(x.href))));
+  $('recentSec').hidden = !rows.length; $('recent').replaceChildren(...rows);
 }
-// typing in "Find a page" narrows every list to the matching tiles
+
+// typing in "Find a page" narrows the employee tabs to matching rows
 $('find').addEventListener('input', () => {
   const q = $('find').value.trim().toLowerCase();
-  document.querySelectorAll('a.tile').forEach((a) => { a.hidden = Boolean(q) && !a.textContent.toLowerCase().includes(q); });
-  document.querySelectorAll('main section').forEach((sec) => { const tiles = sec.querySelectorAll('a.tile'); if (tiles.length) sec.hidden = ![...tiles].some((a) => !a.hidden) || (sec.id === 'recentSec' && !tiles.length); });
+  document.querySelectorAll('#g-me .group, #g-time .group, #g-pay .group').forEach((g) => {
+    let any = false;
+    g.querySelectorAll('a.row').forEach((a) => { const hit = !q || a.textContent.toLowerCase().includes(q); a.hidden = !hit; any = any || hit; });
+    g.hidden = !any; if (g.previousElementSibling && g.previousElementSibling.tagName === 'H2') g.previousElementSibling.hidden = !any;
+  });
 });
-const tile = ([href, name, text]) => { const a = document.createElement('a'); a.className = 'tile'; a.href = href; const b = document.createElement('b'); b.textContent = name; const s = document.createElement('span'); s.textContent = text; a.append(b, s); return a; };
 
-// Company banner and logo, and your photo: each shows only if it was saved, with your initials otherwise
+// Photo and initials
 function initials(name) { return String(name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '?'; }
 async function loadPictures(user) {
   try {
-    const H = { Authorization: `Bearer ${await user.getIdToken()}` };
-    const [me, co] = await Promise.all([
-      fetch('/api/profile/me', { headers: H }).then((r) => r.json()).catch(() => ({})),
-      fetch('/api/profile/company', { headers: H }).then((r) => r.json()).catch(() => ({}))
-    ]);
-    if (co.banner) { $('coBanner').src = co.banner; $('coBanner').hidden = false; $('hero').classList.add('has-banner'); }
-    if (co.logo) { $('coLogo').src = co.logo; $('coLogo').hidden = false; }
-    if (me.photo) { $('meAvatar').src = me.photo; $('meAvatar').hidden = false; } else { $('meInitials').textContent = initials(user.displayName || user.email); }
-  } catch (_) { /* the header still works without pictures */ }
+    const me = await fetch('/api/profile/me', { headers: { Authorization: `Bearer ${await user.getIdToken()}` } }).then((r) => r.json()).catch(() => ({}));
+    if (me.photo) { $('meAvatar').src = me.photo; $('meAvatar').hidden = false; $('meInitials').hidden = true; }
+    else { $('meInitials').textContent = initials(user.displayName || user.email); }
+  } catch (_) { $('meInitials').textContent = initials(user.displayName || user.email); }
 }
+
 $('out').addEventListener('click', async () => { try { await auth.signOut(); } catch (_) { /* go to login either way */ } window.location.replace('login.html'); });
+
 paint();
 onAuthStateChanged(auth, async (user) => {
   if (!user) { window.location.replace('login.html'); return; }
   currentUser = user;
   loadPictures(user);
+  loadClock(user);
   renderMine(user);
   showRecent(user.uid);
   try {
     const res = await fetch('/api/us/me/permissions', { headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
     const me = await res.json();
     if (!res.ok) throw new Error(me.error || 'failed');
-    $('hello').textContent = user.displayName ? `${TX[lang].hello}, ${user.displayName.split(' ')[0]}` : TX[lang].home; $('role').textContent = me.roleLabel || '';
+    $('hello').textContent = user.displayName ? `${TX[lang].hello}, ${user.displayName.split(' ')[0]}` : TX[lang].home;
+    $('role').textContent = me.roleLabel || ''; $('role').hidden = !me.roleLabel;
     const has = new Set(me.permissions || []);
     const open = PAGES.filter((p) => p[3].some((x) => has.has(x)));
-    $('workSec').hidden = open.length === 0; showWork(open);
+    showWork(open);
     // Getting started: for the owner and HR, the few one-time steps, each ticked off from the company's own data
     if (['org.settings', 'people.write', 'security.manage'].some((x) => has.has(x))) {
       fetch('/api/us/setup/status', { headers: { Authorization: `Bearer ${await user.getIdToken()}` } }).then((r) => r.json()).then((s) => {
@@ -263,28 +415,25 @@ onAuthStateChanged(auth, async (user) => {
         $('setupHint').textContent = 'Do these once. Each one ticks itself off when it is done.';
         $('setupList').replaceChildren(...s.steps.map((st) => {
           const li = document.createElement('li'); if (st.done) li.className = 'done';
-          const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = st.title + (st.optional ? ' (optional)' : ''); const sp = document.createElement('span'); sp.textContent = st.why; d.append(b, sp);
+          const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = st.title + (st.optional ? ' (optional)' : ''); const sp = document.createElement('span'); sp.className = 'why'; sp.textContent = st.why; d.append(b, sp);
           let act; if (st.done) { act = document.createElement('span'); act.className = 'ok'; act.textContent = '✓ Done'; } else { act = document.createElement('a'); act.href = st.href; act.textContent = 'Set up'; }
           li.append(d, act); return li;
         }));
         $('setupSec').hidden = false;
       }).catch(() => { /* the rest of Home still works */ });
     }
-    // people who run the company see their work first; everyone else sees their own pages first
-    if (open.length) $('workSec').after($('mineSec'));
     try {
       const w = await (await fetch('/api/us/approvals/waiting', { headers: { Authorization: `Bearer ${await user.getIdToken()}` } })).json();
       if (w.success && w.canApprove && w.total > 0) {
-        // every kind with something waiting, as the server words it; the link goes to the first one
         const parts = (w.items || []).map((x) => x.label);
         const a = document.createElement('a'); a.href = ((w.items || [])[0] || {}).link || 'admin-us-time.html';
-        a.textContent = `${TX[lang].waiting} ${parts.join(', ')}`; a.style.fontWeight = '700';
-        $('msg').replaceChildren(a); $('msg').style.display = 'block';
+        a.textContent = `${TX[lang].waiting} ${parts.join(', ')}`;
+        $('msg').replaceChildren(a); $('msg').hidden = false;
       }
     } catch (_) { /* the menu still works without the count */ }
-  } catch (_) { $('msg').textContent = 'Could not load your menu. Your own pages below still work.'; $('msg').style.display = 'block'; }
+  } catch (_) { $('msg').textContent = TX[lang].msgLoad; $('msg').hidden = false; }
 });
 </script>
-<script type="module" src="us-nav.js?v=3"></script>
+<script type="module" src="us-nav.js?v=4"></script>
 </body>
 </html>
