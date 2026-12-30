@@ -23,6 +23,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px
 .tag.paid{background:#dbeafe;color:#1e40af}.tag.rejected,.tag.cancelled{background:#e2e8f0;color:#475569}
 .card{overflow-x:auto}.num{text-align:right;white-space:nowrap}
 #msg{padding:10px 14px;border-radius:8px;display:none}#msg.ok{display:block;background:#dcfce7;color:var(--ok)}#msg.err{display:block;background:#fee2e2;color:var(--bad)}
+.addper{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:10px 14px;margin:0 0 12px}.addper summary{cursor:pointer;font-weight:600;color:#2f5bea}.addper-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:10px}.addper-form label{display:grid;gap:4px;font-size:13px}.addper-form .row{grid-column:1/-1;margin-top:4px}
 .row{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}.hint{color:var(--muted);font-size:12px}
 .warn{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:8px;padding:10px 12px;margin-bottom:12px}
 </style>
@@ -33,6 +34,19 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px
 <header><div style="display:flex;align-items:center;gap:12px"><img src="onnhr-logo.svg" alt="Onn HR" style="height:32px;object-fit:contain"><h1>Time off (PTO and sick leave)</h1></div><div><a href="leave.html">My time off</a> &nbsp;|&nbsp; <a href="us-home.html">Home</a></div></header>
 <main>
   <div id="msg" role="status"></div>
+
+  <details class="addper" id="addPer">
+    <summary>Not on the list? Add a person here</summary>
+    <form id="addPerForm" class="addper-form">
+      <label>First name<input name="firstName" required></label>
+      <label>Last name<input name="lastName" required></label>
+      <label>Email<input name="email" type="email" required></label>
+      <label>First day of work<input name="startDate" type="date" required></label>
+      <label>Job title<input name="jobTitle"></label>
+      <label>Role<select name="role"><option value="employee">Employee</option><option value="manager">Manager</option><option value="hr_admin">HR admin</option></select></label>
+      <div class="row"><button type="submit">Add and select</button><span class="hint">They fill in their own tax and I-9 details after signing in.</span></div>
+    </form>
+  </details>
 
   <section class="card">
     <h2>Waiting for a decision</h2>
@@ -193,6 +207,23 @@ $('adj').addEventListener('submit', async (e) => {
   e.preventDefault(); const f = new FormData(e.target);
   try { await api('POST', '/adjustments', { userId: f.get('userId'), policyId: f.get('policyId'), hours: Number(f.get('hours')), reason: f.get('reason') }); say('Adjustment saved and recorded.'); e.target.reset(); } catch (err) { say(err.message, false); }
 });
+// Add a person from this window: create, reload both person lists, and select them in the balance and payout pickers
+$('addPerForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault(); const f = ev.target; const body = Object.fromEntries(new FormData(f));
+  try {
+    const r = await api('POST', '/employees', body, '/api/us');
+    const e = r.employee;
+    await load();
+    const made = teamRows.find((p) => p.employeeId === e.employeeId);
+    if (made) $('adjUser').value = made.userId;
+    $('poUser').innerHTML = ''; await loadPayouts();
+    const emp = (await api('GET', '/employees', null, '/api/us')).data.find((p) => p.employeeId === e.employeeId);
+    if (emp) $('poUser').value = emp.id;
+    f.reset(); $('addPer').open = false;
+    say(`Added ${e.name} (${e.employeeId}). Temporary password, shown once: ${e.temporaryPassword}`);
+  } catch (err) { say(err.message, false); }
+});
+
 onAuthStateChanged(auth, async (user) => {
   if (!user) { window.location.replace('login.html'); return; }
   try { await load(); } catch (err) { say(err.message, false); }
