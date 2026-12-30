@@ -154,6 +154,8 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
 .setup li .ok{padding:6px 12px;border-radius:999px;background:#dcfce7;color:#166534;font-size:13px}
 .prog{height:6px;border-radius:99px;background:color-mix(in srgb,var(--tc,#f59e0b) 18%,#fff);overflow:hidden;margin:0 4px 6px}
 .prog i{display:block;height:100%;width:0;background:var(--tc,#f59e0b);border-radius:99px;transition:width .3s}
+/* Home search: while typing, only the search results show under the box */
+#v-home.searching > .clockcard,#v-home.searching > #setupSec,#v-home.searching > #recentSec,#v-home.searching > #workSec{display:none}
 @media (max-width:420px){
   .sec{padding:12px}
   .sec .list{gap:8px}
@@ -193,6 +195,9 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
 <section class="view" id="v-home">
   <h1 class="large" data-tx="home">Home</h1>
   <div id="msg" role="alert" hidden></div>
+
+  <label class="find"><span class="hint" data-tx="findHome">Search</span><input id="homeFind" type="search" autocomplete="off" data-tx-ph="findHomePh" placeholder="Search for a function, for example: time off, pay, benefits"></label>
+  <section id="searchSec" class="sec" style="--tc:#2f5bea" hidden><h2 class="gt"><span class="gti" style="background:#2f5bea"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span><span data-tx="results">Matching functions</span></h2><div class="list" id="searchList"></div><p class="hint" id="searchNone" data-tx="noMatch" hidden>No function matches. Try a shorter word.</p></section>
 
   <div class="card clockcard">
     <div class="clock-status"><span class="dot" id="dot"></span><span id="state" data-tx="outState">Clocked out · not on shift</span><span class="since" id="since"></span></div>
@@ -259,12 +264,14 @@ const $ = (id) => document.getElementById(id);
 const TX = {
   en: { home: 'Home', time: 'Time', timeTitle: 'Time', pay: 'Pay', payTitle: 'Pay', me: 'Me', meTitle: 'Me',
     hello: 'Hello', out: 'Sign out', find: 'Find a page', findPh: 'For example: time off, I-9, payroll',
+    findHome: 'Search', findHomePh: 'Search for a function, for example: time off, pay, benefits', results: 'Matching functions', noMatch: 'No function matches. Try a shorter word.',
     recent: 'Recently used', manage: 'Manage', waiting: 'Waiting for you:', settings: 'Settings', language: 'Language',
     password: 'Change password', help: 'Help', privacy: 'Privacy', terms: 'Terms', timeOff: 'Time off', pays: 'Pay stubs', benefits: 'Benefits',
     clockIn: 'Clock in', clockOut: 'Clock out', outState: 'Clocked out · not on shift', inState: 'Clocked in', breakState: 'On a break', since: 'since', today: 'today',
     msgLoad: 'Could not load your menu. Your own pages below still work.', tipsHint: '' },
   es: { home: 'Inicio', time: 'Tiempo', timeTitle: 'Tiempo', pay: 'Pago', payTitle: 'Pago', me: 'Yo', meTitle: 'Yo',
     hello: 'Hola', out: 'Cerrar sesión', find: 'Buscar una página', findPh: 'Por ejemplo: tiempo libre, I-9, nómina',
+    findHome: 'Buscar', findHomePh: 'Busque una función, por ejemplo: tiempo libre, pago, beneficios', results: 'Funciones que coinciden', noMatch: 'Ninguna función coincide. Pruebe con una palabra más corta.',
     recent: 'Usadas recientemente', manage: 'Administrar', waiting: 'Esperando por usted:', settings: 'Configuración', language: 'Idioma',
     password: 'Cambiar contraseña', help: 'Ayuda', privacy: 'Privacidad', terms: 'Términos', timeOff: 'Tiempo libre', pays: 'Talones de pago', benefits: 'Beneficios',
     clockIn: 'Marcar entrada', clockOut: 'Marcar salida', outState: 'Salida registrada · fuera de turno', inState: 'Entrada registrada', breakState: 'En descanso', since: 'desde las', today: 'hoy',
@@ -490,6 +497,7 @@ async function renderMine(user) {
     box.replaceChildren(...parts);
   }
   // rows that are only for the people who run the company stay out of the employee tabs
+  runHomeSearch();
 }
 function row([href, name, text]) {
   const a = document.createElement('a'); a.className = 'row'; a.href = href;
@@ -515,6 +523,7 @@ function showWork(open) {
   const rest = open.filter((p) => !placed.has(p[0])); if (rest.length) parts.push(section('More', rest.map((p) => row(loc(p)))));
   $('workSec').replaceChildren(...parts);
   $('workSec').hidden = !parts.length;
+  runHomeSearch();
 }
 function showRecent(uid) {
   let list = []; try { list = JSON.parse(localStorage.getItem(`onn_recent:${uid}`) || '[]'); } catch (_) { list = []; }
@@ -522,6 +531,23 @@ function showRecent(uid) {
   const rows = list.filter((x) => x && known.has(x.href)).slice(0, 6).map((x) => row(loc(known.get(x.href))));
   $('recentSec').hidden = !rows.length; $('recent').replaceChildren(...rows);
 }
+
+// Home search: lists the functions this person can use, from the rows already on the page (company pages, Time, Pay, Me, Settings)
+function runHomeSearch() {
+  const q = $('homeFind').value.trim().toLowerCase();
+  $('v-home').classList.toggle('searching', !!q);
+  $('searchSec').hidden = !q;
+  if (!q) { $('searchList').replaceChildren(); return; }
+  const seen = new Set(); const hits = [];
+  document.querySelectorAll('#workSec a.row, #g-time a.row, #g-pay a.row, #g-me a.row, #v-me a.row').forEach((a) => {
+    const href = a.getAttribute('href');
+    if (seen.has(href) || !a.textContent.toLowerCase().includes(q)) return;
+    seen.add(href); const c = a.cloneNode(true); c.hidden = false; hits.push(c);
+  });
+  $('searchList').replaceChildren(...hits);
+  $('searchNone').hidden = hits.length > 0;
+}
+$('homeFind').addEventListener('input', runHomeSearch);
 
 // typing in "Find a page" narrows the employee tabs to matching rows
 $('find').addEventListener('input', () => {
