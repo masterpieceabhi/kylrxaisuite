@@ -32,3 +32,14 @@ body.emp div:not(.lang):has(> button + button) > button{border-radius:999px}
 html.embedded .onn-bar,html.embedded .onn-foot,html.embedded footer,html.embedded body.emp > header{display:none!important}
 html.embedded body.emp{background:#fff}
 html.embedded body.emp main{padding-top:8px!important}
+
+/* Inside the sheet: no back links (the sheet's ✕ closes it), and the same look as Home. */
+html.embedded a.back[id="back"],html.embedded a.back[href="punch.html"],html.embedded a.back[href="#"],html.embedded a.back[href="us-home.html"],html.embedded a.back[href="my-goals.html"]{display:none!important}
+html.embedded body{background:#fff;font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;color:var(--ink,#0f172a)}
+html.embedded body.emp main{max-width:none!important;display:grid;gap:12px;padding:14px 16px 24px!important}
+html.embedded body.emp section.card,html.embedded body.emp .card{background:#f8fafc;border:0;border-radius:16px;box-shadow:none;padding:14px;margin:0}
+html.embedded body.emp h2{font-size:16px;margin:0 0 10px;padding:0;border:0}
+html.embedded body.emp h2::before{width:26px;height:26px;border-radius:9px;font-size:13px}
+html.embedded body.emp input,html.embedded body.emp select,html.embedded body.emp textarea{border-radius:12px}
+html.embedded body.emp button.go{border-radius:999px;min-height:48px}
+html.embedded body.emp .tag,html.embedded body.emp .chip{border-radius:999px}
