@@ -13,23 +13,35 @@ html,body{margin:0}
 body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;color:var(--ink);background:var(--bg);min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 button{font:inherit;cursor:pointer}
 a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #bfdbfe;outline-offset:2px}
-.top{display:flex;align-items:center;gap:12px;padding:18px 16px 2px;max-width:1100px;margin:0 auto}
-.avatar{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#2f5bea,#6d3fd1);color:#fff;font-weight:700;display:grid;place-items:center;overflow:hidden;flex:none;font-size:16px}
+.top{display:flex;align-items:center;gap:10px;padding:12px 16px 4px;max-width:1100px;margin:0 auto;position:relative}
+.top .who{flex:1;min-width:0}
+.menubtn{width:38px;height:38px;border-radius:50%;border:0;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.08),0 0 0 1px rgba(15,23,42,.04);display:grid;place-items:center;cursor:pointer;flex:none}
+.menubtn svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round}
+.menubtn[aria-expanded="true"]{background:var(--ink)}
+.menubtn[aria-expanded="true"] svg{stroke:#fff}
+.menusheet{position:absolute;right:16px;top:calc(100% + 4px);width:min(86vw,280px);background:#fff;border-radius:18px;box-shadow:0 14px 34px rgba(15,23,42,.2),0 0 0 1px rgba(15,23,42,.05);padding:6px;z-index:60}
+.menusheet[hidden]{display:none}
+.menusheet > a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:12px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:500}
+.menusheet > a:hover,.menusheet > a:focus-visible{background:#f2f2f7;outline:none}
+.menusheet .lang{border:0;padding:8px 12px;margin:0}
+.menusheet .lang .seg button{min-width:44px;min-height:34px;padding:6px 10px}
+.menuout{display:block;width:100%;margin-top:4px;min-height:44px;border:0;border-top:1px solid var(--line);border-radius:0 0 12px 12px;background:none;color:var(--red);font:inherit;font-weight:600;font-size:15px;text-align:left;padding:0 12px;cursor:pointer}
+.avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#2f5bea,#6d3fd1);color:#fff;font-weight:700;display:grid;place-items:center;overflow:hidden;flex:none;font-size:16px}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .who b{display:block;font-size:17px;font-weight:600}
 .role{display:inline-block;margin-top:2px;padding:2px 9px;border-radius:999px;background:#eef2ff;color:var(--blue);font-size:12px;font-weight:600}
 .view{padding:0 16px 24px;max-width:1100px;margin:0 auto}
-h1.large{font-size:30px;font-weight:700;letter-spacing:-.3px;margin:12px 0 14px}
+h1.large{font-size:26px;font-weight:700;letter-spacing:-.3px;margin:6px 0 10px}
 #msg{background:#fee2e2;color:#b91c1c;border-radius:12px;padding:12px 14px;margin:0 0 14px}
 #msg a{color:#b91c1c;font-weight:700}
-.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
 .clock-status{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
 .dot{width:8px;height:8px;border-radius:50%;background:#9ca3af;flex:none}
 .dot.live{background:var(--green);box-shadow:0 0 0 4px rgba(22,163,74,.18)}
 .clockbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px;min-height:56px;border-radius:16px;color:#fff;text-decoration:none;font-size:17px;font-weight:700;background:linear-gradient(135deg,#16a34a,#22c55e);box-shadow:0 8px 20px rgba(22,163,74,.3)}
 .clockbtn.out{background:linear-gradient(135deg,#dc2626,#f43f5e);box-shadow:0 8px 20px rgba(220,38,38,.3)}
 .clockbtn svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,130px));justify-content:start;gap:8px;margin-bottom:14px}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,130px));justify-content:start;gap:8px;margin-bottom:12px}
 .qt{background:#fff;border-radius:16px;padding:12px 4px 10px;text-align:center;text-decoration:none;color:var(--ink);font-size:12px;font-weight:500;line-height:1.25;min-height:44px}
 .ic{width:38px;height:38px;border-radius:10px;margin:0 auto 6px;display:grid;place-items:center;flex:none}
 .qt .ic{margin-bottom:6px}
@@ -79,10 +91,10 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
 .tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tab.on{color:var(--blue);font-weight:600}
 /* Each section sits in its own tinted panel. --tc is the section colour, set on the element. */
-.sec{background:color-mix(in srgb,var(--tc,#64748b) 8%,#fff);border:1px solid color-mix(in srgb,var(--tc,#64748b) 22%,#fff);border-radius:18px;padding:14px;margin-bottom:16px}
-.sec > h2.gt{color:var(--tc,#64748b);margin:2px 4px 12px}
+.sec{background:color-mix(in srgb,var(--tc,#64748b) 8%,#fff);border:1px solid color-mix(in srgb,var(--tc,#64748b) 22%,#fff);border-radius:18px;padding:12px;margin-bottom:12px}
+.sec > h2.gt{color:var(--tc,#64748b);margin:0 4px 10px}
 /* Section cards: two per row, each a horizontal card (icon left, name right), like grouped rows on iOS */
-.sec .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-content:stretch;gap:10px;margin-bottom:0}
+.sec .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-content:stretch;gap:8px;margin-bottom:0}
 .sec .list a.row{flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:12px;padding:12px;min-height:64px;box-shadow:0 1px 2px rgba(15,23,42,.05);border-radius:14px}
 .sec .list .row .ic{margin:0;width:40px;height:40px;border-radius:12px;flex:none}
 .sec .list .rt{text-align:left;width:auto;flex:1;min-width:0}
@@ -97,9 +109,9 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
   .sec .list .rt b{font-size:14px}
 }
 .sec.setup{padding:14px}
-.setup ol{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.setup ol{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
 /* Step card: icon and title on the top line, the short note under the title, the action at the bottom. Same layout in every card. */
-.setup li{display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:12px;row-gap:6px;align-items:start;background:#fff;border:0;box-shadow:0 1px 2px rgba(15,23,42,.05);padding:14px;min-height:150px}
+.setup li{display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:12px;row-gap:6px;align-items:start;background:#fff;border:0;box-shadow:0 1px 2px rgba(15,23,42,.05);padding:12px;min-height:0}
 .setup li .ic{margin:0;width:36px;height:36px;border-radius:11px;grid-column:1;grid-row:1}
 .setup li > div{grid-column:2;grid-row:1;min-width:0}
 .setup li > div b{font-size:15px;line-height:1.3}
@@ -128,6 +140,17 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
 <header class="top">
   <div class="avatar"><img id="meAvatar" alt="" hidden><span id="meInitials" aria-hidden="true">?</span></div>
   <div class="who"><b id="hello">Hello</b><span class="role" id="role" hidden></span></div>
+  <button class="menubtn" id="menuBtn" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false" aria-controls="menuSheet">
+    <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <div class="menusheet" id="menuSheet" hidden>
+    <a href="set-password.html"><span data-tx="password">Change password</span></a>
+    <a href="help.html"><span data-tx="help">Help</span></a>
+    <a href="privacy.html" target="_blank" rel="noopener"><span data-tx="privacy">Privacy</span></a>
+    <a href="terms.html" target="_blank" rel="noopener"><span data-tx="terms">Terms</span></a>
+    <div class="lang"><span data-tx="language">Language</span><span class="seg"><button type="button" data-l="en">EN</button><button type="button" data-l="es">ES</button></span></div>
+    <button class="menuout" id="menuOut" type="button" data-tx="out">Sign out</button>
+  </div>
 </header>
 
 <!-- ============ HOME ============ -->
@@ -481,7 +504,16 @@ async function loadPictures(user) {
   } catch (_) { $('meInitials').textContent = initials(user.displayName || user.email); }
 }
 
-$('out').addEventListener('click', async () => { try { await auth.signOut(); } catch (_) { /* go to login either way */ } window.location.replace('login.html'); });
+const signOutNow = async () => { try { await auth.signOut(); } catch (_) { /* go to login either way */ } window.location.replace('login.html'); };
+$('out').addEventListener('click', signOutNow);
+$('menuOut').addEventListener('click', signOutNow);
+
+// Header menu: opens under the menu button, closes on a second tap, outside tap or Escape
+const menuBtn = $('menuBtn'), menuSheet = $('menuSheet');
+const setMenu = (open) => { menuSheet.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); };
+menuBtn.addEventListener('click', (e) => { e.stopPropagation(); setMenu(menuSheet.hidden); });
+document.addEventListener('click', (e) => { if (!menuSheet.hidden && !menuSheet.contains(e.target)) setMenu(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
 
 paint();
 onAuthStateChanged(auth, async (user) => {
