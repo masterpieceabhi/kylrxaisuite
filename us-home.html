@@ -43,7 +43,14 @@ h1.large{font-size:26px;font-weight:700;letter-spacing:-.3px;margin:6px 0 10px}
 .clockbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px;min-height:56px;border-radius:16px;color:#fff;text-decoration:none;font-size:17px;font-weight:700;background:linear-gradient(135deg,#16a34a,#22c55e);box-shadow:0 8px 20px rgba(22,163,74,.3)}
 .clockbtn.out{background:linear-gradient(135deg,#dc2626,#f43f5e);box-shadow:0 8px 20px rgba(220,38,38,.3)}
 .clockbtn svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,130px));justify-content:start;gap:8px;margin-bottom:12px}
+.clockcard .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.clockcard .qt{box-shadow:0 1px 2px rgba(15,23,42,.06);padding:14px 6px 12px;min-height:0}
+.clockcard .qt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.clockcard .qt .ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;margin:0}
+.since{font-size:13px;color:var(--muted);flex-basis:100%;margin-top:-4px}
+.clockcard .clock-status{flex-wrap:wrap;row-gap:2px}
+.clockcard .clock-status .since{flex-basis:100%;padding-left:16px}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
 .qt{background:#fff;border-radius:16px;padding:12px 4px 10px;text-align:center;text-decoration:none;color:var(--ink);font-size:12px;font-weight:500;line-height:1.25;min-height:44px}
 .ic{width:38px;height:38px;border-radius:10px;margin:0 auto 6px;display:grid;place-items:center;flex:none}
 .qt .ic{margin-bottom:6px}
@@ -150,7 +157,7 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
 @media (max-width:420px){
   .sec{padding:12px}
   .sec .list{gap:8px}
-  .quick,.list{gap:6px}
+  .clockcard .quick,.quick,.list{gap:6px}
   .qt,a.row{font-size:11px}
 }
 </style>
@@ -187,18 +194,17 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
   <h1 class="large" data-tx="home">Home</h1>
   <div id="msg" role="alert" hidden></div>
 
-  <div class="card">
-    <div class="clock-status"><span class="dot" id="dot"></span><span id="state" data-tx="outState">Clocked out · not on shift</span></div>
+  <div class="card clockcard">
+    <div class="clock-status"><span class="dot" id="dot"></span><span id="state" data-tx="outState">Clocked out · not on shift</span><span class="since" id="since"></span></div>
     <a class="clockbtn" id="clockBtn" href="punch.html">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
       <span id="clockLabel" data-tx="clockIn">Clock in</span>
     </a>
-  </div>
-
-  <div class="quick">
+    <div class="quick">
     <a class="qt" href="leave.html"><span class="ic" style="background:#0ea5e9"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span data-tx="timeOff">Time off</span></a>
     <a class="qt" href="my-pay.html"><span class="ic" style="background:#16a34a"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20"/></svg></span><span data-tx="pays">Pay stubs</span></a>
     <a class="qt" href="my-benefits.html"><span class="ic" style="background:#6d3fd1"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span><span data-tx="benefits">Benefits</span></a>
+    </div>
   </div>
 
   <section id="setupSec" class="sec setup" style="--tc:#f59e0b" hidden><h2 class="gt" style="margin-top:0"><span class="gti" style="background:#f59e0b"><svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 2.9 1-6.2-4.5-4.4 6.2-.9z"/></svg></span><span id="setupTitle">Getting started</span></h2><div class="prog" aria-hidden="true"><i id="setupBar"></i></div><p class="hint" id="setupHint"></p><ol id="setupList"></ol></section>
@@ -255,13 +261,13 @@ const TX = {
     hello: 'Hello', out: 'Sign out', find: 'Find a page', findPh: 'For example: time off, I-9, payroll',
     recent: 'Recently used', manage: 'Manage', waiting: 'Waiting for you:', settings: 'Settings', language: 'Language',
     password: 'Change password', help: 'Help', privacy: 'Privacy', terms: 'Terms', timeOff: 'Time off', pays: 'Pay stubs', benefits: 'Benefits',
-    clockIn: 'Clock in', clockOut: 'Clock out', outState: 'Clocked out · not on shift', inState: 'Clocked in', breakState: 'On a break',
+    clockIn: 'Clock in', clockOut: 'Clock out', outState: 'Clocked out · not on shift', inState: 'Clocked in', breakState: 'On a break', since: 'since', today: 'today',
     msgLoad: 'Could not load your menu. Your own pages below still work.', tipsHint: '' },
   es: { home: 'Inicio', time: 'Tiempo', timeTitle: 'Tiempo', pay: 'Pago', payTitle: 'Pago', me: 'Yo', meTitle: 'Yo',
     hello: 'Hola', out: 'Cerrar sesión', find: 'Buscar una página', findPh: 'Por ejemplo: tiempo libre, I-9, nómina',
     recent: 'Usadas recientemente', manage: 'Administrar', waiting: 'Esperando por usted:', settings: 'Configuración', language: 'Idioma',
     password: 'Cambiar contraseña', help: 'Ayuda', privacy: 'Privacidad', terms: 'Términos', timeOff: 'Tiempo libre', pays: 'Talones de pago', benefits: 'Beneficios',
-    clockIn: 'Marcar entrada', clockOut: 'Marcar salida', outState: 'Salida registrada · fuera de turno', inState: 'Entrada registrada', breakState: 'En descanso',
+    clockIn: 'Marcar entrada', clockOut: 'Marcar salida', outState: 'Salida registrada · fuera de turno', inState: 'Entrada registrada', breakState: 'En descanso', since: 'desde las', today: 'hoy',
     msgLoad: 'No se pudo cargar el menú. Sus páginas abajo siguen funcionando.', tipsHint: '' }
 };
 let lang = 'en';
@@ -440,6 +446,7 @@ document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () 
 
 // Clock: the button opens the clock page, where the location, photo and notice steps happen
 let clockState = null;
+let clockInfo = {};
 function renderClock() {
   const w = TX[lang];
   const on = clockState === 'in' || clockState === 'break';
@@ -447,12 +454,16 @@ function renderClock() {
   $('state').textContent = clockState === 'break' ? w.breakState : on ? w.inState : w.outState;
   $('clockBtn').classList.toggle('out', on);
   $('clockLabel').textContent = on ? w.clockOut : w.clockIn;
+  const since = on && clockInfo.shiftStartedAt ? new Date(clockInfo.shiftStartedAt) : null;
+  const mins = Number(clockInfo.todayMinutes) || 0;
+  const time = since ? since.toLocaleTimeString(lang === 'es' ? 'es-US' : 'en-US', { hour: 'numeric', minute: '2-digit', timeZone: clockInfo.timeZone || undefined }) : '';
+  $('since').textContent = since ? `${w.since} ${time} · ${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m ${w.today}` : '';
 }
 async function loadClock(user) {
   try {
     const r = await fetch('/api/time/status', { headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
     const b = await r.json();
-    if (r.ok && b.status) { clockState = b.status.state || 'out'; renderClock(); }
+    if (r.ok && b.status) { clockState = b.status.state || 'out'; clockInfo = b.status; renderClock(); }
   } catch (_) { /* the button still opens the clock page */ }
 }
 
