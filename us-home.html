@@ -92,7 +92,14 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
 .setup li > div b{font-size:15px;line-height:1.3}
 .setup li > div .why{display:block;margin-top:3px;font-size:13px;line-height:1.4}
 .setup li a,.setup li .ok{grid-column:2;grid-row:3;justify-self:start;margin-top:6px;min-height:36px;display:inline-flex;align-items:center;padding:8px 16px;border-radius:999px}
-.setup li .ok{padding:0}
+.setup li{border:1px solid color-mix(in srgb,var(--tc,#f59e0b) 16%,#fff);transition:box-shadow .15s,transform .15s}
+.setup li:hover{box-shadow:0 6px 16px rgba(15,23,42,.08);transform:translateY(-1px)}
+.setup li.done{background:#fafafa}
+.setup li > div b{color:var(--ink)}
+.setup li > div .why{color:var(--muted)}
+.setup li a{background:var(--tc,#f59e0b);color:#fff;box-shadow:0 4px 10px color-mix(in srgb,var(--tc,#f59e0b) 30%,transparent);padding:8px 14px;font-size:14px;font-weight:700;gap:4px}
+.setup li a::after{content:"›";font-size:17px;line-height:1}
+.setup li .ok{padding:6px 12px;border-radius:999px;background:#dcfce7;color:#166534;font-size:13px}
 .prog{height:6px;border-radius:99px;background:color-mix(in srgb,var(--tc,#f59e0b) 18%,#fff);overflow:hidden;margin:0 4px 6px}
 .prog i{display:block;height:100%;width:0;background:var(--tc,#f59e0b);border-radius:99px;transition:width .3s}
 @media (max-width:420px){
@@ -229,17 +236,34 @@ const ICONS = {
   box: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V5h8v3"/>',
   list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
   tips: '<path d="M12 3v18M16 7H10a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8"/>',
-  exit: '<path d="M14 4h5v16h-5M10 17l5-5-5-5M15 12H3"/>'
+  exit: '<path d="M14 4h5v16h-5M10 17l5-5-5-5M15 12H3"/>',
+  calplus: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>',
+  send: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/>',
+  alert: '<path d="M12 3L2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
+  receipt: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+  pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+  check: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 12l3 3 5-6"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'
 };
 const PAGE_ICON = {
-  'punch.html': ['clock', '#2f5bea'], 'timesheet.html': ['list', '#0ea5e9'], 'my-schedule.html': ['cal', '#0ea5e9'],
-  'leave.html': ['cal', '#16a34a'], 'leave-cases.html': ['shield', '#16a34a'], 'my-pay.html': ['card', '#16a34a'],
-  'my-benefits.html': ['shield', '#6d3fd1'], 'se-payments.html': ['card', '#64748b'], 'tips.html': ['tips', '#f59e0b'],
-  'my-profile.html': ['user', '#2f5bea'], 'my-documents.html': ['doc', '#0ea5e9'], 'my-assets.html': ['box', '#16a34a'],
-  'my-privacy.html': ['lock', '#64748b'], 'report-injury.html': ['shield', '#ef4444'], 'self-id.html': ['user', '#64748b'],
-  'my-policies.html': ['doc', '#f59e0b'], 'my-news.html': ['news', '#ef4444'], 'my-training.html': ['book', '#6d3fd1'],
-  'my-goals.html': ['star', '#f59e0b'], 'my-reviews.html': ['chat', '#6d3fd1'], 'my-surveys.html': ['chat', '#0ea5e9'],
-  'my-exit-interview.html': ['exit', '#64748b'], 'set-password.html': ['lock', '#64748b']
+  'punch.html': 'clock', 'timesheet.html': 'receipt', 'my-schedule.html': 'cal', 'leave.html': 'calplus',
+  'leave-cases.html': 'doc', 'my-pay.html': 'receipt', 'my-benefits.html': 'shield', 'se-payments.html': 'card',
+  'tips.html': 'send', 'my-profile.html': 'pen', 'my-documents.html': 'upload', 'my-assets.html': 'box',
+  'my-privacy.html': 'eye', 'report-injury.html': 'alert', 'self-id.html': 'doc', 'my-policies.html': 'check',
+  'my-news.html': 'news', 'my-training.html': 'book', 'my-goals.html': 'star', 'my-reviews.html': 'chat',
+  'my-surveys.html': 'pen', 'my-exit-interview.html': 'exit', 'set-password.html': 'key'
+};
+// Company pages: the icon shows what the page lets the manager do
+const ADMIN_ICON = {
+  'admin-us-people.html': 'user', 'admin-us-time.html': 'clock', 'admin-us-leave.html': 'calplus', 'admin-us-leave-cases.html': 'doc',
+  'admin-us-benefits.html': 'shield', 'admin-us-pay.html': 'card', 'admin-us-payroll.html': 'send', 'admin-us-wages.html': 'card',
+  'admin-us-reports.html': 'chart', 'admin-us-report-builder.html': 'chart', 'admin-us-i9-report.html': 'doc', 'admin-us-compliance.html': 'shield',
+  'admin-us-calendar.html': 'cal', 'admin-us-hiring.html': 'user', 'admin-us-esign.html': 'pen', 'admin-us-checklists.html': 'check',
+  'admin-us-org.html': 'box', 'admin-us-changes.html': 'pen', 'admin-us-schedule.html': 'cal', 'admin-us-clock.html': 'clock',
+  'admin-us-hiring-compliance.html': 'shield', 'admin-us-pay-schedule.html': 'cal', 'admin-us-owner.html': 'lock', 'admin-us-security.html': 'lock'
 };
 // Icon chip for each section heading
 const GT_ICON = {
@@ -254,7 +278,14 @@ const gtHead = (text, key) => {
   h.innerHTML = `<span class="gti" style="background:${c}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg></span>`;
   h.append(text); return h;
 };
-const iconHtml = (href) => { const [k, c] = PAGE_ICON[href] || ['list', '#6d3fd1']; return `<span class="ic" style="background:${c}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg></span>`; };
+const iconHtml = (href, color) => { const k = PAGE_ICON[href] || ADMIN_ICON[href] || 'list'; return `<span class="ic" style="background:${color || '#64748b'}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg></span>`; };
+// The colour of the section a page sits in (Work time, Money, Every day, ...)
+const colourKey = (key) => (GT_ICON[key] || ['list', '#64748b'])[1];
+const colourFor = (href) => {
+  for (const groups of Object.values(TAB_GROUPS)) for (const [[en], hrefs] of groups) if (hrefs.includes(href)) return colourKey(en);
+  for (const [name, hrefs] of GROUPS) if (hrefs.includes(href)) return colourKey(name);
+  return '#64748b';
+};
 
 // Each page with the permissions that open it (any one is enough), matching the server routes
 const PAGES = [
@@ -387,7 +418,7 @@ async function renderMine(user) {
 }
 function row([href, name, text]) {
   const a = document.createElement('a'); a.className = 'row'; a.href = href;
-  a.innerHTML = `${iconHtml(href)}<span class="rt"><b></b><small></small></span><span class="chev" aria-hidden="true">›</span>`;
+  a.innerHTML = `${iconHtml(href, colourFor(href))}<span class="rt"><b></b><small></small></span><span class="chev" aria-hidden="true">›</span>`;
   a.querySelector('b').textContent = name; a.querySelector('small').textContent = text;
   return a;
 }
@@ -405,10 +436,9 @@ function section(title, rows) {
 function showWork(open) {
   lastOpen = open;
   const placed = new Set(); const parts = [];
-  const h = gtHead(TX[lang].manage, 'Manage');
   GROUPS.forEach(([name, hrefs]) => { const rows = open.filter((p) => hrefs.includes(p[0])); rows.forEach((p) => placed.add(p[0])); if (rows.length) parts.push(section(name, rows.map((p) => row(loc(p))))); });
   const rest = open.filter((p) => !placed.has(p[0])); if (rest.length) parts.push(section('More', rest.map((p) => row(loc(p)))));
-  $('workSec').replaceChildren(...(parts.length ? [h, ...parts] : []));
+  $('workSec').replaceChildren(...parts);
   $('workSec').hidden = !parts.length;
 }
 function showRecent(uid) {
@@ -468,7 +498,7 @@ onAuthStateChanged(auth, async (user) => {
           const li = document.createElement('li'); if (st.done) li.className = 'done';
           const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = st.title + (st.optional ? ' (optional)' : ''); const sp = document.createElement('span'); sp.className = 'why'; sp.textContent = st.why; d.append(b, sp);
           let act; if (st.done) { act = document.createElement('span'); act.className = 'ok'; act.textContent = '✓ Done'; } else { act = document.createElement('a'); act.href = st.href; act.textContent = 'Set up'; }
-          const ic = document.createElement('span'); ic.innerHTML = iconHtml(st.href || '');
+          const ic = document.createElement('span'); ic.innerHTML = iconHtml(st.href || '', '#f59e0b');
           li.append(ic.firstElementChild, d, act); return li;
         }));
         $('setupSec').hidden = false;
