@@ -451,7 +451,7 @@ function showTab(name) {
   document.querySelectorAll('.tab').forEach((t) => { const on = t.dataset.tab === name; t.classList.toggle('on', on); t.setAttribute('aria-selected', String(on)); });
   window.scrollTo(0, 0);
 }
-document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
+document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { if (t.dataset.tab === 'home') clearHomeSearch(); showTab(t.dataset.tab); }));
 
 // Clock: the button opens the clock page, where the location, photo and notice steps happen
 let clockState = null;
@@ -574,7 +574,9 @@ async function loadPictures(user) {
 const signOutNow = async () => { try { await auth.signOut(); } catch (_) { /* go to login either way */ } window.location.replace('login.html'); };
 $('out').addEventListener('click', signOutNow);
 // The profile picture takes you back to Home: closes any sheet or menu and shows the Home tab at the top
-$('avatarBtn').addEventListener('click', () => { closeSheet(false); setMenu(false); showTab('home'); });
+// Clears the Home search too, so the page goes back to the full Home
+function clearHomeSearch() { $('homeFind').value = ''; runHomeSearch(); }
+$('avatarBtn').addEventListener('click', () => { closeSheet(false); setMenu(false); clearHomeSearch(); showTab('home'); });
 $('menuOut').addEventListener('click', signOutNow);
 
 // Sheet: employee pages open over Home. Back on the phone or Escape closes it.
