@@ -28,6 +28,8 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #bfdb
 .menuout{display:block;width:100%;margin-top:4px;min-height:44px;border:0;border-top:1px solid var(--line);border-radius:0 0 12px 12px;background:none;color:var(--red);font:inherit;font-weight:600;font-size:15px;text-align:left;padding:0 12px;cursor:pointer}
 .avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#2f5bea,#6d3fd1);color:#fff;font-weight:700;display:grid;place-items:center;overflow:hidden;flex:none;font-size:16px}
 .avatar img{width:100%;height:100%;object-fit:cover}
+button.avatar{border:0;padding:0;cursor:pointer;color:#fff}
+button.avatar:focus-visible{outline:3px solid #bfdbfe;outline-offset:2px}
 .who b{display:block;font-size:17px;font-weight:600}
 .role{display:inline-block;margin-top:2px;padding:2px 9px;border-radius:999px;background:#eef2ff;color:var(--blue);font-size:12px;font-weight:600}
 .view{padding:0 16px 24px;max-width:1100px;margin:0 auto}
@@ -155,7 +157,7 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
 <body data-no-onn-footer data-shell-tabs>
 
 <header class="top">
-  <div class="avatar"><img id="meAvatar" alt="" hidden><span id="meInitials" aria-hidden="true">?</span></div>
+  <button class="avatar" id="avatarBtn" type="button" aria-label="Home"><img id="meAvatar" alt="" hidden><span id="meInitials" aria-hidden="true">?</span></button>
   <div class="who"><b id="hello">Hello</b><span class="role" id="role" hidden></span></div>
   <button class="menubtn" id="menuBtn" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false" aria-controls="menuSheet">
     <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -532,6 +534,8 @@ async function loadPictures(user) {
 
 const signOutNow = async () => { try { await auth.signOut(); } catch (_) { /* go to login either way */ } window.location.replace('login.html'); };
 $('out').addEventListener('click', signOutNow);
+// The profile picture takes you back to Home: closes any sheet or menu and shows the Home tab at the top
+$('avatarBtn').addEventListener('click', () => { closeSheet(false); setMenu(false); showTab('home'); });
 $('menuOut').addEventListener('click', signOutNow);
 
 // Sheet: employee pages open over Home. Back on the phone or Escape closes it.
