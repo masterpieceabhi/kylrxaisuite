@@ -95,7 +95,17 @@ let quickHolder = null;
 function embedMode() {
   document.documentElement.classList.add('embedded');
   const st = document.createElement('style');
-  st.textContent = 'html.embedded body > header,html.embedded .onn-bar,html.embedded .onn-foot,html.embedded footer{display:none!important}';
+  st.textContent = [
+    'html.embedded body > header,html.embedded .onn-bar,html.embedded .onn-foot,html.embedded footer{display:none!important}',
+    /* Same look as Home inside the sheet: white page, light rounded cards, the sheet sets the width */
+    'html.embedded body{background:#fff!important;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif}',
+    'html.embedded body main{max-width:none!important;padding:12px 16px 24px!important;gap:12px!important}',
+    'html.embedded body section.card,html.embedded body .card{background:#f8fafc!important;border:0!important;border-radius:16px!important;box-shadow:none!important;padding:14px!important;margin:0!important}',
+    'html.embedded body h2{font-size:16px;margin:0 0 10px;padding:0;border:0}',
+    'html.embedded body button{border-radius:999px}',
+    'html.embedded body input,html.embedded body select,html.embedded body textarea{border-radius:12px}',
+    'html.embedded body table{font-size:14px}'
+  ].join('\n');
   document.head.appendChild(st);
   document.querySelectorAll('a[href="punch.html"]').forEach((a) => {
     if (a.classList.contains('back')) { a.remove(); return; }
