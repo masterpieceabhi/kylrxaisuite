@@ -51,24 +51,29 @@ body.shell{background:#f2f2f7!important;font:15px/1.4 -apple-system,BlinkMacSyst
 header{padding:10px 16px;border-bottom:0;background:#f2f2f7}
 header b{font-size:17px}
 .lang button{padding:5px 11px;font-size:13px;border-width:1.5px}
-main{justify-content:flex-start;gap:12px;padding:6px 14px 18px;width:100%}
-.pcard{background:#fff;border-radius:18px;padding:16px 14px 14px;width:min(94vw,440px);box-shadow:0 1px 3px rgba(15,23,42,.06);display:flex;flex-direction:column;align-items:center;gap:6px}
+body.shell main.pmain{display:grid;grid-template-columns:1fr;gap:14px;max-width:1100px;margin:0 auto;width:100%;padding:8px 16px 14px;align-items:start}
+.pleft,.pright{display:flex;flex-direction:column;align-items:stretch;gap:10px;min-width:0}
+@media (min-width:860px){body.shell main.pmain{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}}
+.pcard{background:#fff;border-radius:18px;padding:16px 14px 14px;width:100%;box-shadow:0 1px 3px rgba(15,23,42,.06);display:flex;flex-direction:column;align-items:center;gap:6px}
 #hello{font-size:20px;font-weight:700}
 #who{font-size:13px!important;color:#64748b!important;margin-top:0!important}
 #state{font-size:15px;min-height:0;margin:0}
 #clockWrap{margin:4px 0 0}
 #clock{width:min(40vw,140px);filter:drop-shadow(0 8px 8px rgba(15,23,42,.22))}
-#big{width:min(94vw,440px);min-height:60px;padding:12px 16px;border-radius:16px;font:800 20px/1.1 system-ui;letter-spacing:.02em;box-shadow:0 6px 16px rgba(15,23,42,.16)}
+#big{width:100%;min-height:60px;padding:12px 16px;border-radius:16px;font:800 20px/1.1 system-ui;letter-spacing:.02em;box-shadow:0 6px 16px rgba(15,23,42,.16)}
 #big small{font-size:12px;margin-top:3px}
-#breakBtn{width:min(94vw,440px);min-width:0;padding:12px 16px;border-radius:14px;font:700 16px system-ui}
+#breakBtn{width:100%;min-width:0;padding:12px 16px;border-radius:14px;font:700 16px system-ui}
 #banner{font-size:14px;padding:10px 12px;border-radius:12px}
-#foOpen{padding:8px!important;font-size:14px!important;border-radius:12px!important;width:min(94vw,440px)!important}
-#fixOut,#pending,#lateFail,#paper{width:min(94vw,440px)!important;font-size:14px;border-radius:14px}
-.totals{width:min(94vw,440px);gap:10px}
+#foOpen{padding:8px!important;font-size:14px!important;border-radius:12px!important;width:100%!important}
+#fixOut,#pending,#lateFail,#paper{width:100%!important;font-size:14px;border-radius:14px}
+.totals{width:100%;gap:10px}
 .totals div{border-radius:14px;padding:10px 12px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
 .totals b{font-size:20px}.totals span{font-size:12px}
-footer.qgrid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;padding:4px 14px 20px;width:100%}
-footer.qgrid a{min-height:44px;padding:8px 6px;border-radius:14px;font-size:13px;font-weight:600}
+.pgroups{display:grid;gap:12px;max-width:1100px;margin:0 auto;width:100%;padding:4px 16px 22px}
+.pgroup{background:#fff;border-radius:18px;padding:12px 14px 14px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+.pgroup h3{margin:0 0 10px;font-size:14px;font-weight:700;color:#0f172a}
+.ptiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.ptiles a{display:flex;align-items:center;justify-content:center;min-height:52px;padding:8px 6px;background:#f8fafc;border-radius:14px;color:#0f172a;font-size:13px;font-weight:600;text-align:center;text-decoration:none}
 #toast{font-size:16px;padding:12px 18px;border-radius:14px}
 </style>
   <link rel="stylesheet" href="phone-tables.css">
@@ -77,7 +82,8 @@ footer.qgrid a{min-height:44px;padding:8px 6px;border-radius:14px;font-size:13px
 <body class="shell" data-role="employee">
 <div id="sheet" role="dialog" aria-modal="true"></div>
 <header><b id="title">Clock in / out</b><div class="lang"><button data-l="en">EN</button><button data-l="es">ES</button></div></header>
-<main>
+<main class="pmain">
+  <div class="pleft">
   <section class="pcard">
   <div id="hello"></div>
   <div id="who" style="font-size:15px;color:#475569;margin-top:-4px"></div>
@@ -110,6 +116,8 @@ footer.qgrid a{min-height:44px;padding:8px 6px;border-radius:14px;font-size:13px
     </svg>
   </div>
   </section>
+  </div>
+  <div class="pright">
   <button id="big" type="button" disabled></button>
   <button id="breakBtn" type="button"></button>
   <div id="banner"></div>
@@ -126,8 +134,9 @@ footer.qgrid a{min-height:44px;padding:8px 6px;border-radius:14px;font-size:13px
   <div id="lateFail" role="alert"></div>
   <a id="paper" href="us-onboarding.html" style="display:none;width:min(92vw,420px);background:#dbeafe;color:#1e3a8a;border-radius:14px;padding:14px;font-weight:700;text-align:center;text-decoration:none"></a>
   <div class="totals"><div><b id="today">-</b><span id="lblToday"></span></div><div><b id="week">-</b><span id="lblWeek"></span></div></div>
+  </div>
 </main>
-<footer class="qgrid"><a href="timesheet.html" id="sheetLink"></a><a href="leave.html" id="leaveLink"></a><a href="my-documents.html" id="docsLink"></a><a href="report-injury.html" id="injuryLink"></a><a href="self-id.html" id="idLink"></a><a href="tips.html" id="tipsLink"></a><a href="leave-cases.html" id="casesLink"></a><a href="my-pay.html" id="payLink"></a><a href="my-profile.html" id="profileLink"></a><a href="my-schedule.html" id="schedLink"></a><a href="my-benefits.html" id="benLink"></a><a href="my-goals.html" id="goalsLink"></a><a href="my-surveys.html" id="surveysLink"></a><a href="my-assets.html" id="assetsLink"></a><a href="my-policies.html" id="policiesLink"></a><a href="my-privacy.html" id="privLink"></a><a href="my-news.html" id="newsLink"></a><a href="my-reviews.html" id="reviewsLink"></a><a href="my-exit-interview.html" id="exitLink"></a><a href="#" id="noticesLink"></a><a href="us-home.html" id="homeLink"></a><a href="#" id="backLink"></a><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a></footer>
+<footer class="pgroups"><section class="pgroup"><h3 id="gWork" data-en="Work time" data-es="Tiempo de trabajo">Work time</h3><div class="ptiles"><a href="timesheet.html" id="sheetLink"></a><a href="leave.html" id="leaveLink"></a><a href="my-schedule.html" id="schedLink"></a><a href="#" id="noticesLink"></a><a href="leave-cases.html" id="casesLink"></a><a href="report-injury.html" id="injuryLink"></a><a href="my-assets.html" id="assetsLink"></a></div></section><section class="pgroup"><h3 id="gPay" data-en="Pay and benefits" data-es="Pago y beneficios">Pay and benefits</h3><div class="ptiles"><a href="my-pay.html" id="payLink"></a><a href="my-benefits.html" id="benLink"></a><a href="tips.html" id="tipsLink"></a></div></section><section class="pgroup"><h3 id="gMe" data-en="Me and company" data-es="Yo y la empresa">Me and company</h3><div class="ptiles"><a href="my-profile.html" id="profileLink"></a><a href="my-documents.html" id="docsLink"></a><a href="self-id.html" id="idLink"></a><a href="my-goals.html" id="goalsLink"></a><a href="my-surveys.html" id="surveysLink"></a><a href="my-reviews.html" id="reviewsLink"></a><a href="my-exit-interview.html" id="exitLink"></a><a href="my-news.html" id="newsLink"></a><a href="my-policies.html" id="policiesLink"></a><a href="my-privacy.html" id="privLink"></a></div></section><section class="pgroup"><h3 id="gPages" data-en="Pages and help" data-es="Páginas y ayuda">Pages and help</h3><div class="ptiles"><a href="us-home.html" id="homeLink"></a><a href="#" id="backLink"></a></div></section><section class="pgroup"><div class="ptiles"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a></div></section></footer>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
@@ -258,6 +267,7 @@ setInterval(() => flush(), 20000);
 
 function render() {
   document.documentElement.lang = lang;
+  document.querySelectorAll('.pgroup h3').forEach((h) => { h.textContent = lang === 'es' ? h.dataset.es : h.dataset.en; });
   $('title').textContent = tr('title'); document.title = tr('title');
   $('leaveLink').textContent = tr('leave'); $('sheetLink').textContent = tr('sheet'); $('docsLink').textContent = tr('docs'); $('injuryLink').textContent = tr('injury'); $('idLink').textContent = tr('selfid'); $('tipsLink').textContent = tr('tips'); $('casesLink').textContent = tr('cases'); $('payLink').textContent = tr('pay'); $('profileLink').textContent = tr('profile'); $('schedLink').textContent = tr('sched'); $('benLink').textContent = tr('ben'); $('privLink').textContent = tr('priv'); $('goalsLink').textContent = tr('goalsL'); $('surveysLink').textContent = tr('surveysL'); $('assetsLink').textContent = tr('assetsL'); $('policiesLink').textContent = tr('policiesL');
   $('newsLink').textContent = tr('newsL'); $('reviewsLink').textContent = tr('reviewsL'); $('exitLink').textContent = tr('exitL'); $('homeLink').textContent = tr('homeL'); $('noticesLink').textContent = tr('noticesL');
