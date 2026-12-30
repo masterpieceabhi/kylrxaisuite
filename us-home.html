@@ -15,6 +15,8 @@ button{font:inherit;cursor:pointer}
 a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #bfdbfe;outline-offset:2px}
 .top{display:flex;align-items:center;gap:10px;padding:12px 16px 4px;max-width:1100px;margin:0 auto;position:relative}
 .top .who{flex:1;min-width:0}
+.hfind{flex:0 1 190px;width:100%;max-width:190px;min-width:0;margin-left:auto;padding:9px 14px;border:0;border-radius:999px;background:#e9e9ee;font:inherit;font-size:14px;color:var(--ink)}
+@media (max-width:420px){.hfind{flex-basis:120px;max-width:120px;padding:8px 11px}}
 .menubtn{width:38px;height:38px;border-radius:50%;border:0;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.08),0 0 0 1px rgba(15,23,42,.04);display:grid;place-items:center;cursor:pointer;flex:none}
 .menubtn svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round}
 .menubtn[aria-expanded="true"]{background:var(--ink)}
@@ -169,6 +171,7 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
 <header class="top">
   <button class="avatar" id="avatarBtn" type="button" aria-label="Home"><img id="meAvatar" alt="" hidden><span id="meInitials" aria-hidden="true">?</span></button>
   <div class="who"><b id="hello">Hello</b><span class="role" id="role" hidden></span></div>
+  <input class="hfind" id="homeFind" type="search" autocomplete="off" aria-label="Search" data-tx-ph="findHomePh" placeholder="Search functions">
   <button class="menubtn" id="menuBtn" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false" aria-controls="menuSheet">
     <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
   </button>
@@ -196,7 +199,6 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
   <h1 class="large" data-tx="home">Home</h1>
   <div id="msg" role="alert" hidden></div>
 
-  <label class="find"><span class="hint" data-tx="findHome">Search</span><input id="homeFind" type="search" autocomplete="off" data-tx-ph="findHomePh" placeholder="Search for a function, for example: time off, pay, benefits"></label>
   <section id="searchSec" class="sec" style="--tc:#2f5bea" hidden><h2 class="gt"><span class="gti" style="background:#2f5bea"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span><span data-tx="results">Matching functions</span></h2><div class="list" id="searchList"></div><p class="hint" id="searchNone" data-tx="noMatch" hidden>No function matches. Try a shorter word.</p></section>
 
   <div class="card clockcard">
@@ -264,14 +266,14 @@ const $ = (id) => document.getElementById(id);
 const TX = {
   en: { home: 'Home', time: 'Time', timeTitle: 'Time', pay: 'Pay', payTitle: 'Pay', me: 'Me', meTitle: 'Me',
     hello: 'Hello', out: 'Sign out', find: 'Find a page', findPh: 'For example: time off, I-9, payroll',
-    findHome: 'Search', findHomePh: 'Search for a function, for example: time off, pay, benefits', results: 'Matching functions', noMatch: 'No function matches. Try a shorter word.',
+    findHome: 'Search', findHomePh: 'Search functions', results: 'Matching functions', noMatch: 'No function matches. Try a shorter word.',
     recent: 'Recently used', manage: 'Manage', waiting: 'Waiting for you:', settings: 'Settings', language: 'Language',
     password: 'Change password', help: 'Help', privacy: 'Privacy', terms: 'Terms', timeOff: 'Time off', pays: 'Pay stubs', benefits: 'Benefits',
     clockIn: 'Clock in', clockOut: 'Clock out', outState: 'Clocked out · not on shift', inState: 'Clocked in', breakState: 'On a break', since: 'since', today: 'today',
     msgLoad: 'Could not load your menu. Your own pages below still work.', tipsHint: '' },
   es: { home: 'Inicio', time: 'Tiempo', timeTitle: 'Tiempo', pay: 'Pago', payTitle: 'Pago', me: 'Yo', meTitle: 'Yo',
     hello: 'Hola', out: 'Cerrar sesión', find: 'Buscar una página', findPh: 'Por ejemplo: tiempo libre, I-9, nómina',
-    findHome: 'Buscar', findHomePh: 'Busque una función, por ejemplo: tiempo libre, pago, beneficios', results: 'Funciones que coinciden', noMatch: 'Ninguna función coincide. Pruebe con una palabra más corta.',
+    findHome: 'Buscar', findHomePh: 'Buscar funciones', results: 'Funciones que coinciden', noMatch: 'Ninguna función coincide. Pruebe con una palabra más corta.',
     recent: 'Usadas recientemente', manage: 'Administrar', waiting: 'Esperando por usted:', settings: 'Configuración', language: 'Idioma',
     password: 'Cambiar contraseña', help: 'Ayuda', privacy: 'Privacidad', terms: 'Términos', timeOff: 'Tiempo libre', pays: 'Talones de pago', benefits: 'Beneficios',
     clockIn: 'Marcar entrada', clockOut: 'Marcar salida', outState: 'Salida registrada · fuera de turno', inState: 'Entrada registrada', breakState: 'En descanso', since: 'desde las', today: 'hoy',
