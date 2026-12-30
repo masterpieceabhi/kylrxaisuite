@@ -43,3 +43,4 @@ html.embedded body.emp h2::before{width:26px;height:26px;border-radius:9px;font-
 html.embedded body.emp input,html.embedded body.emp select,html.embedded body.emp textarea{border-radius:12px}
 html.embedded body.emp button.go{border-radius:999px;min-height:48px}
 html.embedded body.emp .tag,html.embedded body.emp .chip{border-radius:999px}
+html.embedded #backLink{display:none!important}
