@@ -78,7 +78,22 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
 .tab{background:none;border:0;padding:4px 0;min-width:72px;min-height:48px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#8e8e93;font-size:11px}
 .tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tab.on{color:var(--blue);font-weight:600}
+/* Each section sits in its own tinted panel. --tc is the section colour, set on the element. */
+.sec{background:color-mix(in srgb,var(--tc,#64748b) 8%,#fff);border:1px solid color-mix(in srgb,var(--tc,#64748b) 22%,#fff);border-radius:18px;padding:14px;margin-bottom:16px}
+.sec > h2.gt{color:var(--tc,#64748b);margin:2px 4px 12px}
+.sec .list{gap:10px;margin-bottom:0}
+.sec .list a.row{padding:14px 6px 12px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.sec.setup{padding:14px}
+.setup ol{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.setup li{background:#fff;border:0;box-shadow:0 1px 2px rgba(15,23,42,.05);padding:12px 14px;align-items:center}
+.setup li .ic{margin:0;width:36px;height:36px;border-radius:11px}
+.setup li > div{flex:1;min-width:0}
+.setup li a{min-height:36px;display:inline-flex;align-items:center}
+.prog{height:6px;border-radius:99px;background:color-mix(in srgb,var(--tc,#f59e0b) 18%,#fff);overflow:hidden;margin:0 4px 6px}
+.prog i{display:block;height:100%;width:0;background:var(--tc,#f59e0b);border-radius:99px;transition:width .3s}
 @media (max-width:420px){
+  .sec{padding:12px}
+  .sec .list{gap:8px}
   .quick,.list{gap:6px}
   .qt,a.row{font-size:11px}
 }
@@ -111,8 +126,8 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
     <a class="qt" href="my-benefits.html"><span class="ic" style="background:#6d3fd1"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span><span data-tx="benefits">Benefits</span></a>
   </div>
 
-  <section id="setupSec" class="setup" hidden><h2 class="gt" style="margin-top:0"><span class="gti" style="background:#f59e0b"><svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 2.9 1-6.2-4.5-4.4 6.2-.9z"/></svg></span><span id="setupTitle">Getting started</span></h2><p class="hint" id="setupHint"></p><ol id="setupList"></ol></section>
-  <section id="recentSec" hidden><h2 class="gt"><span class="gti" style="background:#2f5bea"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span data-tx="recent">Recently used</span></h2><div class="list" id="recent"></div></section>
+  <section id="setupSec" class="sec setup" style="--tc:#f59e0b" hidden><h2 class="gt" style="margin-top:0"><span class="gti" style="background:#f59e0b"><svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 2.9 1-6.2-4.5-4.4 6.2-.9z"/></svg></span><span id="setupTitle">Getting started</span></h2><div class="prog" aria-hidden="true"><i id="setupBar"></i></div><p class="hint" id="setupHint"></p><ol id="setupList"></ol></section>
+  <section id="recentSec" class="sec" style="--tc:#2f5bea" hidden><h2 class="gt"><span class="gti" style="background:#2f5bea"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span data-tx="recent">Recently used</span></h2><div class="list" id="recent"></div></section>
   <div id="workSec" hidden></div>
 </section>
 
@@ -360,7 +375,7 @@ async function renderMine(user) {
       if (!rows.length) return;
       const h = gtHead(lang === 'es' ? es : en, en);
       const l = document.createElement('div'); l.className = 'list group'; l.append(...rows);
-      parts.push(h, l);
+      parts.push(secFor(en, [h, l]));
     });
     box.replaceChildren(...parts);
   }
@@ -372,9 +387,15 @@ function row([href, name, text]) {
   a.querySelector('b').textContent = name; a.querySelector('small').textContent = text;
   return a;
 }
+// A tinted panel for one section, coloured with that section's colour from GT_ICON
+function secFor(key, nodes) {
+  const s = document.createElement('section'); s.className = 'sec';
+  s.style.setProperty('--tc', (GT_ICON[key] || ['list', '#6d3fd1'])[1]);
+  s.append(...nodes); return s;
+}
 function section(title, rows) {
-  const s = document.createElement('section'); const h = gtHead(title, title);
-  const d = document.createElement('div'); d.className = 'list'; d.append(...rows); s.append(h, d); return s;
+  const h = gtHead(title, title);
+  const d = document.createElement('div'); d.className = 'list'; d.append(...rows); return secFor(title, [h, d]);
 }
 // company pages (for the people who run the company), shown on Home
 function showWork(open) {
@@ -437,12 +458,14 @@ onAuthStateChanged(auth, async (user) => {
       fetch('/api/us/setup/status', { headers: { Authorization: `Bearer ${await user.getIdToken()}` } }).then((r) => r.json()).then((s) => {
         if (!s.success || s.done >= s.required) return; // all set: the card stays away
         $('setupTitle').textContent = `Getting started: ${s.done} of ${s.required} done`;
+        $('setupBar').style.width = `${Math.round((100 * s.done) / s.required)}%`;
         $('setupHint').textContent = 'Do these once. Each one ticks itself off when it is done.';
         $('setupList').replaceChildren(...s.steps.map((st) => {
           const li = document.createElement('li'); if (st.done) li.className = 'done';
           const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = st.title + (st.optional ? ' (optional)' : ''); const sp = document.createElement('span'); sp.className = 'why'; sp.textContent = st.why; d.append(b, sp);
           let act; if (st.done) { act = document.createElement('span'); act.className = 'ok'; act.textContent = '✓ Done'; } else { act = document.createElement('a'); act.href = st.href; act.textContent = 'Set up'; }
-          li.append(d, act); return li;
+          const ic = document.createElement('span'); ic.innerHTML = iconHtml(st.href || '');
+          li.append(ic.firstElementChild, d, act); return li;
         }));
         $('setupSec').hidden = false;
       }).catch(() => { /* the rest of Home still works */ });
