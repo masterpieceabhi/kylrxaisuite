@@ -45,6 +45,32 @@ footer.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1f
 @media (prefers-reduced-motion:reduce){#clock{transition:none}}
 #big{width:min(86vw,360px);aspect-ratio:auto;border-radius:20px;padding:18px 16px;font-size:clamp(24px,7vw,32px)}
 </style>
+<style id="homeLook">
+/* Same look as Home: light page, white rounded cards, compact sizes. Behaviour is unchanged. */
+body.shell{background:#f2f2f7!important;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif}
+header{padding:10px 16px;border-bottom:0;background:#f2f2f7}
+header b{font-size:17px}
+.lang button{padding:5px 11px;font-size:13px;border-width:1.5px}
+main{justify-content:flex-start;gap:12px;padding:6px 14px 18px;width:100%}
+.pcard{background:#fff;border-radius:18px;padding:16px 14px 14px;width:min(94vw,440px);box-shadow:0 1px 3px rgba(15,23,42,.06);display:flex;flex-direction:column;align-items:center;gap:6px}
+#hello{font-size:20px;font-weight:700}
+#who{font-size:13px!important;color:#64748b!important;margin-top:0!important}
+#state{font-size:15px;min-height:0;margin:0}
+#clockWrap{margin:4px 0 0}
+#clock{width:min(40vw,140px);filter:drop-shadow(0 8px 8px rgba(15,23,42,.22))}
+#big{width:min(94vw,440px);min-height:60px;padding:12px 16px;border-radius:16px;font:800 20px/1.1 system-ui;letter-spacing:.02em;box-shadow:0 6px 16px rgba(15,23,42,.16)}
+#big small{font-size:12px;margin-top:3px}
+#breakBtn{width:min(94vw,440px);min-width:0;padding:12px 16px;border-radius:14px;font:700 16px system-ui}
+#banner{font-size:14px;padding:10px 12px;border-radius:12px}
+#foOpen{padding:8px!important;font-size:14px!important;border-radius:12px!important;width:min(94vw,440px)!important}
+#fixOut,#pending,#lateFail,#paper{width:min(94vw,440px)!important;font-size:14px;border-radius:14px}
+.totals{width:min(94vw,440px);gap:10px}
+.totals div{border-radius:14px;padding:10px 12px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+.totals b{font-size:20px}.totals span{font-size:12px}
+footer.qgrid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;padding:4px 14px 20px;width:100%}
+footer.qgrid a{min-height:44px;padding:8px 6px;border-radius:14px;font-size:13px;font-weight:600}
+#toast{font-size:16px;padding:12px 18px;border-radius:14px}
+</style>
   <link rel="stylesheet" href="phone-tables.css">
   <link rel="stylesheet" href="app-shell.css">
 </head>
@@ -52,6 +78,7 @@ footer.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1f
 <div id="sheet" role="dialog" aria-modal="true"></div>
 <header><b id="title">Clock in / out</b><div class="lang"><button data-l="en">EN</button><button data-l="es">ES</button></div></header>
 <main>
+  <section class="pcard">
   <div id="hello"></div>
   <div id="who" style="font-size:15px;color:#475569;margin-top:-4px"></div>
   <div id="state"></div>
@@ -82,6 +109,7 @@ footer.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1f
       <path d="M52 118 A104 104 0 0 1 248 118 A150 120 0 0 0 52 118Z" fill="url(#ckGlass)"/>
     </svg>
   </div>
+  </section>
   <button id="big" type="button" disabled></button>
   <button id="breakBtn" type="button"></button>
   <div id="banner"></div>
