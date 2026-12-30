@@ -90,12 +90,34 @@ async function signOut() {
 /* ------------------------------------------------------------------ bar and footer */
 
 let quickHolder = null;
+// Opened inside the home sheet (?embed=1): the sheet has its own title bar, so this page shows no bar, header or footer,
+// no link back to the Home screen (the sheet's close button does that) and no clock-in link.
+function embedMode() {
+  document.documentElement.classList.add('embedded');
+  const st = document.createElement('style');
+  st.textContent = 'html.embedded body > header,html.embedded .onn-bar,html.embedded .onn-foot,html.embedded footer{display:none!important}';
+  document.head.appendChild(st);
+  document.querySelectorAll('a[href="punch.html"]').forEach((a) => {
+    if (a.classList.contains('back')) { a.remove(); return; }
+    const t = document.createElement('span'); t.textContent = a.textContent; a.replaceWith(t);
+  });
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (a && a.getAttribute('href') === 'us-home.html') {
+      e.preventDefault();
+      window.parent.postMessage({ type: 'onn-close-sheet' }, location.origin);
+    }
+  });
+}
+if (new URLSearchParams(location.search).get('embed') === '1') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', embedMode); else embedMode();
+}
+
 function build() {
     if (document.querySelector('.onn-bar')) return;
     // Home has its own header and bottom tabs (data-shell-tabs), so it gets no injected bar
     if (document.body.hasAttribute('data-shell-tabs')) return;
-    // Opened inside the home sheet (?embed=1): the sheet has its own title bar, so no bar or footer here
-    if (new URLSearchParams(location.search).get('embed') === '1') { document.documentElement.classList.add('embedded'); return; }
+    if (new URLSearchParams(location.search).get('embed') === '1') return; // opened in the home sheet: see embedMode()
     const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
 
     const main = document.querySelector('main') || document.body.firstElementChild;

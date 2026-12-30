@@ -539,7 +539,10 @@ $('avatarBtn').addEventListener('click', () => { closeSheet(false); setMenu(fals
 $('menuOut').addEventListener('click', signOutNow);
 
 // Sheet: employee pages open over Home. Back on the phone or Escape closes it.
-const SHEET_PAGES = new Set(MINE.map((p) => p[0]).filter((h) => h !== 'punch.html' && h !== 'se-payments.html'));
+const SHEET_PAGES = new Set([
+  ...MINE.map((p) => p[0]).filter((h) => h !== 'punch.html' && h !== 'se-payments.html'),
+  ...PAGES.map((p) => p[0]).filter((h) => h.startsWith('admin-us-'))
+]);
 const sheet = $('sheet'), sheetFrame = $('sheetFrame');
 let sheetOpen = false;
 function openSheet(href, title) {
