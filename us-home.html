@@ -90,6 +90,23 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
 .tab{background:none;border:0;padding:4px 0;min-width:72px;min-height:48px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#8e8e93;font-size:11px}
 .tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tab.on{color:var(--blue);font-weight:600}
+/* Sheet: employee pages open over Home. A bottom sheet on phones, a centred card on wider screens. */
+.sheet{position:fixed;inset:0;z-index:200}
+.sheet[hidden]{display:none}
+.sheet-scrim{position:absolute;inset:0;background:rgba(15,23,42,.42);animation:sfade .2s ease}
+.sheet-card{position:absolute;left:0;right:0;bottom:0;height:92vh;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(15,23,42,.18);display:flex;flex-direction:column;overflow:hidden;animation:sup .25s ease}
+.sheet-bar{position:relative;display:flex;align-items:center;justify-content:center;min-height:52px;padding:14px 56px 10px;border-bottom:1px solid var(--line);flex:none}
+.sheet-bar b{font-size:16px;font-weight:600}
+.grab{position:absolute;top:6px;left:50%;transform:translateX(-50%);width:36px;height:5px;border-radius:99px;background:#d1d5db}
+.sheet-close{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:#f2f2f7;color:var(--ink);font-size:14px;cursor:pointer}
+.sheet-close:focus-visible{outline:3px solid #bfdbfe;outline-offset:2px}
+#sheetFrame{flex:1;border:0;width:100%;background:#fff;min-height:0}
+@media (min-width:760px){
+  .sheet-card{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(720px,94vw);height:min(86vh,820px);border-radius:22px;animation:sfade .2s ease}
+  .grab{display:none}
+}
+@keyframes sfade{from{opacity:0}to{opacity:1}}
+@keyframes sup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 /* Each section sits in its own tinted panel. --tc is the section colour, set on the element. */
 .sec{background:color-mix(in srgb,var(--tc,#64748b) 8%,#fff);border:1px solid color-mix(in srgb,var(--tc,#64748b) 22%,#fff);border-radius:18px;padding:12px;margin-bottom:12px}
 .sec > h2.gt{color:var(--tc,#64748b);margin:0 4px 10px}
@@ -152,6 +169,15 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
     <button class="menuout" id="menuOut" type="button" data-tx="out">Sign out</button>
   </div>
 </header>
+
+<!-- ============ SHEET: employee pages open here, over Home ============ -->
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-scrim" id="sheetScrim"></div>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-bar"><span class="grab" aria-hidden="true"></span><b id="sheetTitle"></b><button class="sheet-close" id="sheetClose" type="button" aria-label="Close">✕</button></div>
+    <iframe id="sheetFrame" title="Page" allow="geolocation"></iframe>
+  </div>
+</div>
 
 <!-- ============ HOME ============ -->
 <section class="view" id="v-home">
@@ -507,6 +533,40 @@ async function loadPictures(user) {
 const signOutNow = async () => { try { await auth.signOut(); } catch (_) { /* go to login either way */ } window.location.replace('login.html'); };
 $('out').addEventListener('click', signOutNow);
 $('menuOut').addEventListener('click', signOutNow);
+
+// Sheet: employee pages open over Home. Back on the phone or Escape closes it.
+const SHEET_PAGES = new Set(MINE.map((p) => p[0]).filter((h) => h !== 'punch.html' && h !== 'se-payments.html'));
+const sheet = $('sheet'), sheetFrame = $('sheetFrame');
+let sheetOpen = false;
+function openSheet(href, title) {
+  sheetFrame.src = `${href}?embed=1`;
+  $('sheetTitle').textContent = title;
+  sheet.hidden = false; sheetOpen = true;
+  document.body.style.overflow = 'hidden';
+  if (!(history.state && history.state.sheet)) history.pushState({ sheet: true }, '', `${location.pathname}#${href.replace('.html', '')}`);
+  $('sheetClose').focus();
+}
+function closeSheet(fromHistory) {
+  if (!sheetOpen) return;
+  sheetOpen = false; sheet.hidden = true; sheetFrame.src = 'about:blank';
+  document.body.style.overflow = '';
+  if (!fromHistory && history.state && history.state.sheet) history.back();
+}
+window.addEventListener('popstate', () => { if (sheetOpen) closeSheet(true); });
+$('sheetClose').addEventListener('click', () => closeSheet(false));
+$('sheetScrim').addEventListener('click', () => closeSheet(false));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetOpen) closeSheet(false); });
+window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.type === 'onn-close-sheet') closeSheet(false); });
+// Taps on an employee page link open it in the sheet (new tabs, Ctrl/Cmd taps and other pages keep their normal behaviour)
+document.addEventListener('click', (e) => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest && e.target.closest('a[href]');
+  if (!a || a.target === '_blank') return;
+  const href = a.getAttribute('href');
+  if (!SHEET_PAGES.has(href)) return;
+  e.preventDefault(); setMenu(false);
+  openSheet(href, (a.querySelector('b') || a).textContent.trim());
+});
 
 // Header menu: opens under the menu button, closes on a second tap, outside tap or Escape
 const menuBtn = $('menuBtn'), menuSheet = $('menuSheet');

@@ -27,3 +27,8 @@ body.emp button[data-ic]:not([data-open]){display:inline-flex;align-items:center
 body.emp button[data-ic]:not([data-open])::before{content:attr(data-ic);display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;border-radius:50%;background:rgba(15,23,42,.07);font-size:13px;line-height:1}
 body.emp button.go[data-ic]::before{background:rgba(255,255,255,.22)}
 body.emp div:not(.lang):has(> button + button) > button{border-radius:999px}
+
+/* Opened inside the home sheet (?embed=1): the sheet already has a title bar, so the page's own bars and footer are hidden. */
+html.embedded .onn-bar,html.embedded .onn-foot,html.embedded footer,html.embedded body.emp > header{display:none!important}
+html.embedded body.emp{background:#fff}
+html.embedded body.emp main{padding-top:8px!important}

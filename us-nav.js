@@ -94,6 +94,8 @@ function build() {
     if (document.querySelector('.onn-bar')) return;
     // Home has its own header and bottom tabs (data-shell-tabs), so it gets no injected bar
     if (document.body.hasAttribute('data-shell-tabs')) return;
+    // Opened inside the home sheet (?embed=1): the sheet has its own title bar, so no bar or footer here
+    if (new URLSearchParams(location.search).get('embed') === '1') { document.documentElement.classList.add('embedded'); return; }
     const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
 
     const main = document.querySelector('main') || document.body.firstElementChild;

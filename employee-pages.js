@@ -2,6 +2,17 @@
    Loaded only by pages with <body class="emp">. Looks at buttons again when the page changes, so buttons added later also get icons.
    The icon is shown by employee-pages.css through the data-ic attribute. Text is never changed. */
 (function () {
+  // Inside the home sheet: mark the page, and let a link back to Home close the sheet instead of loading Home inside it
+  if (new URLSearchParams(location.search).get('embed') === '1') {
+    document.documentElement.classList.add('embedded');
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('a[href]');
+      if (a && a.getAttribute('href') === 'us-home.html') {
+        e.preventDefault();
+        window.parent.postMessage({ type: 'onn-close-sheet' }, location.origin);
+      }
+    });
+  }
   const RULES = [
     [/cancel|cancelar|no, |not now|close|cerrar|dismiss/i, '✕'],
     [/delete|remove|eliminar|quitar|borrar|trash/i, '🗑'],
