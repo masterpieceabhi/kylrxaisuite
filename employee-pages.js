@@ -5,6 +5,11 @@
   // Inside the home sheet: mark the page, and let a link back to Home close the sheet instead of loading Home inside it
   if (new URLSearchParams(location.search).get('embed') === '1') {
     document.documentElement.classList.add('embedded');
+    // Report this page's height so the sheet fits it (pages without the shared nav script, such as Help)
+    const sendHeight = () => window.parent.postMessage({ type: 'onn-sheet-height', height: Math.ceil(document.documentElement.scrollHeight) }, location.origin);
+    if (window.ResizeObserver) new ResizeObserver(sendHeight).observe(document.body);
+    window.addEventListener('load', sendHeight);
+    sendHeight();
     // No clock-in links inside the sheet: keep the words, drop the link
     document.querySelectorAll('a[href="punch.html"]').forEach((a) => { if (a.classList.contains('back')) { a.remove(); return; } const t = document.createElement('span'); t.textContent = a.textContent; a.replaceWith(t); });
     document.addEventListener('click', (e) => {

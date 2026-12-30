@@ -96,15 +96,16 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
 .sheet{position:fixed;inset:0;z-index:200}
 .sheet[hidden]{display:none}
 .sheet-scrim{position:absolute;inset:0;background:rgba(15,23,42,.42);animation:sfade .2s ease}
-.sheet-card{position:absolute;left:0;right:0;bottom:0;height:92vh;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(15,23,42,.18);display:flex;flex-direction:column;overflow:hidden;animation:sup .25s ease}
+.sheet-card{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(15,23,42,.18);display:flex;flex-direction:column;overflow:hidden;animation:sup .25s ease;max-height:92vh}
 .sheet-bar{position:relative;display:flex;align-items:center;justify-content:center;min-height:52px;padding:14px 56px 10px;border-bottom:1px solid var(--line);flex:none}
 .sheet-bar b{font-size:16px;font-weight:600}
 .grab{position:absolute;top:6px;left:50%;transform:translateX(-50%);width:36px;height:5px;border-radius:99px;background:#d1d5db}
 .sheet-close{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:#f2f2f7;color:var(--ink);font-size:14px;cursor:pointer}
 .sheet-close:focus-visible{outline:3px solid #bfdbfe;outline-offset:2px}
-#sheetFrame{flex:1;border:0;width:100%;background:#fff;min-height:0}
+#sheetFrame{flex:0 0 auto;border:0;width:100%;background:#fff;height:60vh;max-height:calc(92vh - 52px);transition:height .2s ease}
 @media (min-width:760px){
-  .sheet-card{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(720px,94vw);height:min(86vh,820px);border-radius:22px;animation:sfade .2s ease}
+  .sheet-card{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(720px,94vw);max-height:min(86vh,820px);border-radius:22px;animation:sfade .2s ease}
+  #sheetFrame{max-height:calc(min(86vh,820px) - 52px)}
   .grab{display:none}
 }
 @keyframes sfade{from{opacity:0}to{opacity:1}}
@@ -545,6 +546,7 @@ const SHEET_PAGES = new Set([
 const sheet = $('sheet'), sheetFrame = $('sheetFrame');
 let sheetOpen = false;
 function openSheet(href, title) {
+  sheetFrame.style.height = '60vh';
   sheetFrame.src = `${href}?embed=1`;
   $('sheetTitle').textContent = title;
   sheet.hidden = false; sheetOpen = true;
@@ -562,7 +564,12 @@ window.addEventListener('popstate', () => { if (sheetOpen) closeSheet(true); });
 $('sheetClose').addEventListener('click', () => closeSheet(false));
 $('sheetScrim').addEventListener('click', () => closeSheet(false));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetOpen) closeSheet(false); });
-window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.type === 'onn-close-sheet') closeSheet(false); });
+// The page in the sheet reports its height: the sheet grows and shrinks to fit it (capped at the screen)
+window.addEventListener('message', (e) => {
+  if (e.origin !== location.origin || !e.data || !sheetOpen) return;
+  if (e.data.type === 'onn-close-sheet') closeSheet(false);
+  if (e.data.type === 'onn-sheet-height' && e.source === sheetFrame.contentWindow) sheetFrame.style.height = `${Math.max(120, e.data.height)}px`;
+});
 // Taps on an employee page link open it in the sheet (new tabs, Ctrl/Cmd taps and other pages keep their normal behaviour)
 document.addEventListener('click', (e) => {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

@@ -101,6 +101,11 @@ function embedMode() {
     if (a.classList.contains('back')) { a.remove(); return; }
     const t = document.createElement('span'); t.textContent = a.textContent; a.replaceWith(t);
   });
+  // Tell the sheet how tall this page is, so the sheet fits the content (no scrolling inside it when it fits)
+  const sendHeight = () => window.parent.postMessage({ type: 'onn-sheet-height', height: Math.ceil(document.documentElement.scrollHeight) }, location.origin);
+  if (window.ResizeObserver) new ResizeObserver(sendHeight).observe(document.body);
+  window.addEventListener('load', sendHeight);
+  sendHeight();
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a[href]');
     if (a && a.getAttribute('href') === 'us-home.html') {
