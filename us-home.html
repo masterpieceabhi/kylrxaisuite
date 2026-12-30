@@ -81,8 +81,21 @@ h2.gt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:
 /* Each section sits in its own tinted panel. --tc is the section colour, set on the element. */
 .sec{background:color-mix(in srgb,var(--tc,#64748b) 8%,#fff);border:1px solid color-mix(in srgb,var(--tc,#64748b) 22%,#fff);border-radius:18px;padding:14px;margin-bottom:16px}
 .sec > h2.gt{color:var(--tc,#64748b);margin:2px 4px 12px}
-.sec .list{gap:10px;margin-bottom:0}
-.sec .list a.row{padding:14px 6px 12px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+/* Section cards: two per row, each a horizontal card (icon left, name right), like grouped rows on iOS */
+.sec .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-content:stretch;gap:10px;margin-bottom:0}
+.sec .list a.row{flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:12px;padding:12px;min-height:64px;box-shadow:0 1px 2px rgba(15,23,42,.05);border-radius:14px}
+.sec .list .row .ic{margin:0;width:40px;height:40px;border-radius:12px;flex:none}
+.sec .list .rt{text-align:left;width:auto;flex:1;min-width:0}
+.sec .list .rt b{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+@media (max-width:340px){
+  .sec .list{grid-template-columns:minmax(0,1fr)}
+  .sec .list a.row{padding:10px}
+}
+@media (min-width:341px) and (max-width:420px){
+  .sec .list a.row{gap:8px;padding:10px}
+  .sec .list .row .ic{width:34px;height:34px;border-radius:10px}
+  .sec .list .rt b{font-size:14px}
+}
 .sec.setup{padding:14px}
 .setup ol{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 /* Step card: icon and title on the top line, the short note under the title, the action at the bottom. Same layout in every card. */
