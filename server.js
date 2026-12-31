@@ -257,7 +257,12 @@ app.get('/reset-browser-data', (req, res) => {
 // Android app's Digital Asset Links (served only when ANDROID_APP_SHA256 is set)
 app.use(require('./routes/android-assetlinks'));
 app.use(require('./middleware/static-guard'));
-app.use(express.static(__dirname));
+// Pages, scripts and styles are checked with the server on every load, so a new release reaches phones at once
+app.use(express.static(__dirname, {
+  setHeaders(res, filePath) {
+    if (/\.(html|js|css)$/i.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
+  }
+}));
 
 // Route Wiring
 app.use("/api/auth", require("./routes/pin-signin")); // sign-in with a PIN, and a code by email as the way back in

@@ -1,7 +1,7 @@
 // @ts-ignore
 import { initializeApp, setLogLevel } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
 // @ts-ignore
-import { getAuth, onAuthStateChanged, signOut, signInWithEmailAndPassword, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js";
+import { getAuth, initializeAuth, inMemoryPersistence, onAuthStateChanged, signOut, signInWithEmailAndPassword, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js";
 // @ts-ignore
 import { 
   initializeFirestore, 
@@ -198,7 +198,41 @@ const firebaseConfig = FROM_SERVER && FROM_SERVER.projectId && FROM_SERVER.apiKe
 // Resilient Firebase initialization with InPrivate / Private-mode graceful degradation
 // Long-polling fallback enabled via experimentalAutoDetectLongPolling: true
 const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+// In the native app the sign-in session is kept in memory: Firebase's default storage (the web view's IndexedDB) can hang
+// the sign-in on the phone. The person signs in again after the app is closed.
+const auth = (typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform())
+  ? initializeAuth(app, { persistence: inMemoryPersistence })
+  : getAuth(app);
+
+// In the app the sign-in lives in the native Firebase SDK (login.js hands the token over). These wrappers give the pages the
+// same auth.currentUser / onAuthStateChanged / signOut they use in a browser, backed by the native session.
+// The plugin is read from Capacitor.Plugins when present, otherwise registered directly (newer Capacitor builds may not expose Plugins).
+const NATIVE_AUTH = (() => {
+  const cap = typeof window !== 'undefined' ? window.Capacitor : null;
+  if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) return null;
+  if (cap.Plugins && cap.Plugins.FirebaseAuthentication) return cap.Plugins.FirebaseAuthentication;
+  if (typeof cap.registerPlugin === 'function') return cap.registerPlugin('FirebaseAuthentication');
+  return null;
+})();
+let nativeCurrentUser = null;
+const toNativeUser = (u) => u ? {
+  uid: u.uid, email: u.email || null, displayName: u.displayName || null,
+  getIdToken: async (force) => (await NATIVE_AUTH.getIdToken({ forceRefresh: !!force })).token,
+  getIdTokenResult: (force) => NATIVE_AUTH.getIdTokenResult({ forceRefresh: !!force })
+} : null;
+const authExport = NATIVE_AUTH ? {
+  app: auth.app,
+  get currentUser() { return nativeCurrentUser; },
+  signOut: () => NATIVE_AUTH.signOut()
+} : auth;
+const onAuthChange = (a, cb) => {
+  if (!NATIVE_AUTH) return onAuthStateChanged(a, cb);
+  const emit = (u) => { nativeCurrentUser = toNativeUser(u); try { cb(nativeCurrentUser); } catch (e) { console.error(e); } };
+  NATIVE_AUTH.getCurrentUser().then((r) => emit(r && r.user)).catch(() => emit(null));
+  NATIVE_AUTH.addListener('authStateChange', (e) => emit(e && e.user));
+  return () => {};
+};
+const signOutAny = (a) => NATIVE_AUTH ? NATIVE_AUTH.signOut() : signOut(a);
 if (USE_EMULATOR) {
   try { connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); } catch (_) {}
 }
@@ -207,10 +241,13 @@ const firestoreSettings = {
 };
 
 let db;
+// In the iOS/Android app the offline cache lives in the web view's IndexedDB, which can hang a profile read at sign-in.
+// The app needs a connection anyway, so it uses the memory cache there.
+const IN_NATIVE_APP = typeof window !== 'undefined' && !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 try {
   db = initializeFirestore(app, {
-    ...firestoreSettings,
-    localCache: persistentLocalCache({
+    ...(IN_NATIVE_APP ? { experimentalForceLongPolling: true } : firestoreSettings), // the app's web view often stalls the default streaming connection
+    localCache: IN_NATIVE_APP ? memoryLocalCache() : persistentLocalCache({
       tabManager: persistentMultipleTabManager()
     })
   });
@@ -799,12 +836,12 @@ async function checkBackendFirebaseStatus() {
 }
 
 export {
-  app, auth, db, storage, firebaseConfig,
+  app, authExport as auth, db, storage, firebaseConfig,
   checkBackendFirebaseStatus,
   isQuotaError,
   isQuotaActive,
   markQuotaTripped,
-  onAuthStateChanged, signOut, signInWithEmailAndPassword,
+  onAuthChange as onAuthStateChanged, signOutAny as signOut, signInWithEmailAndPassword,
   doc, setDoc, updateDoc, deleteDoc, addDoc, serverTimestamp, getDoc, onSnapshot, runTransaction, writeBatch, arrayUnion, arrayRemove, collection, query, where, getDocs, orderBy, limit, deleteField,
   registerListener, detachAllListeners, showReconnectingStatus, hideReconnectingStatus,
   getActiveOrgId, tenantReady

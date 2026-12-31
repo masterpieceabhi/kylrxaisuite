@@ -443,6 +443,25 @@ loginForm?.addEventListener('submit', async (e) => {
   const originalText = btnText.textContent;
   btnText.textContent = 'Authenticating...';
   loginBtn.disabled = true;
+  // Shows which step is stuck after 15 seconds, instead of spinning forever
+  // Only runs while we are waiting on the server or Firebase, never while the person is typing a code
+  let signinStep = 'checking your password with the server';
+  let watchdog = null;
+  const startedAt = Date.now();
+  const armWatchdog = () => {
+    clearTimeout(watchdog);
+    watchdog = setTimeout(() => {
+      if (loginBtn.disabled && btnText.textContent === 'Authenticating...') {
+        // tells the server which step stalled, so a failed attempt shows up in the logs
+        try { navigator.sendBeacon('/api/auth/client-report', new Blob([JSON.stringify({ step: signinStep, ms: Date.now() - startedAt, ua: navigator.userAgent })], { type: 'application/json' })); } catch (_) {}
+        btnText.textContent = signinLabel();
+        loginBtn.disabled = false;
+        showError(`Sign-in stopped at: ${signinStep}. Please try again and tell us this step.`);
+      }
+    }, 15000);
+  };
+  const disarmWatchdog = () => clearTimeout(watchdog);
+  armWatchdog();
   errorMessage.style.display = 'none';
 
   // The server checks either: 4 to 6 digits is a PIN, anything else a password. A right password signs in at once; a right
@@ -451,9 +470,11 @@ loginForm?.addEventListener('submit', async (e) => {
   if (ssoSignin.token) { customToken = ssoSignin.token; ssoSignin.token = null; } // finished at the company's identity provider
   else {
     try { customToken = await pinStep(typedLogin, password); }
-    catch (err) { showError(err.name === 'TypeError' ? 'Network Error: Please check your internet connection.' : err.message); }
-    if (!customToken) { if (btnText) btnText.textContent = signinLabel(); loginBtn.disabled = false; return; }
+    catch (err) { disarmWatchdog(); showError(err.name === 'TypeError' ? 'Network Error: Please check your internet connection.' : err.message); }
+    if (!customToken) { disarmWatchdog(); if (btnText) btnText.textContent = signinLabel(); loginBtn.disabled = false; return; }
   }
+  signinStep = 'signing in to Firebase';
+  armWatchdog();
 
   try {
     let userData = null;
@@ -470,7 +491,22 @@ loginForm?.addEventListener('submit', async (e) => {
     try {
       let userCredential;
       try {
-        userCredential = customToken ? await signInWithCustomToken(auth, customToken) : await signInWithEmailAndPassword(auth, email, password);
+        signinStep = 'signing in to Firebase';
+        const cap = window.Capacitor;
+        const fbPlugin = (() => {
+          if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) return null;
+          if (cap.Plugins && cap.Plugins.FirebaseAuthentication) return cap.Plugins.FirebaseAuthentication;
+          if (typeof cap.registerPlugin === 'function') return cap.registerPlugin('FirebaseAuthentication');
+          return null;
+        })();
+        if (customToken && fbPlugin) {
+          // In the app the native Firebase SDK holds the sign-in; the web view does not sign in itself (that stalls there)
+          const signed = await fbPlugin.signInWithCustomToken({ token: customToken });
+          const idToken = (await fbPlugin.getIdToken({ forceRefresh: false })).token;
+          userCredential = { user: { uid: signed.user.uid, email: signed.user.email, accessToken: idToken, getIdToken: async () => idToken, getIdTokenResult: async () => ({ claims: {} }) } };
+        } else {
+          userCredential = customToken ? await signInWithCustomToken(auth, customToken) : await signInWithEmailAndPassword(auth, email, password);
+        }
       } catch (firstErr) {
         throw firstErr;
       }
@@ -488,31 +524,16 @@ loginForm?.addEventListener('submit', async (e) => {
         claimOrgId = tokenResult.claims.orgId || null;
       } catch (_) {}
 
-      const userDoc = await getDoc(doc(db, "users", finalUid));
-      if (userDoc.exists()) {
-        userData = userDoc.data();
-        userData.uid = finalUid;
+      signinStep = 'reading your profile';
+      // read on the server: the phone's own Firestore read hangs inside the app's web view
+      // the token from the sign-in itself: asking Firebase for a fresh one (getIdToken) can wait on the network inside the app
+      const profileRes = await fetch('/api/auth/profile', { headers: { Authorization: 'Bearer ' + userCredential.user.accessToken } });
+      if (!profileRes.ok) throw new Error('Could not read your profile. Please try again.');
+      const profileBody = await profileRes.json();
+      if (profileBody && profileBody.data) {
+        userData = profileBody.data;
         if (claimRole) userData.role = claimRole;
         if (claimOrgId && !userData.orgId) userData.orgId = claimOrgId;
-        // Check for EMP doc or query by email in users collection
-        try {
-          const empDoc = await getDoc(doc(db, "users", "EMP_1789151730443"));
-          if (empDoc.exists() && empDoc.data().email === cleanEmail) {
-            userData = empDoc.data();
-            userData.uid = finalUid;
-          }
-        } catch (_) {}
-
-        if (!userData) {
-          try {
-            const q = query(collection(db, "users"), where("email", "in", [cleanEmail, email]));
-            const querySnap = await getDocs(q);
-            if (!querySnap.empty) {
-              userData = querySnap.docs[0].data();
-              userData.uid = finalUid;
-            }
-          } catch (_) {}
-        }
       }
 
       if (!userData) {
@@ -651,7 +672,11 @@ function showAlert(title, msg, icon = 'info', type = 'info') {
 // switched on deliberately. The button is hidden on any other project.
 const APPLE_SIGNIN_ON = ['onnhr-staging', 'onnhr-production'].includes(auth.app.options.projectId);
 
+// Inside the iOS app the social buttons are hidden until native sign-in is configured (email sign-in stays).
+const IN_NATIVE_APP = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+
 const googleLoginBtn = document.getElementById('googleLoginBtn');
+if (googleLoginBtn && IN_NATIVE_APP) googleLoginBtn.hidden = true;
 if (googleLoginBtn) {
     async function processGoogleLoginUser(userAuth) {
         const email = userAuth.email || '';
@@ -794,10 +819,51 @@ if (googleLoginBtn) {
         }
     }
 
+    // Inside the iOS app (Capacitor) the popup and redirect flows cannot finish, so the native Firebase plugin
+    // shows the system sign-in sheet instead and hands back a credential that the web SDK signs in with.
+    function nativeAuthPlugin() {
+        const cap = window.Capacitor;
+        if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) return null;
+        if (cap.Plugins && cap.Plugins.FirebaseAuthentication) return cap.Plugins.FirebaseAuthentication;
+        if (typeof cap.registerPlugin === 'function') return cap.registerPlugin('FirebaseAuthentication');
+        return null;
+    }
+
+    async function nativeGoogleSignIn(plugin) {
+        const result = await plugin.signInWithGoogle();
+        const idToken = result && result.credential && result.credential.idToken;
+        if (!idToken) throw new Error('Google sign-in returned no token. Try again.');
+        const signedIn = await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+        await processGoogleLoginUser(signedIn.user);
+    }
+
+    async function nativeAppleSignIn(plugin) {
+        const result = await plugin.signInWithApple();
+        const cred = result && result.credential;
+        if (!cred || !cred.idToken) throw new Error('Apple sign-in returned no token. Try again.');
+        const provider = new OAuthProvider('apple.com');
+        const credential = provider.credential({ idToken: cred.idToken, rawNonce: cred.nonce });
+        const signedIn = await signInWithCredential(auth, credential);
+        await processGoogleLoginUser(signedIn.user);
+    }
+
     googleLoginBtn.addEventListener('click', async () => {
+        const nativePlugin = nativeAuthPlugin();
+        if (nativePlugin) {
+            const label = googleLoginBtn.innerHTML;
+            googleLoginBtn.disabled = true;
+            try {
+                await nativeGoogleSignIn(nativePlugin);
+            } catch (error) {
+                googleLoginBtn.innerHTML = label;
+                googleLoginBtn.disabled = false;
+                await handleGoogleAuthError(error);
+            }
+            return;
+        }
         const provider = new GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
-        
+
         // Show loading state
         const originalHtml = googleLoginBtn.innerHTML;
         googleLoginBtn.innerHTML = `<span>Connecting to Google...</span>`;
@@ -827,7 +893,7 @@ if (googleLoginBtn) {
 
     // Sign in with Apple: the same Firebase flow and the same account check as Google above.
     const appleLoginBtn = document.getElementById('appleLoginBtn');
-    if (appleLoginBtn && APPLE_SIGNIN_ON) {
+    if (appleLoginBtn && APPLE_SIGNIN_ON && !IN_NATIVE_APP) {
         appleLoginBtn.hidden = false;
         // Apple sends the user back to Firebase's default handler (PROJECT.firebaseapp.com/__/auth/handler), the address
         // Apple accepts for this Services ID. Google keeps the app's own auth domain, so Apple gets its own auth instance
@@ -853,6 +919,19 @@ if (googleLoginBtn) {
             const provider = new OAuthProvider('apple.com');
             provider.addScope('email');
             provider.addScope('name');
+            const nativePlugin = nativeAuthPlugin();
+            if (nativePlugin) {
+                const label = appleLoginBtn.innerHTML;
+                appleLoginBtn.disabled = true;
+                try {
+                    await nativeAppleSignIn(nativePlugin);
+                } catch (error) {
+                    appleLoginBtn.innerHTML = label;
+                    appleLoginBtn.disabled = false;
+                    await handleGoogleAuthError(error);
+                }
+                return;
+            }
             const originalHtml = appleLoginBtn.innerHTML;
             appleLoginBtn.innerHTML = `<span>Connecting to Apple...</span>`;
             appleLoginBtn.disabled = true;

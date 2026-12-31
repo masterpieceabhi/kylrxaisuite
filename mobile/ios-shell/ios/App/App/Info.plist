@@ -50,6 +50,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Onn HR uses the camera to take the photo your employer asks for when you clock in or out, to confirm it is you. Face check stays on your phone.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Onn HR uses your location only when you clock in or out, to check that you are at your work site.</string>
 </dict>

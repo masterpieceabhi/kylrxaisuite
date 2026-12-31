@@ -89,7 +89,13 @@ async function checkPassword(email, password) {
 }
 
 async function savePerson(uid, patch) {
-    const ref = refs.get(uid);
+    let ref = refs.get(uid);
+    if (!ref) {
+        // the server restarted during this sign-in and the in-memory record was lost: load it again from the account's email
+        const user = await admin.auth().getUser(uid).catch(() => null);
+        if (user && user.email) await findPerson(String(user.email).trim().toLowerCase());
+        ref = refs.get(uid);
+    }
     if (!ref) throw new Error('person not loaded');
     await ref.update(patch);
 }
@@ -227,5 +233,45 @@ router.post('/pin/send', limiter, run((b) => service.requestCode({ challenge: te
 router.post('/pin/code', limiter, run((b, req) => service.verifyCode({ challenge: text(b.challenge, 2000), code: text(b.code, 12), deviceToken: deviceOf(req) })));
 router.post('/pin/remember', limiter, run((b, req) => service.rememberDevice({ grant: text(b.grant, 2000), deviceToken: deviceOf(req) })));
 router.post('/pin/set', limiter, run((b) => service.setPin({ setupToken: text(b.setupToken, 2000), pin: text(b.pin, 12) })));
+
+// The phone reports the step a sign-in stalled at (see login.js). Logged only; nothing is stored.
+router.post('/client-report', (req, res) => {
+    const b = req.body && typeof req.body === 'object' ? req.body : {};
+    logger.warn(`[SignInReport] step="${String(b.step || '').slice(0, 120)}" waitedMs=${Math.round(Number(b.ms) || 0)} ua="${String(b.ua || '').slice(0, 200)}"`);
+    res.json({ success: true });
+});
+
+// The signed-in person's profile, read on the server. The app's own Firestore read hangs inside the phone's web view.
+// Same lookup order as the app used to do: own record, then the EMP record if its email matches, then by email.
+async function loadProfile(uid, email) {
+    const exists = (s) => (typeof s.exists === 'function' ? s.exists() : !!s.exists);
+    let data = null;
+    const own = await rawCollection('users').doc(uid).get();
+    if (exists(own)) {
+        data = own.data();
+        const emp = await rawCollection('users').doc('EMP_1789151730443').get().catch(() => null);
+        if (emp && exists(emp) && emp.data().email === email) data = emp.data();
+    }
+    if (!data && email) {
+        const snap = await rawCollection('users').where('email', 'in', [email]).get();
+        if (!snap.empty) data = snap.docs[0].data();
+    }
+    return data ? { ...data, uid } : null;
+}
+router.get('/profile', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const m = /^Bearer (.+)$/.exec(String(req.get('authorization') || ''));
+    if (!m) return res.status(401).json({ success: false, error: 'Sign in again.' });
+    let decoded;
+    try { decoded = await admin.auth().verifyIdToken(m[1]); }
+    catch (_) { return res.status(401).json({ success: false, error: 'Sign in again.' }); }
+    try {
+        const data = await loadProfile(decoded.uid, String(decoded.email || '').trim().toLowerCase());
+        res.json({ success: true, data });
+    } catch (e) {
+        logger.warn(`[PinSignin] the profile could not be read: ${String((e && e.message) || e).slice(0, 200)}`);
+        res.status(500).json({ success: false, error: 'Could not read your profile. Please try again.' });
+    }
+});
 
 module.exports = router;
