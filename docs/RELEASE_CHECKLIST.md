@@ -71,6 +71,7 @@ Status 2026-12-16: payout bank set (PNC ending 5071, USD, default; personal acco
 ## Done 2027-01-01 (for the record)
 - [x] Production release `onnhr-2d566da` (main, includes PR #28 bottom tab bar on US pages and PR #29 `.env.example` and test fixes) installed on `onnhr-production-1` with `deploy/install-release.sh`. SHA-256 checked on the server before install. `/api/health` returned healthy after the restart. Previous release `onnhr-58fc63c` kept for rollback (`sudo ln -sfn /srv/onnhr/releases/onnhr-58fc63c /srv/onnhr/app && sudo systemctl restart onnhr`). No Firestore rules, indexes or dependency changes in this release.
 - [ ] Browser check of the tab bar and clock button on production, signed in by the owner (not yet done).
+- [x] Sentry error reporting on production. Sentry project `onnhr-production` (organization `prompt-ai-ethical-solutions-sq`, US region). `SENTRY_DSN` set in `/etc/onnhr/onnhr.env` (previous file kept at `/etc/onnhr/onnhr.env.bak-sentry`). Service restarted, health healthy, settings check clean. A test event reached Sentry and was marked resolved. The DSN itself is not stored in this repo.
 
 ## Done 2026-12-17 (for the record)
 - [x] Clock-in photo deletion job registered; default photo retention set to 90 days (release 0abd5b5).
