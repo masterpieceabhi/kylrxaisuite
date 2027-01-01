@@ -34,6 +34,12 @@ workflows:
         script: |
           cd mobile/ios-shell
           npx cap sync ios
+      - name: Set build number from Codemagic build counter
+        script: |
+          if [ -n "$BUILD_NUMBER" ]; then
+            sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" mobile/ios-shell/ios/App/App.xcodeproj/project.pbxproj
+            grep CURRENT_PROJECT_VERSION mobile/ios-shell/ios/App/App.xcodeproj/project.pbxproj
+          fi
       - name: Build signed IPA
         script: |
           cd mobile/ios-shell/ios/App
