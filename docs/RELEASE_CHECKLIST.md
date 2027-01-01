@@ -68,6 +68,10 @@ Status 2026-12-16: payout bank set (PNC ending 5071, USD, default; personal acco
 - [ ] Run `npm run check:production` again. It must warn nothing about test keys.
 - [ ] Watch the first real subscription and the first webhook event.
 
+## Done 2027-01-01 (for the record)
+- [x] Production release `onnhr-2d566da` (main, includes PR #28 bottom tab bar on US pages and PR #29 `.env.example` and test fixes) installed on `onnhr-production-1` with `deploy/install-release.sh`. SHA-256 checked on the server before install. `/api/health` returned healthy after the restart. Previous release `onnhr-58fc63c` kept for rollback (`sudo ln -sfn /srv/onnhr/releases/onnhr-58fc63c /srv/onnhr/app && sudo systemctl restart onnhr`). No Firestore rules, indexes or dependency changes in this release.
+- [ ] Browser check of the tab bar and clock button on production, signed in by the owner (not yet done).
+
 ## Done 2026-12-17 (for the record)
 - [x] Clock-in photo deletion job registered; default photo retention set to 90 days (release 0abd5b5).
 - [x] Production web config (`FIREBASE_WEB_CONFIG`) points at `onnhr-production`; staging at `onnhr-staging`. Old settings file backed up on the server (`/etc/onnhr/onnhr.env.bak-20261217`).
