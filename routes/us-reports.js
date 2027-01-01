@@ -105,6 +105,22 @@ router.get('/reports/labor', async (req, res) => {
     res.json({ success: true, from, to, includes: statuses, note: 'Estimated wages only: no payroll taxes, benefits or bonuses. A salary pay rate is read as annual pay.', ...report });
 });
 
+/* Approved hours by day as a CSV, for a payroll tool this company runs itself (services/hours-csv.js) */
+router.get('/reports/hours-export', async (req, res) => {
+    const start = validDate(req.query.start);
+    const end = validDate(req.query.end);
+    if (!start || !end) return res.status(400).json({ success: false, error: 'start and end must be dates (YYYY-MM-DD)' });
+    if (end < start) return res.status(400).json({ success: false, error: 'The end date is before the start date' });
+    if (Date.parse(end) - Date.parse(start) > 62 * 86400000) return res.status(400).json({ success: false, error: 'Choose a period of two months or less' });
+    const hoursCsv = require('../services/hours-csv');
+    const [{ docs }, snap] = await Promise.all([loadPeople(req.orgId), rawCollection('timesheet_weeks').where('orgId', '==', req.orgId).get()]);
+    const people = docs.map((d) => hoursCsv.personFromRecord(d.id, d.data()));
+    const weeks = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((w) => w.weekStart >= addDays(start, -6) && w.weekStart <= end);
+    const { rows, counts } = hoursCsv.hoursByDay({ orgId: req.orgId, start, end, people, weeks });
+    res.set('X-Hours-Export-Counts', JSON.stringify(counts));
+    sendCsv(res, `approved-hours-${start}-to-${end}`, hoursCsv.COLUMNS, rows);
+});
+
 router.get('/reports/leave', async (req, res) => {
     const info = (await context(req)).info;
     const [{ docs, people }, policies] = await Promise.all([loadPeople(req.orgId), loadPolicies(req.orgId)]);
