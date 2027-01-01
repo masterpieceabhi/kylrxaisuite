@@ -39,6 +39,10 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px
 <header><div style="display:flex;align-items:center;gap:12px"><img src="onnhr-logo.svg" alt="Onn HR" style="height:32px;object-fit:contain"><h1>Payroll (Gusto)</h1></div><div><a href="admin-us-time.html">Timesheets</a> &nbsp;|&nbsp; <a href="admin-us-people.html">People</a> &nbsp;|&nbsp; <a href="us-home.html">Home</a></div></header>
 <main>
   <div id="msg" role="status"></div>
+  <section class="card" id="gustoOff" hidden>
+    <h2>Payroll is not run in this product yet</h2>
+    <p class="hint">Payroll through Gusto is not available on this server. Approved hours can still be exported, and payroll is run in your own payroll tool.</p>
+  </section>
   <section class="card">
     <div class="warn" id="note">Gusto calculates pay, files payroll taxes and moves the money. Review every total before you submit.</div>
     <div class="grid" id="statusGrid"></div>
@@ -302,8 +306,16 @@ async function req(method, path, body) {
 const guard = (fn) => async (ev) => { const b = ev && ev.currentTarget; if (b && b.tagName === 'BUTTON') b.disabled = true; try { await fn(ev); } catch (e) { say(e.message, false); } finally { if (b && b.tagName === 'BUTTON' && b.id !== 'submitPay' && b.id !== 'prepare') b.disabled = false; } };
 
 /* ---------- status ---------- */
+/* Gusto switched off on this server (GUSTO_ENABLED=off): show the notice and hide the Gusto panels */
+function showGustoOff() {
+  for (const e of document.querySelectorAll('#tabs, #statusGrid, #note, [id^="tab-"]')) e.style.display = 'none';
+  $('modeWarn').hidden = true; $('cfgWarn').hidden = true;
+  $('gustoOff').hidden = false;
+}
+
 async function loadStatus() {
-  status = await req('GET', '/status');
+  try { status = await req('GET', '/status'); }
+  catch (e) { if (e.data && e.data.code === 'gusto_off') { showGustoOff(); return; } throw e; }
   const c = status.connection;
   $('note').textContent = status.note;
   $('statusGrid').innerHTML = [

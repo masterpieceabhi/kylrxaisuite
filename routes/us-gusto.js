@@ -37,6 +37,7 @@ const appConnect = require('../services/gusto/app-connect');
 const timeSheets = require('../services/gusto/time-sheets');
 const appPayroll = require('../services/gusto/app-payroll');
 const timeRules = require('../services/time-rules');
+const gustoSwitch = require('../services/gusto/switch');
 
 const NOTE = 'Gusto calculates pay, files payroll taxes and moves the money. Review every total before you submit: a submitted payroll pays real people.';
 const APP_NOTE = 'This company connects its own Gusto account. Gusto calculates pay, files payroll taxes and moves the money; payroll is reviewed and run in Gusto.';
@@ -93,6 +94,7 @@ async function oauthCallback(req, res) {
     const one = (v) => (typeof v === 'string' ? v.slice(0, 4000) : '');
     const q = req.query || {};
     res.set('Cache-Control', 'no-store');
+    if (!gustoSwitch.enabled()) return res.status(503).send('Payroll through Gusto is not available on this server.');
     res.set('Referrer-Policy', 'no-referrer');
     try {
         const out = await appConnect.completeAuthorization({ state: one(q.state), code: one(q.code), error: one(q.error) });
@@ -109,6 +111,8 @@ async function oauthCallback(req, res) {
 router.get('/oauth/callback', oauthCallback);
 
 router.use(verifyToken);
+// GUSTO_ENABLED=off: refuse every Gusto route here, before anything calls Gusto (services/gusto/switch.js)
+router.use(gustoSwitch.guard);
 
 // With GUSTO_INTEGRATION=app the customer runs payroll in their own Gusto account, and Gusto does not let an app
 // integration set up a company, run payroll, fetch pay stubs or tax forms, or pay contractors. Those routes exist
@@ -730,7 +734,7 @@ webhookReceiver.post('/:orgId', async (req, res) => {
 // Backstop for missed webhooks: poll Gusto's events for every connected company. Off unless GUSTO_POLL_JOB=on.
 let stopPoll = null;
 function startJobs() {
-    if (stopPoll || process.env.GUSTO_POLL_JOB !== 'on') return false;
+    if (stopPoll || !gustoSwitch.enabled() || process.env.GUSTO_POLL_JOB !== 'on') return false;
     stopPoll = hooks.startPollJob({ makeContext, store: defaultStore(), log: logger });
     return true;
 }
