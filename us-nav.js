@@ -128,6 +128,55 @@ if (new URLSearchParams(location.search).get('embed') === '1') {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', embedMode); else embedMode();
 }
 
+// The same bottom tabs as the Home page (Home, Time, Pay, Me), with the same icons. Each tab opens the matching
+// section on Home (us-home.html#time and so on), so the bar works the same on every page.
+const TAB_CSS = `
+.onn-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:space-around;padding:6px 6px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid #e5e7eb}
+.onn-tab{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:72px;min-height:48px;padding:4px 0;color:#8e8e93;font-size:11px;text-decoration:none}
+.onn-tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.onn-tab.on{color:#2f5bea;font-weight:600}
+body.onn-has-tabbar{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+@media print{.onn-tabbar{display:none}}`;
+
+const TAB_ICONS = {
+    home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+    time: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    pay: '<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20"/>',
+    me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'
+};
+const TAB_LABELS = { en: ['Home', 'Time', 'Pay', 'Me'], es: ['Inicio', 'Tiempo', 'Pago', 'Yo'] };
+
+// Which tab this page belongs to, from its file name
+function activeTab(file) {
+    if (file === 'us-home.html') return 'home';
+    if (/time|punch|timesheet|clock|schedule/.test(file)) return 'time';
+    if (/pay|payroll|wage|stub|benefit/.test(file)) return 'pay';
+    if (/profile|^my-|^me\b/.test(file)) return 'me';
+    return '';
+}
+
+function buildTabBar() {
+    if (document.querySelector('.onn-tabbar')) return;
+    const style = document.createElement('style');
+    style.textContent = TAB_CSS;
+    document.head.appendChild(style);
+    document.body.classList.add('onn-has-tabbar');
+    const file = (location.pathname.split('/').pop() || 'us-home.html').toLowerCase();
+    const on = activeTab(file);
+    const labels = TAB_LABELS[lang] || TAB_LABELS.en;
+    const keys = ['home', 'time', 'pay', 'me'];
+    const nav = document.createElement('nav');
+    nav.className = 'onn-tabbar';
+    nav.setAttribute('aria-label', 'Main');
+    nav.innerHTML = keys.map((k, i) => {
+        const href = k === 'home' ? 'us-home.html' : `us-home.html#${k}`;
+        const active = on === k;
+        return `<a class="onn-tab${active ? ' on' : ''}" href="${href}"${active ? ' aria-current="page"' : ''}>`
+            + `<svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[k]}</svg><span>${labels[i]}</span></a>`;
+    }).join('');
+    document.body.appendChild(nav);
+}
+
 function build() {
     if (document.querySelector('.onn-bar')) return;
     // Home has its own header and bottom tabs (data-shell-tabs), so it gets no injected bar
@@ -151,19 +200,7 @@ function build() {
     quickHolder = bar.querySelector('[data-onn-quick]');
     paintQuick(cachedPerms());
 
-    if (!document.body.hasAttribute('data-no-onn-footer')) {
-        // Same gradient band as the home page, so every signed-in page ends the same way.
-        const band = document.createElement('div');
-        band.className = 'onn-band';
-        band.style.cssText = 'margin-top:24px;background:linear-gradient(90deg,#1e3a8a,#5b21b6);color:#e0e7ff;padding:16px 24px;font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px';
-        band.innerHTML = `<span>Onn HR · <a href="https://promptaiusa.com/" target="_blank" rel="noopener" style="color:#fff">Prompt AI USA</a></span><span><a href="privacy.html" style="color:#fff" target="_blank" rel="noopener">${t.privacy}</a> · <a href="terms.html" target="_blank" rel="noopener" style="color:#fff">Terms</a> · <a href="help.html" style="color:#fff">${t.help}</a></span>`;
-        document.body.appendChild(band);
-        const foot = document.createElement('footer');
-        foot.className = 'onn-foot';
-        foot.innerHTML = `<div>${link('us-home.html', t.home)}${MINE.map(([h, x]) => link(h, x)).join('')}<a href="#" data-onn="out">${t.out}</a></div>`
-            + `<div>&copy; ${new Date().getFullYear()} <a href="https://promptaiusa.com/" target="_blank" rel="noopener">Prompt AI Ethical Solutions USA LLC</a> &middot; Onn HR</div>`;
-        document.body.appendChild(foot);
-    }
+    if (!document.body.hasAttribute('data-no-onn-footer')) buildTabBar();
 
     document.addEventListener('click', (e) => {
         const b = e.target.closest('[data-onn]');
