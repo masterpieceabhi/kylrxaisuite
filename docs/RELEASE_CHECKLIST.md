@@ -5,7 +5,8 @@ Written 2026-11-29. Work through the steps in order. Never paste real keys or se
 ## Gusto route (decided by owner)
 - Gusto Partnerships declined the Embedded partnership request. We do not pursue Embedded.
 - We continue with the App Integration route only: `GUSTO_INTEGRATION=app`, each customer connects its own Gusto account.
-- Still to confirm with Gusto: that App Integration production approval is open. The owner sent the production approval request by email to partnerships@gusto.com (sent by the owner, date not recorded here; the owner should note the date). Gusto's reply is pending. Record the reply here when it arrives.
+- Gusto's App Integration production approval is not given. The owner emailed partnerships@gusto.com on 2026-12-21 (the email went from Jagdish Patel's account). Gusto replied with an automatic message that points to its Partners page and gives no decision. The application at dev.gusto.com has not been submitted yet. Record Gusto's decision here when it arrives.
+- Decided 2027-01-01: launch WITHOUT Gusto. Production runs with `GUSTO_ENABLED=off`: Gusto payroll routes answer 503 `gusto_off`, the OAuth return address is refused, the Gusto background jobs do not start, and the payroll page shows a notice instead of the Gusto panels. Customers export approved hours from Reports > Hours by day and run payroll in their own payroll tool. Gusto becomes a later add-on: set `GUSTO_ENABLED=on` only after Gusto approves.
 - If Gusto closes App Integration as well, launch with the CSV hours export (no payroll partner). BUILT: `GET /api/us/reports/hours-export?start=&end=` (services/hours-csv.js, tests/hours-csv.test.mjs). Approved W-2 hourly days only; counts of skipped days come back in the X-Hours-Export-Counts header.
 
 ## 1. Code
@@ -71,6 +72,8 @@ Status 2026-12-16: payout bank set (PNC ending 5071, USD, default; personal acco
 ## Done 2027-01-01 (for the record)
 - [x] Production release `onnhr-2d566da` (main, includes PR #28 bottom tab bar on US pages and PR #29 `.env.example` and test fixes) installed on `onnhr-production-1` with `deploy/install-release.sh`. SHA-256 checked on the server before install. `/api/health` returned healthy after the restart. Previous release `onnhr-58fc63c` kept for rollback (`sudo ln -sfn /srv/onnhr/releases/onnhr-58fc63c /srv/onnhr/app && sudo systemctl restart onnhr`). No Firestore rules, indexes or dependency changes in this release.
 - [ ] Browser check of the tab bar and clock button on production, signed in by the owner (not yet done).
+- [x] Production release `onnhr-331972a` (main after PR #32 Gusto off switch and PR #33 approved-hours CSV export) installed on `onnhr-production-1`. SHA-256 checked before install. Health healthy. `GUSTO_ENABLED=off` set in `/etc/onnhr/onnhr.env` (backup `onnhr.env.bak-gusto-off`). Previous release `onnhr-2d566da` kept for rollback: `sudo ln -sfn /srv/onnhr/releases/onnhr-2d566da /srv/onnhr/app && sudo systemctl restart onnhr`.
+- [ ] Browser check, signed in: Payroll page shows the "not run in this product yet" notice; Reports > Hours by day downloads a CSV for a chosen period (not yet done).
 - [x] Sentry error reporting on production. Sentry project `onnhr-production` (organization `prompt-ai-ethical-solutions-sq`, US region). `SENTRY_DSN` set in `/etc/onnhr/onnhr.env` (previous file kept at `/etc/onnhr/onnhr.env.bak-sentry`). Service restarted, health healthy, settings check clean. A test event reached Sentry and was marked resolved. The DSN itself is not stored in this repo.
 
 ## Done 2026-12-17 (for the record)
