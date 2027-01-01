@@ -34,7 +34,7 @@ button.act{padding:8px 14px;border:0;border-radius:8px;background:var(--blue);co
 <main>
   <div id="msg" role="status"></div>
   <nav class="tabs" id="tabs">
-    <button data-t="overview" class="on">Overview</button><button data-t="headcount">Headcount</button><button data-t="turnover">Turnover</button><button data-t="labor">Hours and overtime</button><button data-t="leave">Time off owed</button><button data-t="compliance">Paperwork</button><button data-t="time">Timesheets</button>
+    <button data-t="overview" class="on">Overview</button><button data-t="headcount">Headcount</button><button data-t="turnover">Turnover</button><button data-t="labor">Hours and overtime</button><button data-t="hoursday">Hours by day</button><button data-t="leave">Time off owed</button><button data-t="compliance">Paperwork</button><button data-t="time">Timesheets</button>
   </nav>
   <div id="view"></div>
 </main>
@@ -84,6 +84,13 @@ const views = {
       <div class="two" style="margin-top:16px"><div class="card"><h2>By week</h2>${bars(r.byWeek.map((w) => ({ key: w.weekStart, count: w.workedHours })))}</div><div class="card"><h2>By department</h2>${table([{ h: 'Department', k: 'department' }, { h: 'People', k: 'people', n: 1 }, { h: 'Hours', f: (d) => fmt(d.workedHours), n: 1 }, { h: 'Overtime', f: (d) => fmt(d.overtimeHours), n: 1 }, { h: 'Wages', f: (d) => usd(d.estimatedCost), n: 1 }], r.byDepartment)}</div></div>
       <div class="card"><h2>By person (most overtime first)</h2>${table([{ h: 'ID', k: 'employeeId' }, { h: 'Name', k: 'name' }, { h: 'Department', k: 'department' }, { h: 'Hours', f: (p) => fmt(p.workedHours), n: 1 }, { h: 'Overtime', f: (p) => fmt(p.overtimeHours + p.doubleTimeHours), n: 1 }, { h: 'OT %', f: (p) => fmt(p.overtimeShare), n: 1 }, { h: 'Wages', f: (p) => (p.hasRate ? usd(p.estimatedCost) : '<span class="tag">no pay rate</span>'), n: 1 }], r.byPerson)}</div>`;
   },
+  async hoursday() {
+    const ready = Boolean(state.from && state.to);
+    return `${rangeBar('Choose the days to export: two months at most.')}
+      <div class="card"><h2>Approved hours by day</h2>
+      <p class="hint">One row per person per work day: clock in and out, and the hours split into regular, overtime and double overtime. For a payroll tool you run yourself. Salaried people, contractors and weeks that are not approved yet are left out.</p>
+      <div class="row"><button class="act" id="csv" ${ready ? '' : 'disabled'}>Download CSV</button>${ready ? '' : '<span class="hint">Choose the days above and press Update first.</span>'}</div></div>`;
+  },
   async leave() {
     const r = await api('/leave');
     return `<div class="row"><button class="act" id="csv">Download CSV</button></div><div class="warn">${esc(r.note)}</div><div class="tiles"><div class="tile"><b>${fmt(r.totals.hours)}</b><span>Hours of time off people have</span></div><div class="tile"><b>${usd(r.totals.estimatedValue)}</b><span>Estimated value</span></div><div class="tile"><b>${usd(r.totals.payoutRequiredValue)}</b><span>of which must be paid out when someone leaves</span></div></div>
@@ -103,7 +110,7 @@ const views = {
       <div class="card"><h2>Waiting more than 3 days</h2>${table([{ h: 'ID', k: 'employeeId' }, { h: 'Name', k: 'name' }, { h: 'Week of', k: 'weekStart' }, { h: 'Days waiting', k: 'waitingDays', n: 1 }], r.waitingMoreThan3Days)}</div>`;
   }
 };
-const csvPath = { headcount: ['/headcount', 'headcount'], turnover: () => [`/turnover${state.from ? `?from=${state.from}&to=${state.to}` : ''}`, 'turnover'], labor: () => [`/labor${state.from ? `?from=${state.from}&to=${state.to}` : ''}`, 'labor-and-overtime'], leave: ['/leave', 'leave-balances'], compliance: ['/compliance', 'paperwork-issues'], time: ['/time', 'timesheets-waiting'] };
+const csvPath = { hoursday: () => [`/hours-export?start=${state.from}&end=${state.to}`, 'approved-hours-by-day'], headcount: ['/headcount', 'headcount'], turnover: () => [`/turnover${state.from ? `?from=${state.from}&to=${state.to}` : ''}`, 'turnover'], labor: () => [`/labor${state.from ? `?from=${state.from}&to=${state.to}` : ''}`, 'labor-and-overtime'], leave: ['/leave', 'leave-balances'], compliance: ['/compliance', 'paperwork-issues'], time: ['/time', 'timesheets-waiting'] };
 
 async function show(name) {
   tab = name; document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === name));
