@@ -452,6 +452,8 @@ function showTab(name) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { if (t.dataset.tab === 'home') clearHomeSearch(); showTab(t.dataset.tab); }));
+// Bottom tabs on other pages link here with #time, #pay or #me: open that tab
+if (['home', 'time', 'pay', 'me'].includes(location.hash.slice(1))) showTab(location.hash.slice(1));
 
 // Clock: the button opens the clock page, where the location, photo and notice steps happen
 let clockState = null;
