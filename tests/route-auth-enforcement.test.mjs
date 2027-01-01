@@ -25,6 +25,8 @@ describe('Global Route Authentication & RBAC Enforcement Suite', () => {
         'POST /api/auth/login',
         'POST /api/auth/signup',
         'POST /api/auth/register-organization',
+        // the public self-employed sign-up (no company), behind the same rate limiter as the two above
+        'POST /api/auth/register-self-employed',
         'POST /api/auth/refresh-token',
         // which countries this server takes and where the others sign up: asked before anyone has an account, and it
         // holds nothing about any company or person (services/served-countries.js)
