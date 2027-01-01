@@ -1,4 +1,4 @@
-// The new /api/us/gusto routes, run in this process: the real router and services, the mock provider on a random
+﻿// The new /api/us/gusto routes, run in this process: the real router and services, the mock provider on a random
 // port, the gusto store in memory, and small stand-ins for sign-in, the US-company guard, the audit log and Firestore.
 // What this does NOT cover: real sign-in tokens, the real US-company guard and real Firestore (the live check does).
 import test from 'node:test';
@@ -164,7 +164,7 @@ test('contractors: send, pay once into the real ledger collection, cancel voids 
     assert.equal((await call('pay', 'POST', `/contractor-payments/${p1.body.payment.id}/cancel`, { reason: 'again' })).status, 409);
     assert.equal((await call('pay', 'POST', `/contractor-payments/${p1.body.payment.id}/ledger`, {})).status, 409, 'a cancelled payment is not written to the ledger');
     assert.equal((await call('acct', 'GET', '/contractor-payments?year=1999')).status, 400);
-    assert.equal((await call('acct', 'GET', `/contractor-payments?year=${today().slice(0, 4)}`)).body.data.length >= 1, true);
+    assert.equal((await call('acct', 'GET', `/contractor-payments?year=${addDays(today(), -1).slice(0, 4)}`)).body.data.length >= 1, true);
 });
 
 test('tax forms: the payroll page list, a person\'s own list only, and PDFs through this server', async () => {
