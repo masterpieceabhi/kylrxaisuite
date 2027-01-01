@@ -27,7 +27,7 @@ Firebase project: **`onnhr-production`** (US). Staging: **`onnhr-staging`**. Not
 - [x] Production Apple sign-in tested with the Apple ID for `jay@promptaiusa.com`. Signed in and the workspace opened. Before this worked, `app.onnhr.com` had to be added to the production Firebase authorized domains (it was refused with `auth/unauthorized-domain`). It is now listed as `app.onnhr.com`.
 - [ ] Open: `STORE_REVIEW_DEMO` is still off on production. Turn it on only when App Store review starts.
 - [x] Decided: keep the production account `jignesh@fargohospitali…`. The owner is onboarding Fargo Hospitality's company (Motel Fargo group) on this system soon. Do not disable or remove it.
-- [ ] Open: native iOS Sign in with Apple needs a Mac or cloud Mac. Web sign-in does not depend on it.
+- [x] Native iOS Sign in with Apple is built (checked 2027-01-01): `login.js` `nativeAppleSignIn()` calls the Firebase Authentication plugin with the `apple.com` provider, and `ios/App/App/App.entitlements` has the Sign in with Apple entitlement. Still open: test it on a real iPhone through TestFlight. The iOS build runs on a cloud Mac (Codemagic, `mac_mini_m2`; GitHub Actions `macos-15`), so no local Mac is needed.
 
 ## Web sign-in
 
@@ -40,10 +40,10 @@ Firebase project: **`onnhr-production`** (US). Staging: **`onnhr-staging`**. Not
 4. **Test on staging.** In `login.js`, set `APPLE_SIGNIN_ON` to `true` for the test build, then sign in with a test account.
 5. **Repeat step 3 on `onnhr-production`**, then set `APPLE_SIGNIN_ON` to `true` for production and deploy.
 
-## iOS app (needs a Mac)
+## iOS app (built in the cloud)
 
-6. Add a native Sign in with Apple plugin to `mobile/ios-shell`. Apple requires it because the app also offers Google.
-7. In Xcode, enable the Sign in with Apple capability on the App target, then build with `onnhr-ios-release.yml`.
+6. Done: the native Sign in with Apple plugin is in `mobile/ios-shell` (`@capacitor-firebase/authentication`, providers `apple.com` and `google.com` in `capacitor.config.json`), and `login.js` uses it.
+7. Done: the Sign in with Apple entitlement is set in `App.entitlements`. Builds run on the cloud Mac (`codemagic.yaml`, and `onnhr-ios-release.yml` on GitHub Actions). Next: test Apple sign-in on a TestFlight build.
 
 ## Reviewer login (App Review)
 
