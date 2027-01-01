@@ -14,6 +14,8 @@ const authLimiter = rateLimit({
 
 router.post('/signup', authLimiter, register);
 router.post('/register-organization', authLimiter, registerOrganization);
+// Self-employed person with no company: an account with no organization (controllers/selfEmployedSignup.js)
+router.post('/register-self-employed', authLimiter, require('../controllers/selfEmployedSignup').registerSelfEmployed);
 router.post('/login', authLimiter, login);
 router.post('/refresh-token', refreshToken);
 router.post('/verify-mfa', verifyMfa);
@@ -40,5 +42,6 @@ if (localDemo.enabled(process.env)) router.get('/dev-demo-login', localDemo.hand
 // New people setting up their sign-in (personal set-up links, the company join link) and "choose a new password"
 // after a temporary one: /team/setup/*, /team/join/*, /password-status, /change-password (routes/team-access-public.js)
 router.use(require('./team-access-public'));
+router.use(require('./try-now'));
 
 module.exports = router;

@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <style>/* no-zoom */ input, select, textarea { font-size: 16px !important; }</style>
     <meta name="description" content="Onn HR Admin Console. Complete workforce administration, system customization, leave management, and live activity streams.">
     <meta name="robots" content="noindex, nofollow">
     <title>Super Admin Dashboard | Onn HR</title>
@@ -1104,8 +1105,22 @@
     </style>
 <script src="country-format.js"></script>
   <link rel="stylesheet" href="phone-tables.css">
+  <link rel="stylesheet" href="app-shell.css">
 </head>
-<body class="admin-dashboard layout-grid">
+<body class="admin-dashboard layout-grid shell" data-role="admin">
+<script type="module">
+// A United States company never uses this India dashboard: send the person to its own home page.
+// Checked here too, because the sign-in page's own check can fail on a phone and fall back to this page.
+import { auth, onAuthStateChanged } from './firebase-config.js';
+onAuthStateChanged(auth, async (user) => {
+    if (!user) return;
+    try {
+        const res = await fetch('/api/time/status', { headers: { Authorization: `Bearer ${await user.getIdToken()}` }, cache: 'no-store' });
+        const data = await res.json();
+        if (res.ok && data.country === 'US') window.location.replace('us-home.html');
+    } catch (_) { /* stay on this page if the check fails */ }
+});
+</script>
 
     <!-- Toast Success Notification -->
     <div class="toast-notification" id="successToast">
@@ -1310,7 +1325,7 @@
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
                 <div class="welcome-text">
                     <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
-                        <h1 style="font-size: 1.75rem; font-weight: 800; letter-spacing: -0.5px; margin: 0;">Welcome back, <span id="welcomeUserName">Nandan</span> 👋</h1>
+                        <h1 style="font-size: 1.75rem; font-weight: 800; letter-spacing: -0.5px; margin: 0;">Welcome back, <span id="welcomeUserName">Admin</span> 👋</h1>
                         <span style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 0.7rem; font-weight: 800; padding: 3px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px;">Super Admin (Full Access)</span>
                     </div>
                     <p style="color: var(--text-muted); font-size: 0.9rem; font-weight: 500; margin: 0;">Enterprise governance, organization controls, and autonomous intelligence stream</p>

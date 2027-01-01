@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <style>/* no-zoom */ input, select, textarea { font-size: 16px !important; }</style>
     <meta name="description" content="Onn HR - Enterprise Payroll Disbursement & Statutory Compliance Console. Direct automated bank validation, multi-rail file generator, and real-time reconciliation.">
     <meta name="robots" content="noindex, nofollow">
     <title>Payroll Disbursement | Onn HR</title>
@@ -1310,8 +1311,9 @@
         }
     </style>
   <link rel="stylesheet" href="phone-tables.css">
+  <link rel="stylesheet" href="app-shell.css">
 </head>
-<body class="admin-dashboard">
+<body class="admin-dashboard shell" data-role="admin">
 
     <!-- Toast Success Notification -->
     <div class="toast-notification" id="toast" style="display: none;">
@@ -2208,7 +2210,7 @@
     </div>
 
     <script type="module">
-        import { auth, db, onSnapshot, registerListener } from "./firebase-config.js";
+        import { auth, firebaseAuth, db, onSnapshot, registerListener } from "./firebase-config.js";
         import { 
             signInWithEmailAndPassword, 
             onAuthStateChanged, 
@@ -2447,7 +2449,7 @@
 
             window.showToast("Authenticating with Firebase Auth...");
             try {
-                const cred = await signInWithEmailAndPassword(auth, email, pass);
+                const cred = await signInWithEmailAndPassword(firebaseAuth, email, pass);
                 currentAuthUser = cred.user;
                 currentTokenResult = await cred.user.getIdTokenResult(true);
                 const claims = currentTokenResult?.claims || {};
@@ -2469,7 +2471,7 @@
 
         window.signOutSuperAdmin = async function() {
             try {
-                await signOut(auth);
+                await signOut(firebaseAuth);
                 currentAuthUser = null;
                 currentTokenResult = null;
                 applyHrAdminUiState(null, {});

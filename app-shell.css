@@ -1,0 +1,75 @@
+/* Onn HR app shell. A page opts in with <body class="shell">; other pages are not affected.
+   One width, compact type, clear focus rings, groups that open and close, icon-style actions, no sideways scroll. */
+body.shell{--shell-max:1040px;margin:0;font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink,#0f172a);background:var(--bg,#f8fafc)}
+body.shell *{box-sizing:border-box}
+body.shell header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line,#e2e8f0)}
+body.shell header h1{margin:0;font-size:20px}
+body.shell main{max-width:var(--shell-max);margin:0 auto;padding:16px 20px 32px;display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
+body.shell main.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+body.shell main > *{min-width:0}
+body.shell main.two > .wide,body.shell main.two > #todoCard,body.shell main.two > #delCard{grid-column:1 / -1}
+body.shell .card,body.shell main > section.card{background:#fff;border:1px solid var(--line,#e2e8f0);border-radius:14px;padding:16px}
+body.shell section.card:has(> details.grp){padding:0;overflow:hidden}
+body.shell main > section.card > details.grp{width:100%}
+body.shell main > section.card > details.grp > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;padding:14px 16px;min-height:48px;user-select:none}
+body.shell main > section.card > details.grp > summary::-webkit-details-marker{display:none}
+body.shell main > section.card > details.grp > summary h2{flex:1;margin:0}
+body.shell main > section.card > details.grp > summary::after{content:"";width:9px;height:9px;border-right:2px solid #64748b;border-bottom:2px solid #64748b;transform:rotate(45deg);transition:transform .2s;margin-right:4px;flex:none}
+body.shell main > section.card > details.grp[open] > summary::after{transform:rotate(-135deg)}
+body.shell main > section.card > details.grp > .grp-body{padding:0 16px 16px;overflow-wrap:anywhere}
+body.shell h1{font-size:20px}
+body.shell h2{font-size:17px}
+body.shell img,body.shell video,body.shell canvas,body.shell svg{max-width:100%;height:auto}
+body.shell input,body.shell select,body.shell textarea,body.shell button{max-width:100%}
+body.shell .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+body.shell button.soft,body.shell button.go,body.shell button.no,body.shell .form button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 14px;font-size:15px;line-height:1.2;border-radius:10px;cursor:pointer}
+body.shell button.soft[data-open]::before{content:"";width:16px;height:16px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z'/></svg>") center/contain no-repeat;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z'/></svg>") center/contain no-repeat}
+body.shell a:focus-visible,body.shell button:focus-visible,body.shell summary:focus-visible,body.shell input:focus-visible,body.shell select:focus-visible,body.shell textarea:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+body.shell a.back{display:block;text-align:center;padding:14px}
+@media (max-width:640px){
+  body.shell header{padding:10px 12px}
+  body.shell main{padding:12px;gap:10px}
+  body.shell button,body.shell a.back,body.shell .lang button{min-height:44px}
+}
+
+/* Role colors. Each page sets its role with <body class="shell" data-role="…">. */
+body.shell{--accent:#2563eb;--accent-soft:#eff6ff}
+body.shell[data-role="employee"]{--accent:#2563eb;--accent-soft:#eff6ff}
+body.shell[data-role="manager"]{--accent:#0d9488;--accent-soft:#f0fdfa}
+body.shell[data-role="admin"]{--accent:#7c3aed;--accent-soft:#f5f3ff}
+body.shell[data-role="super"]{--accent:#b45309;--accent-soft:#fffbeb}
+body.shell header{border-bottom:3px solid var(--accent)}
+body.shell main a,body.shell header a{color:var(--accent)}
+body.shell button.go{background:var(--accent);color:#fff}
+body.shell main > section.card > details.grp > summary h2{color:var(--accent)}
+
+/* Spacing for sub-cards, headers and tables. */
+body.shell section,body.shell .card{padding:16px 18px}
+body.shell section.card:has(> details.grp){padding:0}
+body.shell main section + section,body.shell main section + div.card{margin-top:0}
+body.shell section h2,body.shell .card h2{margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line,#e2e8f0)}
+body.shell section h3,body.shell .card h3{margin:14px 0 8px;font-size:15px;color:#334155}
+body.shell section > p:first-of-type,body.shell .card > p:first-of-type{margin-top:0}
+body.shell .card .card,body.shell section .card{background:#fff;border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:14px 16px;margin:10px 0}
+body.shell table{width:100%;border-collapse:separate;border-spacing:0;font-size:15px}
+body.shell th{text-align:left;font-size:13px;font-weight:700;color:#475569;background:#f8fafc;padding:10px 12px;border-bottom:1px solid var(--line,#e2e8f0);white-space:nowrap}
+body.shell td{padding:12px;border-bottom:1px solid #eef2f7;vertical-align:middle}
+body.shell tr:last-child td{border-bottom:0}
+body.shell tbody tr:hover td{background:#fafcff}
+
+/* Form fields and labels. */
+body.shell label{font-size:14px;font-weight:600;color:#475569;display:block;margin:0 0 6px}
+body.shell input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=hidden]),body.shell select,body.shell textarea{min-height:44px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font:inherit;font-size:16px;color:var(--ink,#0f172a);width:100%}
+body.shell textarea{min-height:88px}
+body.shell input:focus,body.shell select:focus,body.shell textarea:focus{border-color:var(--accent,#2563eb);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#2563eb) 22%,transparent);outline:none}
+
+/* File upload: one style everywhere, matches the buttons. */
+body.shell input[type=file]{display:block;width:100%;padding:12px;border:1.5px dashed #cbd5e1;border-radius:12px;background:#fff;font-size:15px;color:#475569;cursor:pointer}
+body.shell input[type=file]::file-selector-button{display:inline-flex;align-items:center;min-height:40px;margin-right:12px;padding:8px 14px;border:0;border-radius:10px;background:var(--accent-soft,#eff6ff);color:var(--accent,#2563eb);font:inherit;font-weight:700;cursor:pointer}
+body.shell input[type=file]:hover{border-color:var(--accent,#2563eb)}
+body.shell input[type=file]:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+
+/* Footer: same as home on every shell page. Links stay blue; copyright sits on the right. */
+body.shell .onn-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:14px 24px;font-size:14px;text-align:left}
+body.shell .onn-foot a{color:#2563eb}
+body.shell .onn-foot > div:first-child a{margin-right:12px}

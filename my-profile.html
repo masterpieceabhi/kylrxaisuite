@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <style>/* no-zoom */ input, select, textarea { font-size: 16px !important; }</style>
 <title>My details | Onn HR</title>
 <style>
 :root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--blue:#2563eb;--bg:#f8fafc;--ok:#166534;--bad:#b91c1c}
@@ -28,10 +29,12 @@ a.back{display:block;text-align:center;color:var(--blue);font-weight:700;padding
 form[hidden]{display:none}
 </style>
   <link rel="stylesheet" href="phone-tables.css">
+  <link rel="stylesheet" href="app-shell.css">
+  <link rel="stylesheet" href="employee-pages.css">
 </head>
-<body>
+<body class="emp shell" style="--ic:'👤'">
 <header><h1 data-t="title"></h1><div class="lang"><button data-l="en">English</button> <button data-l="es">Español</button></div></header>
-<main>
+<main class="two">
   <div id="msg" role="status"></div>
 
   <section class="card" id="todoCard" hidden>
@@ -50,6 +53,19 @@ form[hidden]{display:none}
     </form>
   </section>
 
+  <section class="card" id="picCard">
+    <h2>Your photo and banner</h2>
+    <p class="hint">Shown on your profile. Your company cannot change them.</p>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <img id="myPhoto" alt="Your photo" style="width:96px;height:96px;border-radius:50%;object-fit:cover;background:#e2e8f0">
+      <div><input type="file" id="myPhotoFile" accept="image/jpeg,image/png,image/webp"><div style="margin-top:8px"><button class="soft" type="button" id="myPhotoSave">Save photo</button></div></div>
+    </div>
+    <div style="margin-top:16px">
+      <img id="myBanner" alt="Your banner" style="width:100%;height:120px;object-fit:cover;border-radius:10px;background:#e2e8f0">
+      <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input type="file" id="myBannerFile" accept="image/jpeg,image/png,image/webp"><button class="soft" type="button" id="myBannerSave">Save banner</button></div>
+    </div>
+    <div id="picMsg" class="hint" role="status"></div>
+  </section>
   <section class="card" id="appCard">
     <h2 data-t="appTitle"></h2>
     <p class="hint" data-t="appHint"></p>
@@ -135,8 +151,37 @@ form[hidden]{display:none}
   </section>
   <a class="back" href="punch.html" data-t="back"></a>
 </main>
+<script>
+// Each card becomes a group that opens and closes. The first two open; the rest stay closed to save scrolling.
+(function () {
+  document.querySelectorAll("main > section.card").forEach(function (sec, i) {
+    var h = sec.querySelector(":scope > h2");
+    if (!h) return;
+    var d = document.createElement("details");
+    d.className = "grp";
+    d.open = i < 2;
+    var sum = document.createElement("summary");
+    sum.appendChild(h);
+    var body = document.createElement("div");
+    body.className = "grp-body";
+    while (sec.firstChild) body.appendChild(sec.firstChild);
+    d.appendChild(sum); d.appendChild(body); sec.appendChild(d);
+  });
+  // Any button that shows a form (Ask to change, Add it, Add contact, Edit) opens the group that holds that form.
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("summary")) return;
+    if (!e.target.closest("[data-open],[data-todo],[data-edit],#contactAdd,#todoList")) return;
+    setTimeout(function () {
+      document.querySelectorAll("details.grp").forEach(function (d) {
+        if (!d.open && d.querySelector("form:not([hidden])")) d.open = true;
+      });
+    }, 0);
+  }, true);
+})();
+</script>
 <script type="module">
 import { auth, onAuthStateChanged } from './firebase-config.js';
+import { prepareImage } from './picture-tools.js';
 import { livePhone, formatPhone, stateForZip, routingLooksRight, CHOICES, offerChoices, phoneFromSignin, rememberPhoneForSignin } from './us-smart-fill.js?v=1';
 const $ = (id) => document.getElementById(id);
 const T = {
@@ -398,12 +443,44 @@ function wireChoicesOnly() {
   if (data) fillBasics();
 }
 wireSmart();
+// Your photo and banner: only you can change them. The company never sees a change made here.
+async function picCall(method, path, body) {
+  const token = await auth.currentUser.getIdToken();
+  const res = await fetch('/api/profile' + path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: body ? JSON.stringify(body) : undefined });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || 'Could not save the picture');
+  return json;
+}
+function picSay(text, ok) { const m = $('picMsg'); m.textContent = text; m.style.color = ok ? '#166534' : '#b91c1c'; }
+async function loadPictures() {
+  const p = await picCall('GET', '/me');
+  if (p.photo) $('myPhoto').src = p.photo;
+  if (p.banner) $('myBanner').src = p.banner;
+}
+function wirePicture(fileId, saveId, imgId, w, h, kind) {
+  $(saveId).addEventListener('click', async () => {
+    const file = $(fileId).files[0];
+    if (!file) { picSay('Choose a picture first.', false); return; }
+    try {
+      picSay('Saving...', true);
+      const dataUrl = await prepareImage(file, w, h);
+      await picCall('PUT', '/me/' + kind, { dataUrl });
+      $(imgId).src = dataUrl;
+      $(fileId).value = '';
+      picSay('Saved.', true);
+    } catch (e) { picSay(e.message, false); }
+  });
+}
+wirePicture('myPhotoFile', 'myPhotoSave', 'myPhoto', 256, 256, 'photo');
+wirePicture('myBannerFile', 'myBannerSave', 'myBanner', 1200, 400, 'banner');
 onAuthStateChanged(auth, async (user) => {
   if (!user) { window.location.href = 'login.html'; return; }
   try { await load(); fillBasics(); } catch (_) { say(tr('fail'), false); }
+  try { await loadPictures(); } catch (_) { picSay('Your photo and banner could not be loaded.', false); }
 });
 </script>
 <script src="qr-mini.js"></script>
 <script type="module" src="us-nav.js?v=3"></script>
+<script src="employee-pages.js" defer></script>
 </body>
 </html>

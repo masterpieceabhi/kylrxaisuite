@@ -3,7 +3,8 @@
 <head>
     <script src="config.js"></script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <style>/* no-zoom */ input, select, textarea { font-size: 16px !important; }</style>
     <meta name="description" content="Manage and view all administrative alerts.">
     <meta name="robots" content="noindex, nofollow">
     <title>Admin Notifications | Onn HR</title>
@@ -118,8 +119,9 @@
         body.in-iframe .header { display: none !important; }
     </style>
   <link rel="stylesheet" href="phone-tables.css">
+  <link rel="stylesheet" href="app-shell.css">
 </head>
-<body>
+<body class="shell" data-role="admin">
     <div class="dashboard-container">
         <aside class="sidebar">
             <a href="hrms-dashboard.html" class="logo">

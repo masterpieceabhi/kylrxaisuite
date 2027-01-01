@@ -90,8 +90,49 @@ async function signOut() {
 /* ------------------------------------------------------------------ bar and footer */
 
 let quickHolder = null;
+// Opened inside the home sheet (?embed=1): the sheet has its own title bar, so this page shows no bar, header or footer,
+// no link back to the Home screen (the sheet's close button does that) and no clock-in link.
+function embedMode() {
+  document.documentElement.classList.add('embedded');
+  const st = document.createElement('style');
+  st.textContent = [
+    'html.embedded body > header,html.embedded .onn-bar,html.embedded .onn-foot,html.embedded footer{display:none!important}',
+    /* Same look as Home inside the sheet: white page, light rounded cards, the sheet sets the width */
+    'html.embedded body{background:#fff!important;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif}',
+    'html.embedded body main{max-width:none!important;padding:12px 16px 24px!important;gap:12px!important}',
+    'html.embedded body section.card,html.embedded body .card{background:#f8fafc!important;border:0!important;border-radius:16px!important;box-shadow:none!important;padding:14px!important;margin:0!important}',
+    'html.embedded body h2{font-size:16px;margin:0 0 10px;padding:0;border:0}',
+    'html.embedded body button{border-radius:999px}',
+    'html.embedded body input,html.embedded body select,html.embedded body textarea{border-radius:12px}',
+    'html.embedded body table{font-size:14px}'
+  ].join('\n');
+  document.head.appendChild(st);
+  document.querySelectorAll('a[href="punch.html"]').forEach((a) => {
+    if (a.classList.contains('back')) { a.remove(); return; }
+    const t = document.createElement('span'); t.textContent = a.textContent; a.replaceWith(t);
+  });
+  // Tell the sheet how tall this page is, so the sheet fits the content (no scrolling inside it when it fits)
+  const sendHeight = () => window.parent.postMessage({ type: 'onn-sheet-height', height: Math.ceil(document.documentElement.scrollHeight) }, location.origin);
+  if (window.ResizeObserver) new ResizeObserver(sendHeight).observe(document.body);
+  window.addEventListener('load', sendHeight);
+  sendHeight();
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (a && a.getAttribute('href') === 'us-home.html') {
+      e.preventDefault();
+      window.parent.postMessage({ type: 'onn-close-sheet' }, location.origin);
+    }
+  });
+}
+if (new URLSearchParams(location.search).get('embed') === '1') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', embedMode); else embedMode();
+}
+
 function build() {
     if (document.querySelector('.onn-bar')) return;
+    // Home has its own header and bottom tabs (data-shell-tabs), so it gets no injected bar
+    if (document.body.hasAttribute('data-shell-tabs')) return;
+    if (new URLSearchParams(location.search).get('embed') === '1') return; // opened in the home sheet: see embedMode()
     const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
 
     const main = document.querySelector('main') || document.body.firstElementChild;
@@ -111,10 +152,16 @@ function build() {
     paintQuick(cachedPerms());
 
     if (!document.body.hasAttribute('data-no-onn-footer')) {
+        // Same gradient band as the home page, so every signed-in page ends the same way.
+        const band = document.createElement('div');
+        band.className = 'onn-band';
+        band.style.cssText = 'margin-top:24px;background:linear-gradient(90deg,#1e3a8a,#5b21b6);color:#e0e7ff;padding:16px 24px;font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px';
+        band.innerHTML = `<span>Onn HR · <a href="https://promptaiusa.com/" target="_blank" rel="noopener" style="color:#fff">Prompt AI USA</a></span><span><a href="privacy.html" style="color:#fff" target="_blank" rel="noopener">${t.privacy}</a> · <a href="terms.html" target="_blank" rel="noopener" style="color:#fff">Terms</a> · <a href="help.html" style="color:#fff">${t.help}</a></span>`;
+        document.body.appendChild(band);
         const foot = document.createElement('footer');
         foot.className = 'onn-foot';
-        foot.innerHTML = `<div>${link('us-home.html', t.home)}${MINE.map(([h, x]) => link(h, x)).join('')}<a href="my-privacy.html">${t.privacy}</a><a href="terms.html" target="_blank" rel="noopener">Terms</a><a href="help.html">${t.help}</a><a href="#" data-onn="out">${t.out}</a></div>`
-            + `<div>&copy; ${new Date().getFullYear()} Prompt AI Ethical Solutions USA LLC &middot; Onn HR</div>`;
+        foot.innerHTML = `<div>${link('us-home.html', t.home)}${MINE.map(([h, x]) => link(h, x)).join('')}<a href="#" data-onn="out">${t.out}</a></div>`
+            + `<div>&copy; ${new Date().getFullYear()} <a href="https://promptaiusa.com/" target="_blank" rel="noopener">Prompt AI Ethical Solutions USA LLC</a> &middot; Onn HR</div>`;
         document.body.appendChild(foot);
     }
 

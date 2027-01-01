@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <style>/* no-zoom */ input, select, textarea { font-size: 16px !important; }</style>
 <title>HR assistant | Onn HR</title>
 <style>
 :root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--blue:#2563eb;--bg:#f8fafc;--ok:#166534;--bad:#b91c1c;--amber:#92400e}
@@ -32,8 +33,9 @@ button.ghost{padding:6px 12px;border:1px solid var(--line);border-radius:999px;b
 @media (max-width:600px){header,main{padding-left:16px;padding-right:16px}.bubble{max-width:95%}}
 </style>
   <link rel="stylesheet" href="phone-tables.css">
+  <link rel="stylesheet" href="app-shell.css">
 </head>
-<body>
+<body class="shell" data-role="admin">
 <header><div style="display:flex;align-items:center;gap:12px"><img src="onnhr-logo.svg" alt="Onn HR" style="height:32px;object-fit:contain"><h1>HR assistant</h1></div><div><a href="admin-us-people.html">People</a> &nbsp;|&nbsp; <a href="admin-us-checklists.html">Checklists</a> &nbsp;|&nbsp; <a href="admin-us-reports.html">Reports</a> &nbsp;|&nbsp; <a href="us-home.html">Home</a></div></header>
 <main>
   <div id="msg" role="status"></div>

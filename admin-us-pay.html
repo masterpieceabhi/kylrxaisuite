@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <style>/* no-zoom */ input, select, textarea { font-size: 16px !important; }</style>
 <title>Pay and contractors | Onn HR</title>
 <style>
 :root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--blue:#2563eb;--bg:#f8fafc;--ok:#166534;--bad:#b91c1c}
@@ -20,6 +21,7 @@ button.ghost{background:#eef2ff;color:var(--blue)}button.no{background:#fee2e2;c
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;color:var(--muted)}
 .tag{padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}.good{background:#dcfce7;color:var(--ok)}.warnTag{background:#fef3c7;color:#92400e}.badTag{background:#fee2e2;color:var(--bad)}.grey{background:#e2e8f0;color:#475569}.blueTag{background:#dbeafe;color:#1d4ed8}
 #msg{padding:10px 14px;border-radius:8px;display:none}#msg.ok{display:block;background:#dcfce7;color:var(--ok)}#msg.err{display:block;background:#fee2e2;color:var(--bad)}
+.addper{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:10px 14px;margin:0 0 12px}.addper summary{cursor:pointer;font-weight:600;color:#2f5bea}.addper-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:10px}.addper-form label{display:grid;gap:4px;font-size:13px}.addper-form .row{grid-column:1/-1;margin-top:4px}
 .row{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}.hint{color:var(--muted);font-size:12px}
 .warn{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:8px;padding:10px 12px;margin-bottom:12px}
 .tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{background:#fff;color:var(--ink);border:1px solid var(--line)}.tabs button.on{background:var(--ink);color:#fff}
@@ -29,11 +31,24 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px
 [hidden]{display:none!important}
 </style>
   <link rel="stylesheet" href="phone-tables.css">
+  <link rel="stylesheet" href="app-shell.css">
 </head>
-<body>
+<body class="shell" data-role="admin">
 <header><div style="display:flex;align-items:center;gap:12px"><img src="onnhr-logo.svg" alt="Onn HR" style="height:32px;object-fit:contain"><h1>Pay and contractors</h1></div><div><a href="admin-us-people.html">People</a> &nbsp;|&nbsp; <a href="admin-us-payroll.html">Payroll</a> &nbsp;|&nbsp; <a href="us-home.html">Home</a></div></header>
 <main>
   <div id="msg" role="status"></div>
+  <details class="addper" id="addPer">
+    <summary>Not on the list? Add a person here</summary>
+    <form id="addPerForm" class="addper-form">
+      <label>First name<input name="firstName" required></label>
+      <label>Last name<input name="lastName" required></label>
+      <label>Email<input name="email" type="email" required></label>
+      <label>First day of work<input name="startDate" type="date" required></label>
+      <label>Job title<input name="jobTitle"></label>
+      <label>Role<select name="role"><option value="employee">Employee</option><option value="manager">Manager</option><option value="hr_admin">HR admin</option></select></label>
+      <div class="row"><button type="submit">Add and select</button><span class="hint">They fill in their own tax and I-9 details after signing in.</span></div>
+    </form>
+  </details>
   <div class="tabs">
     <button data-tab="pay" class="on">Job and pay changes <span id="payCount"></span></button>
     <button data-tab="bank">Direct deposit</button>
@@ -158,6 +173,22 @@ const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${St
 const CLASS = { individual: 'Individual or sole proprietor', c_corp: 'C corporation', s_corp: 'S corporation', partnership: 'Partnership', trust_estate: 'Trust or estate', llc_c: 'LLC taxed as C corporation', llc_s: 'LLC taxed as S corporation', llc_p: 'LLC taxed as partnership', other: 'Other' };
 const FREQ = { weekly: 'week', biweekly: 'two weeks', semimonthly: 'half month', monthly: 'month' };
 let people = []; let depts = []; let locs = []; let contractors = []; let one = null; let cEdit = null; let bankRows = []; let seesPay = true;
+
+// Add a person from this window: create, reload the lists, and select them in every picker
+$('addPerForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault(); const f = ev.target; const body = Object.fromEntries(new FormData(f));
+  try {
+    const r = await req('POST', '/employees', body);
+    const e = r.employee;
+    people = (await req('GET', '/employees')).data;
+    const o = people.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} ${esc(p.employeeId || '')}</option>`).join('');
+    $('pUser').innerHTML = o; $('bUser').innerHTML = o; $('pMgr').innerHTML = `<option value="">No change</option><option value="-">No manager</option>${o}`;
+    const made = people.find((p) => p.employeeId === e.employeeId);
+    if (made) { $('pUser').value = made.id; $('bUser').value = made.id; }
+    f.reset(); $('addPer').open = false;
+    say(`Added ${e.name} (${e.employeeId}). Temporary password, shown once: ${e.temporaryPassword}`);
+  } catch (err) { say(err.message, false); }
+});
 
 async function req(method, path, body, raw) {
   const token = await auth.currentUser.getIdToken();

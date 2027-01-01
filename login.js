@@ -1,4 +1,4 @@
-import { auth, db, doc, getDoc, collection, query, where, getDocs, setDoc, serverTimestamp, firebaseConfig } from "./firebase-config.js";
+import { auth, firebaseAuth, db, doc, getDoc, collection, query, where, getDocs, setDoc, serverTimestamp, firebaseConfig } from "./firebase-config.js";
 import { initializeApp as initAppleApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
 import { getAuth as getAppleAuth, signInWithCredential } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js";
 import { formatPhone } from "./us-smart-fill.js?v=1";
@@ -43,6 +43,8 @@ async function getRedirectUrl(userData, role) {
         throw new Error("Your account is currently inactive. Please contact support.");
     }
     const cleanRole = (role || '').toLowerCase().replace(/[\s_-]+/g, '');
+    // a self-employed person has no company: their home is the offline payments page
+    if (cleanRole === 'selfemployed') return 'se-payments.html';
     const known = ['superadmin', 'admin', 'employee', ...US_STAFF_ROLES].includes(cleanRole);
     const back = known ? afterLoginTarget() : null;
     if (back) return back;
@@ -223,7 +225,7 @@ if (!IS_LOCAL_DEMO) {
         submitBtn.disabled = true;
 
         try {
-            await sendPasswordResetEmail(auth, email, {
+            await sendPasswordResetEmail(firebaseAuth, email, {
                 url: window.location.origin + '/login.html',
                 handleCodeInApp: false
             });
@@ -996,14 +998,22 @@ if (googleLoginBtn) {
 
     // Check if user completed a redirect (with quiet handling for partitioned environments)
     try {
-        getRedirectResult(auth).then((redirectResult) => {
+        // The app never uses the redirect sign-in; skip this check there (it threw and showed an error on load)
+        if (!IN_NATIVE_APP) getRedirectResult(firebaseAuth).then((redirectResult) => {
             if (redirectResult && redirectResult.user) {
                 console.log('✅ Processing Google redirect sign-in...');
                 if (googleLoginBtn) {
                     googleLoginBtn.innerHTML = `<span>Redirecting to your workspace...</span>`;
                     googleLoginBtn.disabled = true;
                 }
-                processGoogleLoginUser(redirectResult.user);
+                // Not awaited before: an account with no Onn HR record throws here, and the error must reach the user
+                processGoogleLoginUser(redirectResult.user).catch((err) => {
+                    if (googleLoginBtn) {
+                        googleLoginBtn.disabled = false;
+                        googleLoginBtn.innerHTML = '<span>Continue with Google</span>';
+                    }
+                    handleGoogleAuthError(err);
+                });
             }
         }).catch((redirectErr) => {
             const isStoragePartitionErr = redirectErr && (

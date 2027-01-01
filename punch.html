@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <style>/* no-zoom */ input, select, textarea { font-size: 16px !important; }</style>
 <meta name="theme-color" content="#0f172a">
 <title>Clock in / out</title>
 <style>
@@ -29,7 +30,7 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 #banner{display:none;width:min(92vw,420px);background:#fef3c7;color:#92400e;border-radius:14px;padding:12px 14px;font-weight:600;text-align:center}
 #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(30px);opacity:0;transition:.25s;padding:16px 24px;border-radius:16px;color:#fff;font-weight:700;font-size:20px;background:var(--ink);max-width:92vw;text-align:center;pointer-events:none}
 #toast.show{opacity:1;transform:translateX(-50%)}#toast.ok{background:var(--green)}#toast.bad{background:var(--red)}
-footer{padding:14px;text-align:center}footer a{color:var(--muted);font-size:15px}
+footer.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;padding:8px 12px 20px}footer.qgrid a{display:flex;align-items:center;justify-content:center;min-height:56px;padding:10px 8px;background:#fff;border-radius:16px;color:var(--ink);font-size:14px;font-weight:600;text-align:center;text-decoration:none;box-shadow:0 1px 2px rgba(15,23,42,.06)}
 #pending,#lateFail{display:none;width:min(92vw,420px);border-radius:14px;padding:12px 14px;font-weight:600;text-align:center}
 #pending{background:#dbeafe;color:#1e3a8a}#lateFail{background:#fee2e2;color:#991b1b}
 #pending button,#lateFail button{margin-top:10px;padding:12px 18px;border:0;border-radius:12px;font:inherit;font-weight:800;cursor:pointer;background:#1e3a8a;color:#fff}#lateFail button{background:#991b1b}
@@ -44,13 +45,48 @@ footer{padding:14px;text-align:center}footer a{color:var(--muted);font-size:15px
 @media (prefers-reduced-motion:reduce){#clock{transition:none}}
 #big{width:min(86vw,360px);aspect-ratio:auto;border-radius:20px;padding:18px 16px;font-size:clamp(24px,7vw,32px)}
 </style>
+<style id="homeLook">
+/* Same look as Home: light page, white rounded cards, compact sizes. Behaviour is unchanged. */
+body.shell{background:#f2f2f7!important;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif}
+header{padding:10px 16px;border-bottom:0;background:#f2f2f7}
+header b{font-size:17px}
+.lang button{padding:5px 11px;font-size:13px;border-width:1.5px}
+body.shell main.pmain{display:grid;grid-template-columns:1fr;gap:14px;max-width:1100px;margin:0 auto;width:100%;padding:8px 16px 14px;align-items:start}
+.pleft,.pright{display:flex;flex-direction:column;align-items:stretch;gap:10px;min-width:0}
+@media (min-width:860px){body.shell main.pmain{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}}
+.pcard{background:#fff;border-radius:18px;padding:16px 14px 14px;width:100%;box-shadow:0 1px 3px rgba(15,23,42,.06);display:flex;flex-direction:column;align-items:center;gap:6px}
+#hello{font-size:20px;font-weight:700}
+#who{font-size:13px!important;color:#64748b!important;margin-top:0!important}
+#state{font-size:15px;min-height:0;margin:0}
+#clockWrap{margin:4px 0 0}
+#clock{width:min(40vw,140px);filter:drop-shadow(0 8px 8px rgba(15,23,42,.22))}
+#big{width:100%;min-height:60px;padding:12px 16px;border-radius:16px;font:800 20px/1.1 system-ui;letter-spacing:.02em;box-shadow:0 6px 16px rgba(15,23,42,.16)}
+#big small{font-size:12px;margin-top:3px}
+#breakBtn{width:100%;min-width:0;padding:12px 16px;border-radius:14px;font:700 16px system-ui}
+#banner{font-size:14px;padding:10px 12px;border-radius:12px}
+#foOpen{padding:8px!important;font-size:14px!important;border-radius:12px!important;width:100%!important}
+#fixOut,#pending,#lateFail,#paper{width:100%!important;font-size:14px;border-radius:14px}
+.totals{width:100%;gap:10px}
+.totals div{border-radius:14px;padding:10px 12px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+.totals b{font-size:20px}.totals span{font-size:12px}
+.pgroups{display:grid;gap:12px;max-width:1100px;margin:0 auto;width:100%;padding:4px 16px 22px}
+.pgroup{background:#fff;border-radius:18px;padding:12px 14px 14px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+.pgroup h3{margin:0 0 10px;font-size:14px;font-weight:700;color:#0f172a}
+.ptiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.ptiles a{display:flex;align-items:center;justify-content:center;min-height:52px;padding:8px 6px;background:#f8fafc;border-radius:14px;color:#0f172a;font-size:13px;font-weight:600;text-align:center;text-decoration:none}
+#toast{font-size:16px;padding:12px 18px;border-radius:14px}
+</style>
   <link rel="stylesheet" href="phone-tables.css">
+  <link rel="stylesheet" href="app-shell.css">
 </head>
-<body data-no-onn-footer>
+<body class="shell" data-role="employee">
 <div id="sheet" role="dialog" aria-modal="true"></div>
 <header><b id="title">Clock in / out</b><div class="lang"><button data-l="en">EN</button><button data-l="es">ES</button></div></header>
-<main>
+<main class="pmain">
+  <div class="pleft">
+  <section class="pcard">
   <div id="hello"></div>
+  <div id="who" style="font-size:15px;color:#475569;margin-top:-4px"></div>
   <div id="state"></div>
   <div id="clockWrap" aria-hidden="true">
     <svg id="clock" viewBox="0 0 300 300">
@@ -79,15 +115,28 @@ footer{padding:14px;text-align:center}footer a{color:var(--muted);font-size:15px
       <path d="M52 118 A104 104 0 0 1 248 118 A150 120 0 0 0 52 118Z" fill="url(#ckGlass)"/>
     </svg>
   </div>
+  </section>
+  </div>
+  <div class="pright">
   <button id="big" type="button" disabled></button>
   <button id="breakBtn" type="button"></button>
   <div id="banner"></div>
+  <button id="foOpen" type="button" style="display:none;width:min(92vw,420px);background:#fff;border:2px solid #92400e;color:#92400e;border-radius:14px;padding:10px;font-weight:700;font-size:15px"></button>
+  <div id="fixOut" style="display:none;width:min(92vw,420px);background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.12);text-align:left">
+    <p id="foNote" style="margin:0 0 10px;font-size:14px;color:#334155"></p>
+    <label style="display:block;font-weight:600"><span id="foLblDate"></span><input type="date" id="foDate" style="width:100%;font-size:16px;padding:8px;margin:4px 0 10px;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px"></label>
+    <label style="display:block;font-weight:600"><span id="foLblTime"></span><input type="time" id="foTime" style="width:100%;font-size:16px;padding:8px;margin:4px 0 10px;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px"></label>
+    <label style="display:block;font-weight:600"><span id="foLblReason"></span><input type="text" id="foReason" maxlength="200" style="width:100%;font-size:16px;padding:8px;margin:4px 0 10px;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px"></label>
+    <div style="display:flex;gap:8px;margin-top:6px"><button id="foSend" type="button" style="flex:1;padding:10px;border-radius:10px;font-weight:700;border:0;font-size:15px;background:#1e55f0;color:#fff"></button><button id="foCancel" type="button" style="flex:1;padding:10px;border-radius:10px;font-weight:700;border:0;font-size:15px;background:#e2e8f0;color:#0f172a"></button></div>
+    <div id="foMsg" role="status" aria-live="polite" style="color:#b91c1c;font-size:14px;margin-top:8px"></div>
+  </div>
   <div id="pending" role="status" aria-live="polite"></div>
   <div id="lateFail" role="alert"></div>
   <a id="paper" href="us-onboarding.html" style="display:none;width:min(92vw,420px);background:#dbeafe;color:#1e3a8a;border-radius:14px;padding:14px;font-weight:700;text-align:center;text-decoration:none"></a>
   <div class="totals"><div><b id="today">-</b><span id="lblToday"></span></div><div><b id="week">-</b><span id="lblWeek"></span></div></div>
+  </div>
 </main>
-<footer><a href="timesheet.html" id="sheetLink" style="display:inline-block;margin:0 14px 10px;font-weight:700;font-size:18px"></a><a href="leave.html" id="leaveLink" style="display:inline-block;margin:0 14px 10px;font-weight:700;font-size:18px"></a><br><a href="my-documents.html" id="docsLink" style="display:inline-block;margin:0 14px 10px;font-size:16px"></a><a href="report-injury.html" id="injuryLink" style="display:inline-block;margin:0 14px 10px;font-size:16px"></a><a href="self-id.html" id="idLink" style="display:inline-block;margin:0 14px 10px;font-size:16px"></a><br><a href="tips.html" id="tipsLink" style="display:inline-block;margin:0 14px 10px;font-size:16px"></a><a href="leave-cases.html" id="casesLink" style="display:inline-block;margin:0 14px 10px;font-size:16px"></a><a href="my-pay.html" id="payLink" style="display:inline-block;margin:0 14px 10px;font-size:16px"></a><a href="my-profile.html" id="profileLink" style="display:inline-block;margin:0 14px 10px;font-size:16px"></a><a href="my-schedule.html" id="schedLink" style="display:inline-block;margin:0 14px 10px;font-size:16px"></a><a href="my-benefits.html" id="benLink" style="display:inline-block;margin:0 14px 10px;font-size:16px"></a><a href="my-goals.html" id="goalsLink" style="display:inline-block;margin:0 14px 10px;font-size:16px"></a><a href="my-surveys.html" id="surveysLink" style="display:inline-block;margin:0 14px 10px;font-size:16px"></a><a href="my-assets.html" id="assetsLink" style="display:inline-block;margin:0 14px 10px;font-size:16px"></a><a href="my-policies.html" id="policiesLink" style="display:inline-block;margin:0 14px 10px;font-size:16px"></a><a href="my-privacy.html" id="privLink" style="display:inline-block;margin:0 14px 10px;font-size:16px"></a><a href="my-news.html" id="newsLink" style="display:none;margin:0 14px 10px;font-size:16px"></a><a href="my-reviews.html" id="reviewsLink" style="display:none;margin:0 14px 10px;font-size:16px"></a><a href="my-exit-interview.html" id="exitLink" style="display:none;margin:0 14px 10px;font-size:16px"></a><a href="#" id="noticesLink" style="display:none;margin:0 14px 10px;font-size:16px"></a><br><a href="us-home.html" id="homeLink" style="display:none;margin:0 14px 10px;font-weight:700;font-size:17px"></a><br><a href="#" id="backLink"></a><br><a href="privacy.html" target="_blank" rel="noopener" style="font-size:14px;margin:0 10px">Privacy Policy</a><a href="terms.html" target="_blank" rel="noopener" style="font-size:14px;margin:0 10px">Terms of Service</a></footer>
+<footer class="pgroups"><section class="pgroup"><h3 id="gWork" data-en="Work time" data-es="Tiempo de trabajo">Work time</h3><div class="ptiles"><a href="timesheet.html" id="sheetLink"></a><a href="leave.html" id="leaveLink"></a><a href="my-schedule.html" id="schedLink"></a><a href="#" id="noticesLink"></a><a href="leave-cases.html" id="casesLink"></a><a href="report-injury.html" id="injuryLink"></a><a href="my-assets.html" id="assetsLink"></a></div></section><section class="pgroup"><h3 id="gPay" data-en="Pay and benefits" data-es="Pago y beneficios">Pay and benefits</h3><div class="ptiles"><a href="my-pay.html" id="payLink"></a><a href="my-benefits.html" id="benLink"></a><a href="tips.html" id="tipsLink"></a></div></section><section class="pgroup"><h3 id="gMe" data-en="Me and company" data-es="Yo y la empresa">Me and company</h3><div class="ptiles"><a href="my-profile.html" id="profileLink"></a><a href="my-documents.html" id="docsLink"></a><a href="self-id.html" id="idLink"></a><a href="my-goals.html" id="goalsLink"></a><a href="my-surveys.html" id="surveysLink"></a><a href="my-reviews.html" id="reviewsLink"></a><a href="my-exit-interview.html" id="exitLink"></a><a href="my-news.html" id="newsLink"></a><a href="my-policies.html" id="policiesLink"></a><a href="my-privacy.html" id="privLink"></a></div></section><section class="pgroup"><h3 id="gPages" data-en="Pages and help" data-es="Páginas y ayuda">Pages and help</h3><div class="ptiles"><a href="us-home.html" id="homeLink"></a><a href="#" id="backLink"></a></div></section><section class="pgroup"><div class="ptiles"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a></div></section></footer>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
@@ -97,7 +146,7 @@ const T = {
   en: { title: 'Clock in / out', hello: 'Hello, {n}', in: 'CLOCK IN', out: 'CLOCK OUT', tap: 'Tap here', brk: 'Start break', brkEnd: 'End break',
         offState: 'You are <strong>not clocked in</strong>', inState: 'Working since <strong>{t}</strong><br>{d}', brkState: 'On break since <strong>{t}</strong>',
         today: 'Today', week: 'This week', done_in: 'Clocked in at {t}', done_out: 'Clocked out at {t}. Thank you!', done_bs: 'Break started', done_be: 'Back to work',
-        paper: 'Please finish your new-hire paperwork (tap here)', forgot: 'It looks like you forgot to clock out. Please tell your manager.', fail: 'Could not reach the server. Try again.', back: 'Back to my dashboard', leave: 'Time off', sheet: 'My hours', docs: 'My documents', injury: 'Report an injury', selfid: 'Optional: self-identification', tips: 'My tips', cases: 'Longer leave (medical, family, other)', pay: 'My pay stubs', profile: 'My details', sched: 'My schedule', ben: 'My benefits', priv: 'My privacy', goalsL: 'My goals', surveysL: 'Surveys', assetsL: 'My equipment', policiesL: 'Company policies',
+        paper: 'Please finish your new-hire paperwork (tap here)', forgot: 'It looks like you forgot to clock out. Please tell your manager.', setOut: 'Set my clock-out time', fixDate: 'Date', fixTime: 'Time I clocked out', fixReason: 'Reason', fixReasonDefault: 'Forgot to clock out', fixSend: 'Send to manager', fixCancel: 'Cancel', fixNote: 'If you clocked in less than 24 hours ago, this is saved at once. Otherwise your manager will approve it.', blk_window: "It's been more than 24 hours since you clocked in, so your manager will approve this.", blk_cap: "You've used your 3 self-fixes this week, so your manager will approve this.", blk_closed: 'Your shift was already closed, so your manager will approve this.', fixSelf: 'Clock-out saved.', fixSent: 'Sent to your manager. It counts as your clock-out once approved.', fixErr: 'Could not send. Please try again.', fixNeedTime: 'Pick the time you clocked out.', fixNeedReason: 'Please say what happened (at least 5 characters).', fail: 'Could not reach the server. Try again.', back: 'Back to my dashboard', leave: 'Time off', sheet: 'My hours', docs: 'My documents', injury: 'Report an injury', selfid: 'Optional: self-identification', tips: 'My tips', cases: 'Longer leave (medical, family, other)', pay: 'My pay stubs', profile: 'My details', sched: 'My schedule', ben: 'My benefits', priv: 'My privacy', goalsL: 'My goals', surveysL: 'Surveys', assetsL: 'My equipment', policiesL: 'Company policies',
         newsL: 'Company news', reviewsL: 'My reviews', exitL: 'Exit interview', homeL: 'All my pages', noticesL: 'My clock notices',
         actIn: 'Clock in', actOut: 'Clock out', actBs: 'Start break', actBe: 'End break',
         offSaved: 'No connection. Your {a} at {t} is saved on this phone and will be sent by itself when you are back online.',
@@ -110,7 +159,7 @@ const T = {
   es: { title: 'Entrada / salida', hello: 'Hola, {n}', in: 'ENTRAR', out: 'SALIR', tap: 'Toque aquí', brk: 'Empezar descanso', brkEnd: 'Terminar descanso',
         offState: '<strong>No ha registrado entrada</strong>', inState: 'Trabajando desde <strong>{t}</strong><br>{d}', brkState: 'En descanso desde <strong>{t}</strong>',
         today: 'Hoy', week: 'Esta semana', done_in: 'Entrada registrada a las {t}', done_out: 'Salida registrada a las {t}. ¡Gracias!', done_bs: 'Descanso iniciado', done_be: 'De vuelta al trabajo',
-        paper: 'Por favor termine sus papeles de nuevo empleado (toque aquí)', forgot: 'Parece que olvidó registrar su salida. Avise a su supervisor.', fail: 'No se pudo conectar. Intente de nuevo.', back: 'Volver a mi panel', leave: 'Tiempo libre', sheet: 'Mis horas', docs: 'Mis documentos', injury: 'Reportar una lesión', selfid: 'Opcional: autoidentificación', tips: 'Mis propinas', cases: 'Licencia larga (médica, familiar, otra)', pay: 'Mis recibos de pago', profile: 'Mis datos', sched: 'Mi horario', ben: 'Mis beneficios', priv: 'Mi privacidad', goalsL: 'Mis metas', surveysL: 'Encuestas', assetsL: 'Mi equipo', policiesL: 'Políticas de la empresa',
+        paper: 'Por favor termine sus papeles de nuevo empleado (toque aquí)', forgot: 'Parece que olvidó registrar su salida. Avise a su supervisor.', setOut: 'Poner mi hora de salida', fixDate: 'Fecha', fixTime: 'Hora en que salí', fixReason: 'Motivo', fixReasonDefault: 'Olvidé registrar mi salida', fixSend: 'Enviar al supervisor', fixCancel: 'Cancelar', fixNote: 'Si entró hace menos de 24 horas, se guarda en el momento. Si no, su supervisor lo aprobará.', blk_window: 'Han pasado más de 24 horas desde que entró, así que su supervisor lo aprobará.', blk_cap: 'Ya usó sus 3 correcciones esta semana, así que su supervisor lo aprobará.', blk_closed: 'Su turno ya estaba cerrado, así que su supervisor lo aprobará.', fixSelf: 'Salida guardada.', fixSent: 'Enviado a su supervisor. Contará como su salida cuando lo aprueben.', fixErr: 'No se pudo enviar. Intente de nuevo.', fixNeedTime: 'Elija la hora en que salió.', fixNeedReason: 'Diga qué pasó (al menos 5 caracteres).', fail: 'No se pudo conectar. Intente de nuevo.', back: 'Volver a mi panel', leave: 'Tiempo libre', sheet: 'Mis horas', docs: 'Mis documentos', injury: 'Reportar una lesión', selfid: 'Opcional: autoidentificación', tips: 'Mis propinas', cases: 'Licencia larga (médica, familiar, otra)', pay: 'Mis recibos de pago', profile: 'Mis datos', sched: 'Mi horario', ben: 'Mis beneficios', priv: 'Mi privacidad', goalsL: 'Mis metas', surveysL: 'Encuestas', assetsL: 'Mi equipo', policiesL: 'Políticas de la empresa',
         newsL: 'Noticias', reviewsL: 'Mis evaluaciones', exitL: 'Entrevista de salida', homeL: 'Todas mis páginas', noticesL: 'Mis avisos del reloj',
         actIn: 'Entrada', actOut: 'Salida', actBs: 'Inicio de descanso', actBe: 'Fin de descanso',
         offSaved: 'Sin conexión. Su registro de {a} a las {t} quedó guardado en este teléfono y se enviará solo cuando vuelva la conexión.',
@@ -218,6 +267,7 @@ setInterval(() => flush(), 20000);
 
 function render() {
   document.documentElement.lang = lang;
+  document.querySelectorAll('.pgroup h3').forEach((h) => { h.textContent = lang === 'es' ? h.dataset.es : h.dataset.en; });
   $('title').textContent = tr('title'); document.title = tr('title');
   $('leaveLink').textContent = tr('leave'); $('sheetLink').textContent = tr('sheet'); $('docsLink').textContent = tr('docs'); $('injuryLink').textContent = tr('injury'); $('idLink').textContent = tr('selfid'); $('tipsLink').textContent = tr('tips'); $('casesLink').textContent = tr('cases'); $('payLink').textContent = tr('pay'); $('profileLink').textContent = tr('profile'); $('schedLink').textContent = tr('sched'); $('benLink').textContent = tr('ben'); $('privLink').textContent = tr('priv'); $('goalsLink').textContent = tr('goalsL'); $('surveysLink').textContent = tr('surveysL'); $('assetsLink').textContent = tr('assetsL'); $('policiesLink').textContent = tr('policiesL');
   $('newsLink').textContent = tr('newsL'); $('reviewsLink').textContent = tr('reviewsL'); $('exitLink').textContent = tr('exitL'); $('homeLink').textContent = tr('homeL'); $('noticesLink').textContent = tr('noticesL');
@@ -240,9 +290,44 @@ function render() {
   tick();
   $('today').textContent = fmtDur(status.todayMinutes); $('week').textContent = fmtDur(status.weekMinutes);
   const banner = $('banner'); banner.style.display = status.forgottenClockOut ? 'block' : 'none'; banner.textContent = tr('forgot');
+  $('foOpen').style.display = status.forgottenClockOut ? 'block' : 'none';
+  if (!status.forgottenClockOut) $('fixOut').style.display = 'none';
+  applyFixLabels();
   const paper = $('paper'); paper.textContent = tr('paper'); if (!paperNeeded) paper.style.display = 'none'; else paper.style.display = 'block';
 }
 
+// Forgotten clock-out: the worker gives the time they left; it goes to the manager as a correction, like any other fix
+function localDayOf(iso) { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function applyFixLabels() {
+  $('foOpen').textContent = tr('setOut');
+  $('foLblDate').textContent = tr('fixDate'); $('foLblTime').textContent = tr('fixTime'); $('foLblReason').textContent = tr('fixReason');
+  $('foSend').textContent = tr('fixSend'); $('foCancel').textContent = tr('fixCancel'); $('foNote').textContent = tr('fixNote');
+}
+$('foOpen').onclick = () => {
+  const start = status && (status.shiftStartedAt || status.lastPunchAt);
+  $('foDate').value = localDayOf(start || new Date().toISOString());
+  $('foTime').value = ''; $('foReason').value = tr('fixReasonDefault'); $('foMsg').textContent = '';
+  $('fixOut').style.display = 'block'; $('fixOut').scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+$('foCancel').onclick = () => { $('fixOut').style.display = 'none'; };
+$('foSend').onclick = async () => {
+  const localDate = $('foDate').value, localTime = $('foTime').value, reason = $('foReason').value.trim();
+  if (!localDate || !localTime) { $('foMsg').textContent = tr('fixNeedTime'); return; }
+  if (reason.length < 5) { $('foMsg').textContent = tr('fixNeedReason'); return; }
+  $('foSend').disabled = true;
+  try {
+    const r = await api('POST', '/corrections', { kind: 'add', type: 'out', localDate, localTime, reason });
+    if (r.ok && r.json.correction && r.json.correction.status === 'approved') {
+      // saved at once (within the first 24 hours of the shift): reload the status so the banner clears
+      $('fixOut').style.display = 'none';
+      const st = await api('GET', '/status');
+      if (st.ok && st.json.status) { status = st.json.status; clockOffset = new Date(status.serverNow).getTime() - Date.now(); store.set(sKey(), status); render(); }
+      toast(tr('fixSelf'), 'ok');
+    } else if (r.ok) { $('fixOut').style.display = 'none'; const why = r.json.selfFixBlocked ? tr('blk_' + r.json.selfFixBlocked) : ''; toast(why ? why : tr('fixSent'), 'ok'); }
+    else $('foMsg').textContent = (r.json && r.json.error) || tr('fixErr');
+  } catch (_) { $('foMsg').textContent = tr('fixErr'); }
+  finally { $('foSend').disabled = false; }
+};
 function tick() {
   if (!status) return;
   const s = status.state;
@@ -477,7 +562,7 @@ onAuthStateChanged(auth, async (user) => {
       return;
     }
     if (!r.ok) throw new Error(r.json.error);
-    name = r.json.name || user.displayName || ''; status = r.json.status; clockOffset = new Date(status.serverNow).getTime() - Date.now(); leaving = Boolean(r.json.leaving);
+    name = r.json.name || user.displayName || ''; $('who').textContent = [r.json.company, r.json.title].filter(Boolean).join(' · '); status = r.json.status; clockOffset = new Date(status.serverNow).getTime() - Date.now(); leaving = Boolean(r.json.leaving);
     if (!queued().length) store.set(sKey(), status); else queued().forEach((it) => applyLocal(it));
     render();
     if (r.json.country === 'US') {

@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <style>/* no-zoom */ input, select, textarea { font-size: 16px !important; }</style>
 <title>Pay schedule | Onn HR</title>
 <style>
 :root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--blue:#2563eb;--bg:#f8fafc;--ok:#166534;--bad:#b91c1c}
@@ -28,8 +29,9 @@ tr.now td{background:#eff6ff}
 .errs{color:var(--bad);margin:8px 0 0;padding-left:18px}
 </style>
   <link rel="stylesheet" href="phone-tables.css">
+  <link rel="stylesheet" href="app-shell.css">
 </head>
-<body>
+<body class="shell" data-role="admin">
 <header><div style="display:flex;align-items:center;gap:12px"><img src="onnhr-logo.svg" alt="Onn HR" style="height:32px;object-fit:contain"><h1>Pay schedule</h1></div><div><a href="admin-us-org.html">Company structure</a> &nbsp;|&nbsp; <a href="us-home.html">Home</a></div></header>
 <main>
   <div id="msg" role="status"></div>

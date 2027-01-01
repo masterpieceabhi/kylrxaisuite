@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <style>/* no-zoom */ input, select, textarea { font-size: 16px !important; }</style>
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>Set up your sign-in | Onn HR</title>
@@ -79,7 +80,7 @@ a.link{color:var(--blue);font-weight:700}
   </section>
 </main>
 <script type="module">
-import { auth } from './firebase-config.js';
+import { auth, firebaseAuth } from './firebase-config.js';
 import { signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js';
 
 const $ = (id) => document.getElementById(id);
@@ -157,7 +158,7 @@ $('setup').addEventListener('submit', async (ev) => {
     show('done');
     try {
       if (r.deviceGrant) await fetch('/api/auth/pin/remember', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ grant: r.deviceGrant }) }).catch(() => {}); // so the PIN signs in on this device next time
-      await signInWithCustomToken(auth, r.token);
+      await signInWithCustomToken(firebaseAuth, r.token);
       window.location.replace(r.next === 'us-onboarding.html' ? 'us-onboarding.html' : 'login.html');
     } catch (_) { say(tr('signInFail'), true); $('done').querySelector('[data-t=doneP]').hidden = true; }
   } catch (e) {

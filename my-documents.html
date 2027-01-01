@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <style>/* no-zoom */ input, select, textarea { font-size: 16px !important; }</style>
 <title>My documents</title>
 <style>
 :root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--blue:#2563eb;--bg:#f1f5f9}
@@ -17,8 +18,10 @@ button{border:0;border-radius:12px;background:var(--blue);color:#fff;font:700 16
 .back{display:block;text-align:center;color:var(--muted);padding:10px}
 </style>
   <link rel="stylesheet" href="phone-tables.css">
+  <link rel="stylesheet" href="app-shell.css">
+  <link rel="stylesheet" href="employee-pages.css">
 </head>
-<body>
+<body class="emp shell" style="--ic:'📄'">
 <header><b id="title"></b><div class="lang"><button data-l="en">EN</button><button data-l="es">ES</button></div></header>
 <main><div id="msg" role="status"></div><section class="card" id="signCard" hidden><h2 id="hs"></h2><div id="signList"></div></section><section class="card"><h2 id="h"></h2><div id="list"></div></section><a class="back" href="#" id="back"></a></main>
 <script type="module">
@@ -47,5 +50,6 @@ paint();
 onAuthStateChanged(auth, async (user) => { if (!user) { window.location.replace('login.html'); return; } try { const r = await authed('/vault/documents'); const j = await r.json(); if (!r.ok) throw new Error(); docs = j.data; paint(); try { const s = await authed('/esign/my'); if (s.ok) { toSign = (await s.json()).data.slice(0, 20); paint(); } } catch (_) {} } catch (_) { const m = $('msg'); m.textContent = tr('fail'); m.style.display = 'block'; } });
 </script>
 <script type="module" src="us-nav.js?v=3"></script>
+<script src="employee-pages.js" defer></script>
 </body>
 </html>

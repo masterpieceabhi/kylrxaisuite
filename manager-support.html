@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <style>/* no-zoom */ input, select, textarea { font-size: 16px !important; }</style>
     <title>Redirecting...</title>
     <script>
         // The Support Hub has been removed. 
@@ -12,8 +13,9 @@
         window.location.replace(centerId ? `manager-dashboard.html?id=${centerId}` : 'manager-dashboard.html');
     </script>
   <link rel="stylesheet" href="phone-tables.css">
+  <link rel="stylesheet" href="app-shell.css">
 </head>
-<body>
+<body class="shell" data-role="manager">
     <p style="font-family: sans-serif; text-align: center; margin-top: 50px;">
         The Support Hub has been removed. Redirecting you to the dashboard...
     </p>

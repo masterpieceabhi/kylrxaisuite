@@ -9,6 +9,7 @@
 const { rawCollection } = require('../config/firebase');
 const logger = require('../utils/logger');
 const R = require('./billing-rules');
+const BE = require('./billing-emails');
 const { getProvider } = require('./billing-stripe');
 
 const exists = (snap) => (typeof snap.exists === 'function' ? snap.exists() : snap.exists);
@@ -77,7 +78,9 @@ function readOnlyGuard(req, res, next) {
 /* ----------------------------- metering ----------------------------- */
 async function headcountFor(orgId, includeContractors) {
     const snap = await rawCollection('users').where('orgId', '==', orgId).get();
-    return R.countBillable(snap.docs.map((d) => d.data()), { includeContractors });
+    const locs = await require('./people-data-store').listByOrg('locations', orgId);
+    const locations = Math.max(1, locs.filter((l) => l && l.active !== false).length);
+    return { ...R.countBillable(snap.docs.map((d) => d.data()), { includeContractors }), locations };
 }
 
 /* ----------------------------- events ----------------------------- */
@@ -98,12 +101,46 @@ async function ensureCustomer(orgId, org) {
     return { ...(a || {}), providerCustomerId: c.id };
 }
 
+/* Test stop. With BILLING_STOP_BEFORE_CHARGE=1 on the server, choosing a plan works out the plan and the invoice that
+   would be made, saves that as a quote, and stops. No subscription is created and nothing is charged. The card page
+   still works, so the card can be saved (Stripe saves a card without charging it). */
+const testQuotes = () => rawCollection('billing_test_quotes');
+const stopBeforeCharge = () => process.env.BILLING_STOP_BEFORE_CHARGE === '1';
+
+async function customerIdOf(orgId) {
+    const a = await getAccount(orgId);
+    if (a && a.providerCustomerId) return a.providerCustomerId;
+    const q = await testQuotes().doc(orgId).get();
+    return exists(q) && q.data().providerCustomerId ? q.data().providerCustomerId : null;
+}
+
 async function subscribe(orgId, org, { planId, interval = 'monthly', includeContractors = false, by }) {
     const plan = await planById(planId);
     if (!plan || plan.active === false) throw Object.assign(new Error('Unknown or inactive plan'), { statusCode: 400 });
     if (!R.INTERVALS.includes(interval)) throw Object.assign(new Error('interval must be monthly or annual'), { statusCode: 400 });
     const existing = await getAccount(orgId);
     if (existing && existing.state !== 'cancelled') throw Object.assign(new Error('This company already has a subscription. Use change plan.'), { statusCode: 409 });
+    // Sign-up must fit the plan on both paths (stop-before-charge and live): Starter stops at 15 people.
+    const count = await headcountFor(orgId, includeContractors);
+    const fit = R.planFit(plan, count.billable, count.locations);
+    if (fit) throw Object.assign(new Error(fit), { statusCode: 409 });
+    if (stopBeforeCharge()) {
+        let customerId = await customerIdOf(orgId);
+        if (!customerId) {
+            const c = await getProvider().createCustomer({ orgId, name: org.name || org.companyName || orgId, email: org.billingEmail || org.email || null });
+            customerId = c.id;
+        }
+        const cycle = R.priceCycle(plan, count.billable, interval, count.locations);
+        const quote = { orgId, planId, planName: plan.name, interval, includeContractors: Boolean(includeContractors), billable: count.billable, invoicePreview: cycle, providerCustomerId: customerId, createdAt: nowIso(), createdBy: by || null, stoppedBeforeCharge: true };
+        await testQuotes().doc(orgId).set(quote);
+        // Start the trial record too (no provider subscription, no charge), so the company can use the app,
+        // see Activate now and go live exactly as it will once billing is on.
+        const today = todayUtc();
+        const trialEndsAt = plan.trialDays > 0 && !(existing && existing.trialUsed) ? R.trialEnd(today, plan.trialDays) : today;
+        await saveAccount(orgId, { planId, interval, state: 'trial', trialEndsAt, trialUsed: true, includeContractors: Boolean(includeContractors), providerSubscriptionId: null, stoppedBeforeCharge: true, anchorDate: trialEndsAt, currentPeriodStart: today, currentPeriodEnd: trialEndsAt, creditCents: (existing && existing.creditCents) || 0, subscribedAt: nowIso(), subscribedBy: by || null, cancelledAt: null, firstFailedAt: null, graceEndsAt: null, dunningAttempts: 0 });
+        await logEvent(orgId, 'test_quote_stopped', { planId, interval, totalCents: cycle.totalCents });
+        return { stopped: true, quote };
+    }
     const base = await ensureCustomer(orgId, org);
     const sub = await getProvider().createSubscription({ customerId: base.providerCustomerId, planId, interval });
     const today = todayUtc();
@@ -115,9 +152,34 @@ async function subscribe(orgId, org, { planId, interval = 'monthly', includeCont
         creditCents: (existing && existing.creditCents) || 0, subscribedAt: nowIso(), subscribedBy: by || null, cancelledAt: null, firstFailedAt: null, graceEndsAt: null, dunningAttempts: 0
     };
     await saveAccount(orgId, acct);
+    await notifySubscribed(orgId, plan, interval, acct, trialEndsAt || today);
     await logEvent(orgId, 'subscribed', { planId, interval, state });
     // No trial and no payment method yet: bill immediately later via the cycle; the page asks for a payment method.
     return getAccount(orgId);
+}
+
+/* Activate now: a company in its free trial ends the trial today and starts paid billing on the plan it has.
+   In test stop mode it only saves the quote. Otherwise a saved card is required, so billing never starts without one. */
+async function activateTrial(orgId, { by } = {}) {
+    const a = await getAccount(orgId);
+    if (!a || a.state !== 'trial') throw Object.assign(new Error('Only a company in its free trial can activate early'), { statusCode: 409 });
+    const plan = await planById(a.planId);
+    if (!plan) throw Object.assign(new Error('Your plan is no longer available. Choose another plan.'), { statusCode: 409 });
+    const count = await headcountFor(orgId, a.includeContractors);
+    const fit = R.planFit(plan, count.billable, count.locations);
+    if (fit) throw Object.assign(new Error(fit), { statusCode: 409 });
+    const cycle = R.priceCycle(plan, count.billable, a.interval, count.locations);
+    if (stopBeforeCharge()) {
+        const quote = { orgId, planId: a.planId, planName: plan.name, interval: a.interval, includeContractors: Boolean(a.includeContractors), billable: count.billable, invoicePreview: cycle, activation: true, createdAt: nowIso(), createdBy: by || null, stoppedBeforeCharge: true };
+        await testQuotes().doc(orgId).set(quote, { merge: true });
+        await logEvent(orgId, 'test_activation_stopped', { planId: a.planId, totalCents: cycle.totalCents });
+        return { stopped: true, quote };
+    }
+    if (!a.paymentMethod) throw Object.assign(new Error('Add a card before you activate the plan'), { statusCode: 409 });
+    const today = todayUtc();
+    await saveAccount(orgId, { state: 'active', trialEndsAt: today, currentPeriodStart: today, currentPeriodEnd: today, activatedAt: nowIso(), activatedBy: by || null });
+    await logEvent(orgId, 'trial_activated', { planId: a.planId, interval: a.interval });
+    return { stopped: false, account: await getAccount(orgId) };
 }
 
 async function setPaymentMethod(orgId, token) {
@@ -135,18 +197,27 @@ async function setPaymentMethod(orgId, token) {
  * { url: null } in practice mode, where the page offers test cards instead.
  */
 async function startCardSession(orgId, { successUrl, cancelUrl }) {
-    const a = await getAccount(orgId);
-    if (!a || !a.providerCustomerId) throw Object.assign(new Error('Choose a plan first'), { statusCode: 409 });
-    const s = await getProvider().createCardSession({ customerId: a.providerCustomerId, orgId, successUrl, cancelUrl });
+    const customerId = await customerIdOf(orgId);
+    if (!customerId) throw Object.assign(new Error('Choose a plan first'), { statusCode: 409 });
+    const s = await getProvider().createCardSession({ customerId, orgId, successUrl, cancelUrl });
     if (s.id) await logEvent(orgId, 'card_page_opened', { sessionId: s.id });
     return { url: s.url || null };
 }
 
 /** After the hosted card page: saves the card it collected as this company's card. */
 async function finishCardSession(orgId, sessionId) {
-    const a = await getAccount(orgId);
-    if (!a || !a.providerCustomerId) throw Object.assign(new Error('Choose a plan first'), { statusCode: 409 });
-    const r = await getProvider().finishCardSession({ sessionId, customerId: a.providerCustomerId, orgId });
+    const customerId = await customerIdOf(orgId);
+    if (!customerId) throw Object.assign(new Error('Choose a plan first'), { statusCode: 409 });
+    const r = await getProvider().finishCardSession({ sessionId, customerId, orgId });
+    if (stopBeforeCharge()) {
+        // Test stop: the card is attached to the customer (no charge) and its details kept on the quote only
+        let pm;
+        try { pm = await getProvider().attachPaymentMethod(customerId, r.paymentMethodId); } catch (e) { throw Object.assign(new Error(e.message), { statusCode: 400 }); }
+        const card = { brand: pm.brand || null, last4: pm.last4 || null };
+        await testQuotes().doc(orgId).set({ paymentMethod: card, providerPaymentMethodId: pm.id || null, cardSavedAt: nowIso() }, { merge: true });
+        await logEvent(orgId, 'test_card_saved', card);
+        return card;
+    }
     return setPaymentMethod(orgId, r.paymentMethodId);
 }
 
@@ -163,7 +234,7 @@ async function nextInvoiceNumber(orgId) {
 /** Creates an invoice record (+ provider invoice) and applies credits. Does not charge. */
 async function createInvoice(orgId, account, { kind = 'cycle', period, headcount, adjustments = [], plan, interval, trial = false, taxRatePct = 0, fixedLines = null }) {
     const fixed = fixedLines ? fixedLines.reduce((t, l) => t + l.amountCents, 0) : null;
-    const built = fixedLines ? { lines: fixedLines, subtotalCents: fixed, taxCents: 0, taxRatePct: 0, taxNote: 'Tax is a placeholder. Confirm sales tax handling with a US tax advisor.', creditAppliedCents: 0, totalCents: Math.max(0, fixed), negativeCreditCents: 0 } : R.buildInvoice({ plan, interval, headcount: headcount.billable, period: { ...period, snapshotDate: todayUtc() }, adjustments, creditAvailableCents: account.creditCents || 0, taxRatePct, trial });
+    const built = fixedLines ? { lines: fixedLines, subtotalCents: fixed, taxCents: 0, taxRatePct: 0, taxNote: 'Tax is a placeholder. Confirm sales tax handling with a US tax advisor.', creditAppliedCents: 0, totalCents: Math.max(0, fixed), negativeCreditCents: 0 } : R.buildInvoice({ plan, interval, headcount: headcount.billable, locations: headcount.locations, period: { ...period, snapshotDate: todayUtc() }, adjustments, creditAvailableCents: account.creditCents || 0, taxRatePct, trial });
     const number = await nextInvoiceNumber(orgId);
     const ref = invoices().doc();
     let providerInvoiceId = null;
@@ -182,6 +253,71 @@ async function createInvoice(orgId, account, { kind = 'cycle', period, headcount
 }
 
 /** Attempts payment for an open invoice and moves the account state accordingly */
+/** Subscription started: plan, the first invoice date and amount. Never throws. */
+async function notifySubscribed(orgId, plan, interval, acct, firstChargeDate) {
+    try {
+        const count = await headcountFor(orgId, acct.includeContractors);
+        const cycle = R.priceCycle(plan, count.billable, interval, count.locations);
+        const { org, people } = await mailContext(orgId);
+        const to = BE.recipientFor(org, people);
+        await BE.deliver(org, BE.subscribedMail({ to, org, plan, interval, firstChargeDate, amountCents: cycle.totalCents, isTrial: acct.state === 'trial', people: count.billable }));
+    } catch (e) { require('../utils/logger').warn('[BillingEmail] subscribed notice failed: ' + String(e.message).slice(0, 160)); }
+}
+
+/** The invoice itself, sent when an invoice is issued. Never throws. */
+async function notifyInvoice(orgId, inv, account, chargeDate) {
+    try {
+        const { org, people } = await mailContext(orgId);
+        const to = BE.recipientFor(org, people);
+        await BE.deliver(org, BE.invoiceMail({ to, org, invoice: inv, pm: account && account.paymentMethod, chargeDate }));
+    } catch (e) { require('../utils/logger').warn('[BillingEmail] invoice notice failed: ' + String(e.message).slice(0, 160)); }
+}
+
+/** Company and people for billing mail. Read-only. */
+async function mailContext(orgId) {
+    const o = await rawCollection('organizations').doc(orgId).get();
+    const org = exists(o) ? o.data() : {};
+    const snap = await rawCollection('users').where('orgId', '==', orgId).get();
+    return { org, people: snap.docs.map((d) => ({ id: d.id, ...d.data() })) };
+}
+
+/** Receipt when an invoice is paid, or a payment-failed notice when it is not. Never throws. */
+async function notifyPayment(orgId, account, inv, paid, graceEndsAt) {
+    try {
+        const { org, people } = await mailContext(orgId);
+        const to = BE.recipientFor(org, people);
+        const pm = account && account.paymentMethod;
+        const mail = paid ? BE.receiptMail({ to, org, invoice: inv, pm }) : BE.failedMail({ to, org, invoice: inv, pm, graceEndsAt });
+        await BE.deliver(org, mail);
+    } catch (e) { require('../utils/logger').warn('[BillingEmail] payment notice failed: ' + String(e.message).slice(0, 160)); }
+}
+
+async function notifyStage(orgId, kind, inv, graceEndsAt) {
+    try {
+        const { org, people } = await mailContext(orgId);
+        const to = BE.recipientFor(org, people);
+        const account = await getAccount(orgId);
+        const mail = kind === 'reminder' ? BE.reminderMail({ to, org, invoice: inv, graceEndsAt }) : BE.suspendedMail({ to, org, invoice: inv });
+        await BE.deliver(org, mail);
+        return account;
+    } catch (e) { require('../utils/logger').warn('[BillingEmail] ' + kind + ' notice failed: ' + String(e.message).slice(0, 160)); return null; }
+}
+
+/** The charge notice, sent 3 days before a trial ends or a period renews. Once per due date. */
+async function notifyUpcoming(orgId, a, plan, dueIso) {
+    try {
+        const interval = a.pendingInterval || a.interval;
+        const count = await headcountFor(orgId, a.includeContractors);
+        const cycle = R.priceCycle(plan, count.billable, interval, count.locations);
+        const period = R.periodFor(dueIso, interval, dueIso);
+        const { org, people } = await mailContext(orgId);
+        const to = BE.recipientFor(org, people);
+        const mail = BE.upcomingMail({ to, org, plan, interval, chargeDate: dueIso, amountCents: cycle.totalCents, periodStart: period.start, periodEnd: period.end, people: count.billable, pm: a.paymentMethod, isTrial: a.state === 'trial' });
+        const sent = await BE.deliver(org, mail);
+        return sent;
+    } catch (e) { require('../utils/logger').warn('[BillingEmail] upcoming notice failed: ' + String(e.message).slice(0, 160)); return false; }
+}
+
 async function chargeInvoice(orgId, invoiceId, dunning, todayIso) {
     const iRef = invoices().doc(invoiceId);
     const iSnap = await iRef.get();
@@ -201,7 +337,10 @@ async function chargeInvoice(orgId, invoiceId, dunning, todayIso) {
     const next = R.nextState(account, { type: paid ? 'payment_succeeded' : 'payment_failed' }, todayIso || nowIso(), cfg);
     await saveAccount(orgId, { state: next.state, firstFailedAt: next.firstFailedAt || null, graceEndsAt: next.graceEndsAt || null, dunningAttempts: next.dunningAttempts || 0 });
     await logEvent(orgId, paid ? 'payment_succeeded' : 'payment_failed', { invoiceId, number: inv.number, amountCents: inv.totalCents, reason: patch.lastFailureReason });
-    return { invoice: { id: invoiceId, ...inv, ...patch }, paid };
+    const invoiceNow = { id: invoiceId, ...inv, ...patch };
+    // A receipt for every paid invoice. The failure notice goes out once, on the first failed attempt; later retries stay quiet and the reminder covers them.
+    if (paid || invoiceNow.attempts === 1) await notifyPayment(orgId, account, invoiceNow, paid, next.graceEndsAt || null);
+    return { invoice: invoiceNow, paid };
 }
 
 async function changePlan(orgId, { planId, interval, by }) {
@@ -214,14 +353,16 @@ async function changePlan(orgId, { planId, interval, by }) {
     if (next.id === a.planId && (!interval || interval === a.interval)) throw Object.assign(new Error('Already on that plan'), { statusCode: 409 });
     const old = await planById(a.planId);
     const count = await headcountFor(orgId, a.includeContractors);
+    const fit = R.planFit(next, count.billable, count.locations);
+    if (fit) throw Object.assign(new Error(fit), { statusCode: 409 });
     const today = todayUtc();
     const result = { planId: next.id, previousPlanId: old && old.id };
     if (interval && interval !== a.interval) await saveAccount(orgId, { pendingInterval: interval }); // applies at the next renewal
     if (a.state === 'trial') {
         await saveAccount(orgId, { planId: next.id });
     } else if (a.currentPeriodStart && a.currentPeriodEnd && today < a.currentPeriodEnd) {
-        const oldTotal = R.priceCycle(old, count.billable, a.interval).totalCents;
-        const newTotal = R.priceCycle(next, count.billable, a.interval).totalCents;
+        const oldTotal = R.priceCycle(old, count.billable, a.interval, count.locations).totalCents;
+        const newTotal = R.priceCycle(next, count.billable, a.interval, count.locations).totalCents;
         const pr = R.prorate(oldTotal, newTotal, a.currentPeriodStart, a.currentPeriodEnd, today);
         result.proration = pr;
         await saveAccount(orgId, { planId: next.id });
@@ -259,7 +400,7 @@ async function cancel(orgId, by) {
 async function runCycle(todayIso = todayUtc(), { dryRun = false } = {}) {
     const { plans, dunning } = await loadPlans({ includeInactive: true });
     const snap = await accounts().get();
-    const out = { today: todayIso, dryRun, invoiced: [], retried: [], suspended: [], reminded: [], errors: [] };
+    const out = { today: todayIso, dryRun, invoiced: [], retried: [], suspended: [], reminded: [], upgradeRequired: [], errors: [] };
     for (const d of snap.docs) {
         let a = { id: d.id, ...d.data() };
         const orgId = a.orgId || d.id;
@@ -268,7 +409,12 @@ async function runCycle(todayIso = todayUtc(), { dryRun = false } = {}) {
                 const act = R.dunningAction(a, todayIso, dunning);
                 if (act.action === 'suspend') {
                     out.suspended.push(orgId);
-                    if (!dryRun) { await saveAccount(orgId, { state: 'suspended', suspendedAt: nowIso() }); await logEvent(orgId, 'suspended', { reason: 'grace period over' }); }
+                    if (!dryRun) {
+                        await saveAccount(orgId, { state: 'suspended', suspendedAt: nowIso() }); await logEvent(orgId, 'suspended', { reason: 'grace period over' });
+                        const open = await invoices().where('orgId', '==', orgId).where('status', '==', 'open').get();
+                        const oldest = open.docs.map((d) => ({ id: d.id, ...d.data() })).sort((x, y) => String(x.issuedAt).localeCompare(String(y.issuedAt)))[0];
+                        if (oldest) await notifyStage(orgId, 'suspended', oldest);
+                    }
                 } else if (act.action === 'retry') {
                     out.retried.push(orgId);
                     if (!dryRun) {
@@ -276,8 +422,23 @@ async function runCycle(todayIso = todayUtc(), { dryRun = false } = {}) {
                         const first = open.docs.sort((x, y) => String(x.data().issuedAt).localeCompare(String(y.data().issuedAt)))[0];
                         if (first) await chargeInvoice(orgId, first.id, dunning, todayIso);
                     }
-                } else if (act.remind) out.reminded.push(orgId);
+                } else if (act.remind) {
+                    out.reminded.push(orgId);
+                    if (!dryRun) {
+                        const open = await invoices().where('orgId', '==', orgId).where('status', '==', 'open').get();
+                        const oldest = open.docs.map((d) => ({ id: d.id, ...d.data() })).sort((x, y) => String(x.issuedAt).localeCompare(String(y.issuedAt)))[0];
+                        if (oldest) await notifyStage(orgId, 'reminder', oldest, a.graceEndsAt || null);
+                    }
+                }
                 continue;
+            }
+            if (!dryRun && (a.state === 'trial' || a.state === 'active') && a.planId) {
+                const dueIso = a.state === 'trial' ? a.trialEndsAt : a.currentPeriodEnd;
+                const notices = a.billingNotices || {};
+                if (dueIso && BE.daysBetween(todayIso, dueIso) === 3 && notices.upcoming !== dueIso) {
+                    const planNow = plans.find((p) => p.id === a.planId);
+                    if (planNow && await notifyUpcoming(orgId, a, planNow, dueIso)) await saveAccount(orgId, { billingNotices: { ...notices, upcoming: dueIso } });
+                }
             }
             if (!R.invoiceDue(a, todayIso)) continue;
             const plan = plans.find((p) => p.id === a.planId);
@@ -286,13 +447,28 @@ async function runCycle(todayIso = todayUtc(), { dryRun = false } = {}) {
             const interval = a.pendingInterval || a.interval;
             const period = R.periodFor(a.anchorDate || todayIso, interval, todayIso);
             const count = await headcountFor(orgId, a.includeContractors);
-            out.invoiced.push({ orgId, planId: plan.id, headcount: count.billable, wasTrial, totalCents: R.buildInvoice({ plan, interval, headcount: count.billable, period, creditAvailableCents: a.creditCents || 0 }).totalCents });
+            const misfit = R.planFit(plan, count.billable, count.locations);
+            if (misfit) {
+                out.upgradeRequired.push({ orgId, reason: misfit });
+                if (!dryRun) {
+                    await logEvent(orgId, 'upgrade_required', { reason: misfit });
+                    const noticeKey = a.currentPeriodEnd || a.trialEndsAt || todayIso;
+                    if ((a.billingNotices || {}).upgrade !== noticeKey) {
+                        const { org, people } = await mailContext(orgId);
+                        const sent = await BE.deliver(org, BE.upgradeMail({ to: BE.recipientFor(org, people), org, plan, people: count.billable, locations: count.locations, reason: misfit }));
+                        if (sent) await saveAccount(orgId, { billingNotices: { ...(a.billingNotices || {}), upgrade: noticeKey } });
+                    }
+                }
+                continue;
+            }
+            out.invoiced.push({ orgId, planId: plan.id, headcount: count.billable, wasTrial, totalCents: R.buildInvoice({ plan, interval, headcount: count.billable, locations: count.locations, period, creditAvailableCents: a.creditCents || 0 }).totalCents });
             if (dryRun) continue;
             const org = await rawCollection('organizations').doc(orgId).get();
             const taxRatePct = exists(org) ? Number((org.data().billingTaxRatePct) || 0) : 0;
             await saveAccount(orgId, { interval, pendingInterval: null, currentPeriodStart: period.start, currentPeriodEnd: period.end, state: wasTrial ? 'active' : a.state });
             if (wasTrial) a = { ...a, ...(await getAccount(orgId)) };
             const inv = await createInvoice(orgId, await getAccount(orgId), { period, headcount: count, plan, interval, taxRatePct });
+            await notifyInvoice(orgId, inv, await getAccount(orgId), todayIso);
             if (inv.status !== 'paid') await chargeInvoice(orgId, inv.id, dunning, todayIso);
         } catch (e) { logger.error(`Billing cycle failed for ${orgId}: ${e.message}`); out.errors.push({ orgId, error: e.message }); }
     }
@@ -357,7 +533,9 @@ async function handleWebhookEvent(evt) {
 async function summary(orgId) {
     const a = await getAccount(orgId);
     const { plans } = await loadPlans();
-    if (!a) return { subscribed: false, plans, state: 'none', readOnly: false };
+    const tq = await testQuotes().doc(orgId).get();
+    const testQuote = exists(tq) ? tq.data() : null;
+    if (!a) return { subscribed: false, plans, state: 'none', readOnly: false, stopBeforeCharge: stopBeforeCharge(), testQuote, provider: getProvider().name };
     const plan = await planById(a.planId);
     const count = await headcountFor(orgId, a.includeContractors);
     const interval = a.pendingInterval || a.interval;
@@ -365,8 +543,8 @@ async function summary(orgId) {
         subscribed: true, state: a.state, readOnly: R.isReadOnly(a.state), plan, interval, pendingInterval: a.pendingInterval || null, trialEndsAt: a.trialEndsAt || null,
         currentPeriodStart: a.currentPeriodStart, currentPeriodEnd: a.currentPeriodEnd, graceEndsAt: a.graceEndsAt || null, creditCents: a.creditCents || 0,
         paymentMethod: a.paymentMethod || null, includeContractors: Boolean(a.includeContractors),
-        usage: { ...count, estimateNextCents: plan ? R.priceCycle(plan, count.billable, interval).totalCents : null },
-        plans, provider: getProvider().name
+        usage: { ...count, estimateNextCents: plan ? R.priceCycle(plan, count.billable, interval, count.locations).totalCents : null },
+        plans, provider: getProvider().name, stopBeforeCharge: stopBeforeCharge(), testQuote
     };
 }
 
@@ -407,7 +585,7 @@ async function platformSummary() {
         let monthly = 0;
         if (plan && ['active', 'past_due'].includes(a.state)) {
             const count = await headcountFor(a.orgId || d.id, a.includeContractors);
-            const price = R.priceCycle(plan, count.billable, a.interval).totalCents;
+            const price = R.priceCycle(plan, count.billable, a.interval, count.locations).totalCents;
             monthly = a.interval === 'annual' ? Math.round(price / 12) : price; mrrCents += monthly;
             rows.push({ orgId: a.orgId || d.id, planId: a.planId, state: a.state, headcount: count.billable, monthlyCents: monthly, creditCents: a.creditCents || 0, graceEndsAt: a.graceEndsAt || null });
         } else rows.push({ orgId: a.orgId || d.id, planId: a.planId, state: a.state, headcount: null, monthlyCents: 0, creditCents: a.creditCents || 0, graceEndsAt: a.graceEndsAt || null });
@@ -416,7 +594,7 @@ async function platformSummary() {
 }
 
 module.exports = {
-    startCardSession, finishCardSession,
+    startCardSession, finishCardSession, stopBeforeCharge, testQuotes, activateTrial,
     loadPlans, savePlans, getAccount, saveAccount, getBillingState, readOnlyGuard, headcountFor, subscribe, setPaymentMethod, changePlan, cancel,
     createInvoice, chargeInvoice, runCycle, handleWebhookEvent, summary, renderInvoiceHtml, platformSummary, planById, logEvent, invoices, events, accounts
 };

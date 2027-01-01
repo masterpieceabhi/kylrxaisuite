@@ -33,7 +33,9 @@ const EXPECTED_REFUSALS = [
     { page: /./, call: /^403 GET \/api\/support\/grants/ },
     { page: /^admin-us-calendar\.html/, call: /^403 GET \/api\/us\// },
     // the owner page opens for anyone who may read the activity log; it asks for roles and billing and hides those tabs on a 403
-    { page: /^admin-us-owner\.html/, call: /^403 GET \/api\/us\/(roles|roles\/users|billing)(\?|$)/ }
+    { page: /^admin-us-owner\.html/, call: /^403 GET \/api\/us\/(roles|roles\/users|billing|demo\/go-live|company\/closure)(\?|$)/ },
+    // hiring settings are for super admins and HR only (services/permissions.js hiring.manage); a manager's menu still links here and gets a 403
+    { page: /^admin-us-hiring\.html/, call: /^403 GET \/api\/us\/hiring\/settings/ }
 ];
 
 /** Console lines that say nothing about the page itself */
@@ -89,6 +91,16 @@ module.exports = {
                     // on a local demo server the page still accepts a password there
                     await page.$eval('#password', (el, v) => { el.value = v; }, person.password);
                     await page.click('#loginBtn');
+                    // The password is not a PIN, so the page offers a sign-in code by email; on a local server the page shows that code
+                    // for testing. A person with no PIN yet is then asked to choose one.
+                    const shownNext = (sel) => page.waitForSelector(sel, { visible: true, timeout: 15000 }).then(() => true, () => false);
+                    if (await shownNext('#chooseGroup')) await page.click('#sendEmailBtn');
+                    if (await shownNext('#codeGroup')) {
+                        const hint = await page.$eval('#codeHint', (el) => el.textContent || '');
+                        const code = /Code for testing: (\d+)/.exec(hint);
+                        if (code) { await page.type('#signinCode', code[1]); await page.click('#loginBtn'); }
+                    }
+                    if (await shownNext('#newPinGroup')) { await page.type('#newPin', '4826'); await page.click('#loginBtn'); }
                     await page.waitForFunction(() => !/login\.html/.test(location.pathname), { timeout: 30000 }).catch(() => null);
                     const landed = page.url().replace(/^https?:\/\/[^/]+\//, '').split('?')[0];
                     if (!note(`${person.role} signs in on the login page and lands on a US page (${landed})`, walk.lands.test(landed), `landed on ${landed}`)) {

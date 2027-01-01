@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <style>/* no-zoom */ input, select, textarea { font-size: 16px !important; }</style>
 <title>Time clock | Onn HR</title>
 <style>
 :root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--blue:#2563eb;--bg:#f8fafc;--ok:#166534;--bad:#b91c1c}
@@ -28,8 +29,9 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:6px;word-break:break-all}
 @media (max-width:600px){html,body{overflow-x:hidden}main{padding:12px;gap:14px;grid-template-columns:minmax(0,1fr)}.card{min-width:0;padding:12px}table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}th,td{padding:6px 8px;font-size:13px;white-space:nowrap}header{padding:12px 14px}}
 </style>
   <link rel="stylesheet" href="phone-tables.css">
+  <link rel="stylesheet" href="app-shell.css">
 </head>
-<body>
+<body class="shell" data-role="admin">
 <header><div style="display:flex;align-items:center;gap:12px"><img src="onnhr-logo.svg" alt="Onn HR" style="height:32px;object-fit:contain"><h1>Time clock</h1></div><div><a href="punch.html">Open my clock</a> &nbsp;|&nbsp; <a href="us-home.html">Home</a></div></header>
 <main>
   <div id="msg" role="status"></div>
@@ -49,6 +51,12 @@ code{background:#f1f5f9;padding:2px 6px;border-radius:6px;word-break:break-all}
   <section class="card">
     <h2>Punch fixes waiting <span class="hint" id="corCount"></span></h2>
     <table><thead><tr><th>Person</th><th>What</th><th>Day</th><th>Time</th><th>Reason</th><th></th></tr></thead><tbody id="corrections"></tbody></table>
+  </section>
+
+  <section class="card">
+    <h2>Missed clock-outs saved by the worker <span class="hint" id="selfCount"></span></h2>
+    <p class="hint">Saved at once within 24 hours of the shift starting (up to 3 a week per person). No approval needed. Shown for the last 7 days, for your information.</p>
+    <table><thead><tr><th>Person</th><th>Day</th><th>Clocked out</th><th>Reason</th><th>Saved</th></tr></thead><tbody id="selfFixes"></tbody></table>
   </section>
 
   <section class="card" id="rulesCard">
@@ -222,7 +230,18 @@ $('approved').addEventListener('click', async (e) => {
   catch (err) { go.disabled = false; say(err.message, false); }
 });
 $('approved').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-reason]')) { e.preventDefault(); const b = document.querySelector('[data-rgo]'); if (b) b.click(); } });
+// Read-only: missed clock-outs the worker saved in the first 24 hours (no approval), last 7 days
+async function loadSelfFixes() {
+  try {
+    const r = await api('GET', '/corrections?scope=all');
+    const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
+    const rows = (r.data || r.items || []).filter((c) => c.selfApproved && String(c.createdAt) >= weekAgo);
+    $('selfCount').textContent = `(${rows.length})`;
+    $('selfFixes').innerHTML = rows.map((c) => `<tr><td>${esc(c.name || '')}</td><td>${esc(c.localDate)}</td><td>${esc(c.localTime || '')}</td><td>${esc(c.reason)}</td><td>${esc(String(c.createdAt).slice(0, 16).replace('T', ' '))}</td></tr>`).join('') || '<tr><td colspan="5" class="hint">None in the last 7 days.</td></tr>';
+  } catch (_) { $('selfFixes').innerHTML = '<tr><td colspan="5" class="hint">Could not load.</td></tr>'; }
+}
 async function loadCorrections() {
+  await loadSelfFixes();
   const r = await api('GET', '/corrections?scope=pending');
   $('corCount').textContent = `(${r.count})`;
   const kind = { add: 'Add punch', change: 'Change time', remove: 'Remove punch' };

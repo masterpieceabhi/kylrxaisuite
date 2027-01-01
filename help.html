@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <style>/* no-zoom */ input, select, textarea { font-size: 16px !important; }</style>
 <title>Help | Onn HR</title>
 <style>
 :root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--blue:#2563eb;--bg:#f8fafc}
@@ -20,8 +21,19 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:5px;overflow-wrap:anywhere
 [hidden]{display:none!important}
 </style>
   <link rel="stylesheet" href="phone-tables.css">
+  <link rel="stylesheet" href="app-shell.css">
+  <style>
+  /* Help uses the same shell: same header and page width; answers read in one column. */
+  header div{max-width:var(--shell-max);padding:0 4px}
+  main{grid-template-columns:1fr;padding:16px 20px 32px}
+  main > section.card{padding:14px 16px}
+  details{padding:12px 0}
+  summary{min-height:44px;display:flex;align-items:center}
+  @media (max-width:640px){ main{padding:12px} header{padding:10px 12px} }
+  </style>
+  <link rel="stylesheet" href="employee-pages.css">
 </head>
-<body>
+<body class="emp shell" style="--ic:'❓'">
 <header><div><h1 id="title">Help</h1><span class="lang"><button type="button" data-l="en" class="on">English</button> <button type="button" data-l="es">Español</button></span></div></header>
 <main>
 
@@ -122,5 +134,6 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:5px;overflow-wrap:anywhere
 })();
 </script>
 <footer style="text-align:center;font-size:13px;color:#64748b;padding:18px 12px;font-family:Inter,system-ui,sans-serif">&copy; 2026 Prompt AI Ethical Solutions USA LLC. All rights reserved. <a href="privacy.html" target="_blank" rel="noopener" style="color:#4f46e5">Privacy Policy</a> | <a href="terms.html" target="_blank" rel="noopener" style="color:#4f46e5">Terms of Service</a></footer>
+<script src="employee-pages.js" defer></script>
 </body>
 </html>

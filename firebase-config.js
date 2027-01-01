@@ -836,7 +836,7 @@ async function checkBackendFirebaseStatus() {
 }
 
 export {
-  app, authExport as auth, db, storage, firebaseConfig,
+  app, authExport as auth, auth as firebaseAuth, db, storage, firebaseConfig,
   checkBackendFirebaseStatus,
   isQuotaError,
   isQuotaActive,

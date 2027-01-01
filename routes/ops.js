@@ -20,6 +20,7 @@ const logger = require('../utils/logger');
 const metrics = require('../services/metrics');
 const { requireOperator } = require('../services/platform-auth');
 const billing = require('../services/billing-service');
+const dash = require('../services/platform-dashboard');
 const R = require('../services/billing-rules');
 const { getProvider } = require('../services/billing-stripe');
 const pkg = require('../package.json');
@@ -178,6 +179,19 @@ router.get('/platform/alerts', requireOperator({ allowMonitoring: true }), (req,
     const A = require('../services/ops-alerts');
     const s = A.settings();
     res.json({ success: true, emailing: !s.off && s.to.length > 0, recipients: s.to.length, alerts: A.instance().recent() });
+});
+
+/* App owner dashboard: companies, live and active counts, people, recurring revenue, and manual entries. */
+router.get('/platform/dashboard', op, async (req, res) => {
+    try { res.json({ success: true, ...(await dash.overview()) }); } catch (e) { logger.error('[PlatformDashboard] ' + e.message); res.status(500).json({ success: false, error: 'Could not load the dashboard' }); }
+});
+
+router.post('/platform/dashboard/manual', op, async (req, res) => {
+    try { res.status(201).json({ success: true, entry: await dash.addManual(req.body || {}, req.operator && req.operator.id) }); } catch (e) { res.status(e.statusCode || 500).json({ success: false, error: e.statusCode ? e.message : 'Could not save the entry' }); }
+});
+
+router.delete('/platform/dashboard/manual/:id', op, async (req, res) => {
+    try { res.json({ success: true, ...(await dash.deleteManual(req.params.id, req.operator && req.operator.id)) }); } catch (e) { res.status(e.statusCode || 500).json({ success: false, error: e.statusCode ? e.message : 'Could not delete the entry' }); }
 });
 
 router.get('/platform/billing/summary', op, async (req, res) => {

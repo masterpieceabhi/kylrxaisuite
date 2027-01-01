@@ -19,6 +19,9 @@ const teamScope = require('../services/team-scope');
 const APPROVER = perms.requireAnyPermission('time.approve', 'time.approve_team');
 const APPROVAL_VIEWER = perms.requireAnyPermission('time.approve', 'time.approve_team', 'time.view_all');
 const MAX_CORRECTION_AGE_DAYS = 60;
+// A missed clock-out found within this many hours of the shift starting is saved at once, without a manager (capped per week)
+const SELF_FIX_WINDOW_HOURS = 24;
+const SELF_FIX_PER_WEEK = 3;
 
 router.use(verifyToken);
 
@@ -317,6 +320,7 @@ router.post('/corrections', requireOrg, async (req, res) => {
     const oldest = addDays(today, -MAX_CORRECTION_AGE_DAYS);
     const doc = { orgId: req.orgId, userId: req.user.id, employeeId: req.user.employeeId || null, name: req.user.name || null, kind: b.kind, reason: reason.slice(0, 300), status: 'pending', createdAt: new Date().toISOString() };
     const sinceIso = new Date(Date.now() - (MAX_CORRECTION_AGE_DAYS + 3) * 86400000).toISOString();
+    let selfFixBlocked = null; // why a missed clock-out went to the manager instead of saving at once (null = saved at once or not a clock-out)
 
     if (b.kind === 'add') {
         if (!rules.PUNCH_TYPES.includes(b.type)) return res.status(400).json({ success: false, error: 'type must be in, out, break_start or break_end' });
@@ -324,10 +328,36 @@ router.post('/corrections', requireOrg, async (req, res) => {
         if (!at || new Date(at) > new Date()) return res.status(400).json({ success: false, error: 'Pick a real date and time that has already passed' });
         if (b.localDate < oldest) return res.status(400).json({ success: false, error: `Corrections can go back ${MAX_CORRECTION_AGE_DAYS} days` });
         if (await weekIsLocked(req.user.id, b.localDate, info.workweek)) return res.status(409).json({ success: false, error: 'That week is approved. Ask HR to reopen it.' });
-        if (!(await sequenceOk(req.orgId, req.user.id, sinceIso, (p) => [...p, { type: b.type, at }]))) {
+        // A clock-out on a shift that is already closed is not refused here: it goes to the manager (selfFixBlocked 'closed'),
+        // and the manager's approval runs the order check again before anything is saved.
+        const base = b.type === 'out' ? (await punchesSince(req.orgId, req.user.id, sinceIso)).slice().sort((x, y) => String(x.at).localeCompare(String(y.at))) : null;
+        // A shift counts as closed only when the same day has a clock-in before this clock-out. Otherwise the clock-out has no
+        // clock-in before it and goes through the order check, which refuses it.
+        const sameDayIn = base ? base.some((p) => p.type === 'in' && rules.localDate(p.at, info.tz) === b.localDate && new Date(p.at) < new Date(at)) : false;
+        const shiftClosed = b.type === 'out' && sameDayIn && rules.stateOf(base) === 'out';
+        if (!shiftClosed && !(await sequenceOk(req.orgId, req.user.id, sinceIso, (p) => [...p, { type: b.type, at }]))) {
             return res.status(400).json({ success: false, error: 'That would break the order of your punches (in, break, out). Check the time or ask your manager.' });
         }
         Object.assign(doc, { type: b.type, localDate: b.localDate, localTime: b.localTime, at });
+        if (b.type === 'out') {
+            // Missed clock-out: if the shift is still open and started within the window, save it now (no approval)
+            const lastIn = base.filter((p) => p.type === 'in').pop();
+            const shiftOpen = !shiftClosed;
+            const withinWindow = lastIn && Date.now() - new Date(lastIn.at).getTime() <= SELF_FIX_WINDOW_HOURS * 3600000 && new Date(at) > new Date(lastIn.at);
+            const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
+            const usedThisWeek = (await rawCollection('punch_corrections').where('orgId', '==', req.orgId).where('userId', '==', req.user.id).get())
+                .docs.map((d) => d.data()).filter((c) => c.selfApproved && String(c.createdAt) >= weekAgo).length;
+            selfFixBlocked = !shiftOpen ? 'closed' : !withinWindow ? 'window' : usedThisWeek >= SELF_FIX_PER_WEEK ? 'cap' : null;
+            if (!selfFixBlocked) {
+                const punchRef = await rawCollection('time_punches').add({
+                    orgId: req.orgId, userId: req.user.id, employeeId: req.user.employeeId || null, type: 'out', at,
+                    localDate: rules.localDate(at, info.tz), tz: info.tz, source: 'self_fix', deviceId: null, location: null,
+                    note: reason.slice(0, 200), addedBy: req.user.id
+                });
+                Object.assign(doc, { status: 'approved', selfApproved: true, decidedAt: new Date().toISOString(), decidedBy: 'self', punchId: punchRef.id });
+                audit(req.orgId, req, 'punch_self_fixed', req.user.id, { localDate: b.localDate, localTime: b.localTime, punchId: punchRef.id });
+            }
+        }
     } else if (b.kind === 'change') {
         const snap = await rawCollection('time_punches').doc(String(b.punchId || '_')).get();
         if (!exists(snap) || snap.data().orgId !== req.orgId || snap.data().userId !== req.user.id || snap.data().voided) return res.status(404).json({ success: false, error: 'Punch not found' });
@@ -354,7 +384,7 @@ router.post('/corrections', requireOrg, async (req, res) => {
     }
     const ref = await rawCollection('punch_corrections').add(doc);
     audit(req.orgId, req, 'punch_correction_requested', req.user.id, { kind: doc.kind, localDate: doc.localDate, correctionId: ref.id });
-    res.status(201).json({ success: true, correction: { id: ref.id, ...doc } });
+    res.status(201).json({ success: true, correction: { id: ref.id, ...doc }, selfFixBlocked });
 });
 
 router.get('/corrections', requireOrg, async (req, res) => {

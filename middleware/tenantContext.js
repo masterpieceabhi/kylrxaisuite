@@ -40,6 +40,8 @@ async function resolveOrgId(req) {
         if (admin.apps.length) {
             try {
                 const decoded = await admin.auth().verifyIdToken(token);
+                // A self-employed person has no company. Never give them the original company's data.
+                if (decoded.selfEmployed === true && !decoded.orgId) return null;
                 // Accounts from before multi-tenancy have no org yet; they belong to the original org
                 return decoded.orgId || await orgIdForUser(decoded.uid) || LEGACY_ORG_ID;
             } catch (_) {}
