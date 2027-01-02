@@ -81,7 +81,9 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px
       <label>First day of work<input name="startDate" type="date" required></label>
       <label>Job title<input name="jobTitle"></label>
       <label>Department<input name="department"></label>
-    </div><div class="row"><button type="submit">Add employee</button><span class="hint">The person fills in their own SSN, W-4 and I-9 after logging in. They must choose their own password right after the first sign-in.</span></div></form>
+      <label>Set password (optional, 8+ characters)<input name="password" type="text" autocomplete="off"></label>
+      <label>Set PIN (optional, 4 to 6 digits)<input name="pin" type="text" inputmode="numeric" autocomplete="off"></label>
+    </div><div class="row"><button type="submit">Add employee</button><span class="hint">Leave the password empty to get a temporary password, shown once. The person can sign in with either the password or the PIN. If you set the password yourself, they are not forced to change it at first sign-in.</span></div></form>
     <div id="newPw" class="hint" style="margin-top:10px"></div>
   </section>
 
@@ -91,6 +93,15 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px
     <p class="hint">Use a CSV or Excel file. Columns: first_name, last_name, email, role, start_date (YYYY-MM-DD), job_title, department. Optional: phone and the profile columns (work_state, classification, flsa_status, employment_type, pay_type, pay_frequency, pay_rate, date_of_birth, address_line1, city, state, zip). Leave out ssn when you can: people can enter it themselves.</p>
     <div class="row"><button type="button" class="ghost" id="tplBtn">Download blank template</button><input type="file" id="bulkFile" accept=".csv,.xlsx,.xls"><button type="button" id="bulkCheck" disabled>Check file</button><button type="button" id="bulkGo" disabled>Create employees</button></div>
     <div id="bulkOut" class="hint" style="margin-top:12px"></div>
+  </section>
+
+  <section class="card" id="credCard" style="display:none">
+    <h2>Sign-in: set password or PIN</h2>
+    <form id="credForm"><div class="grid">
+      <label>Set password (8+ characters)<input name="password" type="text" autocomplete="off"></label>
+      <label>Set PIN (4 to 6 digits)<input name="pin" type="text" inputmode="numeric" autocomplete="off"></label>
+    </div><div class="row"><button type="submit">Save sign-in</button><span class="hint">Fill in one or both. The person signs in with either. Leave a box empty to keep what is there.</span></div></form>
+    <div id="credMsg" class="hint" style="margin-top:10px"></div>
   </section>
 
   <section class="card" id="formCard" style="display:none">
@@ -214,7 +225,17 @@ async function openEmployee(id, name) {
   f.taxpayerId.placeholder = p.taxpayerIdMasked ? `on file: ${p.taxpayerIdMasked} (leave blank to keep)` : 'required';
   $('revealBtn').disabled = !p.hasTaxpayerId;
   $('formCard').style.display = 'block'; $('formCard').scrollIntoView({ behavior: 'smooth' });
+  $('credForm').reset(); $('credMsg').textContent = ''; $('credCard').style.display = 'block';
 }
+
+$('credForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault(); const v = formObj(ev.target);
+  try {
+    const r = await api('POST', `/team-import/people/${encodeURIComponent(current)}/credentials`, v);
+    $('credMsg').textContent = `Saved${r.passwordSet ? ' the password' : ''}${r.passwordSet && r.pinSet ? ' and' : ''}${r.pinSet ? ' the PIN' : ''}.`;
+    ev.target.reset();
+  } catch (e) { $('credMsg').textContent = e.message; }
+});
 
 $('rows').addEventListener('click', (ev) => { const b = ev.target.closest('button[data-id]'); if (b) openEmployee(b.dataset.id, b.dataset.name).catch((e) => say(e.message, false)); });
 $('cancelBtn').onclick = () => { $('formCard').style.display = 'none'; current = null; };
@@ -285,7 +306,8 @@ $('addForm').addEventListener('submit', async (ev) => {
   try {
     const r = await api('POST', '/employees', v);
     const e = r.employee;
-    $('newPw').innerHTML = `Created <b>${e.name}</b> (${e.employeeId}). Temporary password, shown once: <code>${e.temporaryPassword}</code>`;
+    const creds = e.temporaryPassword ? `Temporary password, shown once: <code>${e.temporaryPassword}</code>` : `${e.passwordSet ? 'Password set by you. ' : ''}${e.pinSet ? 'PIN set by you.' : ''}`;
+    $('newPw').innerHTML = `Created <b>${e.name}</b> (${e.employeeId}). ${creds}`;
     say('Employee added.'); ev.target.reset(); await loadPeople(); await loadCompliance();
   } catch (e) { say(e.message, false); }
 });
