@@ -30,7 +30,7 @@ function allowed(method, path, role) {
 const ROUTES = [
     ['post', '/employees'], ['post', '/employees/bulk'],
     ['get', '/team-import/fields'], ['post', '/team-import/analyze'], ['post', '/team-import/check'], ['post', '/team-import/create'],
-    ['get', '/team-import/access'], ['post', '/team-import/people/:id/reissue'],
+    ['get', '/team-import/access'], ['post', '/team-import/people/:id/reissue'], ['post', '/team-import/people/:id/credentials'],
     ['get', '/team-import/join-links'], ['post', '/team-import/join-links'], ['delete', '/team-import/join-links/:id'],
     ['get', '/team-import/join-requests'], ['post', '/team-import/join-requests/:id/approve'], ['post', '/team-import/join-requests/:id/reject'], ['post', '/team-import/join-requests/approve-many']
 ];

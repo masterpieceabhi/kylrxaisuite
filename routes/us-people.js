@@ -278,6 +278,30 @@ router.post('/team-import/people/:id/reissue', PEOPLE_WRITE, requireUsOrg, async
     res.json({ success: true, person: { id: emp.id, employeeId: emp.data.employeeId || null, name: emp.data.name || null, email: emp.data.email }, ...out });
 });
 
+/**
+ * HR sets a password and/or a PIN for a person (either one, or both). Same limits as a reissue: not for someone with a
+ * higher role, and not for yourself. Nothing is shown back; the values are never stored in readable form.
+ */
+router.post('/team-import/people/:id/credentials', PEOPLE_WRITE, requireUsOrg, async (req, res) => {
+    const password = typeof (req.body && req.body.password) === 'string' ? req.body.password : '';
+    const pin = typeof (req.body && req.body.pin) === 'string' ? req.body.pin.trim() : '';
+    if (!password && !pin) return res.status(400).json({ success: false, error: 'Enter a password, a PIN, or both.' });
+    if (password && password.length < 8) return res.status(400).json({ success: false, error: 'The password must be at least 8 characters.' });
+    if (pin) {
+        const why = require('../services/pin-signin').weakPin(pin);
+        if (why) return res.status(400).json({ success: false, error: why });
+    }
+    const emp = await findEmployee(req.orgId, req.params.id);
+    if (!emp) return res.status(404).json({ success: false, error: 'Employee not found' });
+    if (emp.ref.parent.id !== 'users' || !emp.data.email) return res.status(409).json({ success: false, error: 'This person has no sign-in yet. Add them with their email first.' });
+    const may = L.mayResetAccess(req.user, { ...emp.data, id: emp.id });
+    if (!may.ok) return res.status(may.status).json({ success: false, error: may.error });
+    const out = await svc.setCredentials(req.orgId, emp.id, { password, pin }, req.user.id);
+    audit(req.orgId, req, 'us_credentials_set', emp.id, { passwordSet: out.passwordSet, pinSet: out.pinSet, targetRole: emp.data.role || null });
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, ...out });
+});
+
 // --------------------------------------------------------------------------------------- company join link
 
 router.get('/team-import/join-links', PEOPLE_WRITE, requireUsOrg, async (req, res) => {

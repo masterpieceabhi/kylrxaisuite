@@ -70,8 +70,13 @@ function validatePerson(input) {
         role: String(b.role || 'employee').trim().toLowerCase(),
         startDate: String(b.startDate || '').trim(),
         jobTitle: String(b.jobTitle || '').trim(),
-        department: String(b.department || '').trim()
+        department: String(b.department || '').trim(),
+        // optional: HR may set a password and/or a PIN; either one signs the person in
+        password: b.password ? String(b.password) : '',
+        pin: b.pin ? String(b.pin).trim() : ''
     };
+    if (value.password && value.password.length < 8) errors.push('password must be at least 8 characters');
+    if (value.pin) { const why = require('./pin-signin').weakPin(value.pin); if (why) errors.push(why); }
     if (!value.firstName) errors.push('firstName is required');
     if (!value.lastName) errors.push('lastName is required');
     if (!EMAIL.test(value.email)) errors.push('email is not valid');
@@ -120,7 +125,8 @@ async function createPerson(orgId, validated, employeeId, actorId, options = {})
     const taxpayerId = validated.taxpayerId || null;
     const existing = options.existing || null;
     const byLink = options.access === 'link';
-    const password = existing ? null : (byLink ? unusablePassword() : temporaryPassword());
+    const adminSet = Boolean(value.password) && !existing && !byLink; // HR typed the password: no forced change
+    const password = existing ? null : (byLink ? unusablePassword() : (value.password || temporaryPassword()));
     const name = `${value.firstName} ${value.lastName}`;
     let uid;
     if (existing) {
@@ -136,10 +142,16 @@ async function createPerson(orgId, validated, employeeId, actorId, options = {})
             phone: value.phone, role: value.role, status: 'Active', jobTitle: value.jobTitle,
             departmentName: value.department, joiningDate: value.startDate,
             password: existing ? existing.passwordHash : (byLink ? null : await bcrypt.hash(password, 10)),
-            must_change_password: !existing && !byLink, is_temporary_password: !existing && !byLink,
+            must_change_password: !existing && !byLink && !adminSet, is_temporary_password: !existing && !byLink && !adminSet,
             setup_pending: byLink, invite_status: existing ? 'accepted' : 'pending',
             createdAt: nowIso(), createdBy: actorId || null
         };
+        if (value.pin) {
+            record.pinHash = await bcrypt.hash(value.pin, 10);
+            record.pinAttempts = 0;
+            record.pinLockedUntil = null;
+            record.pinSetAt = nowIso();
+        }
         if (existing) record.joinedBy = 'join_link';
         if (validated.employeeNumber) record.previousEmployeeNumber = String(validated.employeeNumber).slice(0, 60);
         const partial = !profile && validated.partialProfile ? validated.partialProfile : null;
@@ -163,8 +175,28 @@ async function createPerson(orgId, validated, employeeId, actorId, options = {})
         else await admin.auth().deleteUser(uid).catch(() => {});
         throw error;
     }
-    const out = { uid, employeeId, name, email: value.email, role: value.role };
-    if (!existing && !byLink) out.temporaryPassword = password;
+    const out = { uid, employeeId, name, email: value.email, role: value.role, passwordSet: adminSet, pinSet: Boolean(value.pin) };
+    if (!existing && !byLink && !adminSet) out.temporaryPassword = password;
+    return out;
+}
+
+/**
+ * HR sets a person's password and/or PIN later (the edit screen). Either one signs them in; the password is checked by
+ * Firebase, the PIN is stored only as a bcrypt hash. Nothing is returned.
+ */
+async function setCredentials(orgId, uid, { password, pin }, actorId) {
+    const ref = db.collection('users').doc(uid);
+    const stamp = { updatedAt: nowIso(), updatedBy: actorId || null };
+    const out = { passwordSet: false, pinSet: false };
+    if (password) {
+        await admin.auth().updateUser(uid, { password });
+        await ref.set({ password: await bcrypt.hash(password, 10), must_change_password: false, is_temporary_password: false, setup_pending: false, ...stamp }, { merge: true });
+        out.passwordSet = true;
+    }
+    if (pin) {
+        await ref.set({ pinHash: await bcrypt.hash(pin, 10), pinAttempts: 0, pinLockedUntil: null, pinSetAt: nowIso(), ...stamp }, { merge: true });
+        out.pinSet = true;
+    }
     return out;
 }
 
@@ -509,6 +541,6 @@ async function rejectJoinRequest(orgId, request, actorId) {
 
 module.exports = {
     ALLOWED_ROLES, LINKS, JOIN_REQUESTS, temporaryPassword, allocateEmployeeIds, validatePerson, emailTaken, createPerson,
-    createSetupLink, revokeSetupLinks, setupInfo, completeSetup, completeSetupWithPin, unknownPassword, reissueAccess, changeOwnPassword, listAccess,
+    createSetupLink, revokeSetupLinks, setupInfo, completeSetup, completeSetupWithPin, unknownPassword, reissueAccess, setCredentials, changeOwnPassword, listAccess,
     listJoinLinks, createJoinLink, revokeJoinLink, joinInfo, submitJoinRequest, listJoinRequests, getJoinRequest, approveJoinRequest, approveJoinRequests, rejectJoinRequest
 };
